@@ -24,8 +24,9 @@ export default function SinglePost() {
         enabled: !!postId,
     })
 
-    // 找不到頁(票 13):網址沒帶文章編號、文章不存在(API 回 404),或未登入時文章不公開。
-    // 不公開那一條只擋畫面:後端讀單篇的 API 今天對未登入者也回不公開的文章(見票 13 的 ASK)。
+    // 找不到頁(票 13):網址沒帶文章編號,或文章不存在(API 回 404)。
+    // 訪客開不公開的文章時,後端(PostPolicy::view)回 403、不帶內容,`useAxios` 導回首頁,不會走到這裡。
+    // isHidden 只是防禦:萬一回應是 200 而 is_public 為 false,未登入時也不露出內容。
     const isHidden = isSuccess && data.is_public === false && !isLoggedIn
     const isNotFound = !postId || (isError && error?.response?.status === 404) || isHidden
     const isShown = isSuccess && !isHidden

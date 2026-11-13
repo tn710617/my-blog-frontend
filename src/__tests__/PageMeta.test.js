@@ -169,7 +169,18 @@ describe('找不到頁', () => {
         await expectNotFound(locale)
     })
 
-    it('未登入時,不公開的文章顯示找不到頁', async () => {
+    it('訪客開不公開的文章(後端回 403)跳回首頁,不顯示找不到頁也不顯示文章', async () => {
+        // 後端 PostPolicy::view 對訪客讀不公開文章回 403、不帶內容;`useAxios` 收到 403 導回首頁。
+        // 驗收第 3 條照這個行為改寫(票 13 grill-13 第二次,需求方拍板)
+        server.use(http.get('*/posts/:id', () => HttpResponse.json({message: 'This action is unauthorized.'}, {status: 403})))
+        renderApp('/single-post?post_id=7')
+        await waitFor(() => expect(document.title).toBe(`${en['page_title.home']} | Learn or Die`), WAIT)
+        expect(screen.queryByTestId('not-found')).not.toBeInTheDocument()
+        expect(screen.queryByText('How I Tuned Nginx Gzip')).not.toBeInTheDocument()
+    })
+
+    // 防禦:後端今天不會對訪客回 200 帶 is_public:false(見上一條);萬一回了,畫面也不露出內容
+    it('未登入時,回應若帶不公開的文章,畫面顯示找不到頁', async () => {
         server.use(http.get('*/posts/:id', () => HttpResponse.json({data: {...markdownPost, is_public: false}})))
         renderApp('/single-post?post_id=7')
         await expectNotFound('en')
