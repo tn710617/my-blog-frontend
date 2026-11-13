@@ -14,10 +14,13 @@ import {useCategories} from "../../APIs/categories";
 import {useIndexPosts} from "../../APIs/posts";
 import {useQueryClient} from "@tanstack/react-query";
 
+import usePageMeta from "../../hooks/usePageMeta";
+
 import {useCategoryStore, useAuthStore, usePostSortStore, usePaginationStore, usePostTagsStore} from "../../stores";
 
 export default function Posts() {
     const intl = useIntl()
+    usePageMeta(intl.formatMessage({id: "page_title.home"}))
     const categoryId = useCategoryStore((state) => state.categoryId)
     const isLogIn = useAuthStore((state) => state.isLoggedIn)
     const currentPage = usePaginationStore((state) => state.currentPage)

@@ -3,6 +3,7 @@ import {lazy} from "react";
 import {Route, Routes} from "react-router";
 import Layout from "./Components/Layout";
 import ProtectedRoute from "./Components/ProtectedRoute";
+import NotFound from "./Components/NotFound";
 
 // 各頁各自載入(決策 17-1 第 3 點,票 12):點進哪一頁才下載那一頁的程式。
 // 載入中的畫面在 Layout 的 Suspense(導覽列與頁尾留著,只有內容區顯示載入中)。
@@ -31,7 +32,7 @@ function App() {
                     <Route path={"/passkeys"} element={<Passkeys/>}/>
                 </Route>
                 <Route path={"/single-post"} element={<SinglePost/>}/>
-                <Route path="*" element={<Posts/>}/>
+                <Route path="*" element={<NotFound/>}/>
             </Route>
         </Routes>
     );

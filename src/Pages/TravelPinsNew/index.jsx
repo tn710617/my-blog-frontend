@@ -16,10 +16,14 @@ import {useResponsive} from './hooks/useResponsive';
 import {enableAll, disableAll} from './utils/mapInteractionController';
 import {ZOOM_LEVELS} from "./utils";
 import {useLoginModalStore, useAuthStore} from "../../stores";
+import {useIntl} from "react-intl";
+import usePageMeta from "../../hooks/usePageMeta";
 
 // Travel Pins New - Main Component
 // Entry point for the new Travel Pins implementation
 const TravelPinsNew = () => {
+    const intl = useIntl();
+    usePageMeta(intl.formatMessage({id: "page_title.travel_pins"}));
     const {mapInstance, isMobileGestureMode, mapRootEl} = useMapStore();
     const isMobile = useResponsive();
     const overlayHideRafRef = React.useRef(null);

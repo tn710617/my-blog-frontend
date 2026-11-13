@@ -1,9 +1,11 @@
 import React from "react";
 import {usePaginationStore, useCategoryStore, usePostTagsStore} from "../../stores";
 import {useNavigate} from "react-router";
+import {useIntl} from "react-intl";
 
 export default function TravelPinsButton() {
     const navigate = useNavigate()
+    const intl = useIntl()
     
     const handleOnClick = () => {
         navigate("/travel-pins-new")
@@ -21,7 +23,7 @@ export default function TravelPinsButton() {
                 </svg>
             </div>
             <span className="text-sm font-medium text-emerald-700 group-hover:text-emerald-800 transition-colors duration-300">
-                Travel Pins
+                {intl.formatMessage({id: "nav.travel_pins"})}
             </span>
         </button>
     )

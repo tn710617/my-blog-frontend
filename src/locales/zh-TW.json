@@ -281,5 +281,13 @@
   "passkeys.confirm_delete.title": "要刪除這把 passkey 嗎？",
   "passkeys.confirm_delete.current": "這次登入用的就是這把 passkey。仍要刪除嗎？刪除後直到登出前仍保持登入。",
   "passkeys.confirm_delete.last": "這是最後一把 passkey。刪除後只能用錢包登入。",
-  "passkeys.confirm_delete.confirm_button": "確定刪除"
+  "passkeys.confirm_delete.confirm_button": "確定刪除",
+  "page_title.home": "部落格",
+  "page_title.about": "關於我",
+  "page_title.travel_pins": "旅遊地圖",
+  "not_found.title": "找不到這一頁",
+  "not_found.message": "連結可能壞了,或是文章已經移除、不再公開。",
+  "not_found.back_home": "回首頁",
+  "show_post.load_failed": "文章載入失敗,請稍後再試。",
+  "nav.travel_pins": "旅遊地圖"
 }
