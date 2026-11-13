@@ -287,5 +287,6 @@
   "not_found.message": "The link may be broken, or the post may have been removed or made private.",
   "not_found.back_home": "Back to home page",
   "show_post.load_failed": "Failed to load the post. Please try again later.",
+  "show_post.related_posts.title": "Related posts",
   "nav.travel_pins": "Travel Pins"
 }

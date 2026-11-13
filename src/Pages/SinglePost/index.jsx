@@ -11,6 +11,7 @@ import DeleteButton from "./DeleteButton";
 import useScrollToHash from "./useScrollToHash";
 import NotFound from "../../Components/NotFound";
 import usePageMeta, {toDescription} from "../../hooks/usePageMeta";
+import RelatedPosts from "./RelatedPosts";
 
 export default function SinglePost() {
     const isLoggedIn = useAuthStore((state) => state.isLoggedIn)
@@ -57,6 +58,8 @@ export default function SinglePost() {
                 <PostMetadata postData={data}/>
                 <PostTags tags={data.tags}/>
                 <PostBody content={data.post_content}/>
+                {/* 只在正常畫面這一支裡:找不到頁不去查相關文章(票 13 交辦) */}
+                <RelatedPosts post={data}/>
             </div>
             <div className={"lg:block hidden lg:1/12 xl:w-1/6"}/>
         </div>

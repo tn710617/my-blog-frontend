@@ -140,3 +140,29 @@ export function useSemanticSearchPosts(query = "", options = {}) {
         ...options
     })
 }
+
+// 相關文章(票 15,決策 17-1 第 8 點):與本篇至少共用一個標籤、最新的、不含本篇,最多 limit 篇。
+// 用首頁同一支文章列表 API:後端對 tag_ids 是 whereHas('tags', whereIn ids),也就是「有一個就算」,
+// 所以一次把本篇所有標籤送出去就是「至少共用一個」;預設依 created_at 由新到舊,取第一頁(10 篇)就夠挑 3 篇。
+// 登入的人列表會拿到不公開的文章,這裡一律濾掉,跟讀者看到的一樣。
+// 語系照「本篇」的(postLocale),不照介面語系:讀英文文章就推英文文章,本篇的另一語系譯本也因此不會被列進來
+// (票 15 拷問,需求方拍板)。本篇沒帶語系時才退回介面語系。
+export function useRelatedPosts(postId, tagIds = [], postLocale, limit = 3, options = {}) {
+    const intl = useIntl()
+    const axios = useAxios()
+    const locale = postLocale || intl.locale
+    return useQuery({
+        queryKey: ['related-posts', postId, 'tags', tagIds, 'locale', locale],
+        queryFn: async () => {
+            const query = queryString.stringify({tag_ids: tagIds, locale}, {arrayFormat: 'bracket'})
+            const res = await axios.get(`posts?${query}`)
+            return res.data.data
+        },
+        select: (posts) => posts
+            .filter((post) => String(post.id) !== String(postId) && post.is_public !== false)
+            .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+            .slice(0, limit),
+        enabled: tagIds.length > 0,
+        ...options
+    })
+}
