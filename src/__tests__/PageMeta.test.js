@@ -50,7 +50,7 @@ const description = () => document.querySelector('meta[name="description"]')?.ge
 const markdownPost = {
     id: 7,
     post_title: 'How I Tuned Nginx Gzip',
-    post_content: '# Why\n\nThe **bundle** was _4.7 MB_ without [compression](https://example.test).\n\n' + 'x'.repeat(400),
+    post_content: '## # Why\n\nThe **bundle** was _4.7 MB_ without [compression](https://example.test).\n\n' + 'x'.repeat(400),
     is_public: true,
     category_id: 1,
     category: {category_name: 'general'},

@@ -6,10 +6,10 @@ export const SITE_NAME = "Learn or Die"
 // 說明取文章開頭多少字(決策 17-1 第 5 點,票 13)
 export const DESCRIPTION_MAX_LENGTH = 150
 
-// 文章內容 → 頁面說明:去掉 Markdown 記號、把換行與連續空白收成一個空白,取前 DESCRIPTION_MAX_LENGTH 字。
+// 文章內容 → 頁面說明:去掉 Markdown 記號(含這個部落格常見的「## # 標題」那種疊兩層的井號)、把換行與連續空白收成一個空白,取前 DESCRIPTION_MAX_LENGTH 字。
 // 守它的是 src/__tests__/PageMeta.test.js 的「說明是去掉 Markdown 記號的開頭一段」。
 export function toDescription(markdown) {
-    const text = removeMd(markdown ?? "").replace(/\s+/g, " ").trim()
+    const text = removeMd((markdown ?? "").replace(/^(#+[ \t]*)+/gm, "")).replace(/\s+/g, " ").trim()
     return Array.from(text).slice(0, DESCRIPTION_MAX_LENGTH).join("")
 }
 
