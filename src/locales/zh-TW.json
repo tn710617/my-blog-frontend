@@ -288,5 +288,6 @@
   "not_found.title": "找不到這一頁",
   "not_found.message": "連結可能壞了,或是文章已經移除、不再公開。",
   "not_found.back_home": "回首頁",
-  "show_post.load_failed": "文章載入失敗,請稍後再試。"
+  "show_post.load_failed": "文章載入失敗,請稍後再試。",
+  "nav.travel_pins": "旅遊地圖"
 }

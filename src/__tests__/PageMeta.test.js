@@ -1,5 +1,7 @@
 /* eslint-disable import/first */
 import React from 'react'
+import {readFileSync} from 'node:fs'
+import {resolve} from 'node:path'
 import {render, screen, waitFor, within} from '@testing-library/react'
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query'
 import {IntlProvider} from 'react-intl'
@@ -89,13 +91,38 @@ describe('文章頁的分頁標題與說明', () => {
     })
 })
 
+describe('不設標題的頁面只顯示站名', () => {
+    // 驗收第 5 條:index.html 的預設標題就是站名;沒有自己標題的頁(例如 CSS 示範頁)與離開某頁還原後都是它
+    beforeEach(() => {
+        document.title = 'Learn or Die'
+    })
+
+    it('index.html 的預設標題是「Learn or Die」', () => {
+        const html = readFileSync(resolve(__dirname, '../../index.html'), 'utf8')
+        expect(html).toContain('<title>Learn or Die</title>')
+    })
+
+    it('render 不設標題的頁面,document.title 等於「Learn or Die」', async () => {
+        renderApp('/demo/css-position')
+        await waitFor(() => expect(screen.queryByTestId('page-loading')).not.toBeInTheDocument(), WAIT)
+        expect(document.title).toBe('Learn or Die')
+    })
+
+    it('離開有標題的頁之後,document.title 回到「Learn or Die」', async () => {
+        const {unmount} = renderApp('/about')
+        await waitFor(() => expect(document.title).toBe(`${en['page_title.about']} | Learn or Die`), WAIT)
+        unmount()
+        expect(document.title).toBe('Learn or Die')
+    })
+})
+
 describe('首頁、「關於我」、旅遊地圖各有自己的分頁標題', () => {
     const titleOf = async (path, locale = 'en') => {
         const {unmount} = renderApp(path, locale)
         let title
         await waitFor(() => {
             title = document.title
-            expect(title).not.toBe('')
+            expect(title).toContain(' | ')
             // 頁面是延遲載入的,等那一頁真的掛上去、標題換成它自己的
             expect(screen.queryByTestId('page-loading')).not.toBeInTheDocument()
         }, WAIT)

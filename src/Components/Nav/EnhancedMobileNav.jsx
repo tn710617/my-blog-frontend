@@ -125,7 +125,7 @@ export default function EnhancedMobileNav({categories, onNavigate, showCategorie
                 onClick={handleTravelPinsClick}
                 isActive={window.location.pathname === '/travel-pins-new'}
             >
-                Travel Pins
+                {intl.formatMessage({id: "nav.travel_pins"})}
             </NavItem>
 
             {isLoggedIn && (
