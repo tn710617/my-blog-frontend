@@ -29,6 +29,7 @@ vi.mock('../../APIs/posts', () => ({
     },
   }),
   useDeletePost: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useRelatedPosts: () => ({ isSuccess: false }),
 }))
 
 import SinglePost from '.'
