@@ -8,8 +8,12 @@ import PostsTimeline from "./PostsTimeline";
 import Portfolio from "./Portfolio";
 import SectionNav from "./SectionNav";
 import BackToTop from "./BackToTop";
+import {useIntl} from "react-intl";
+import usePageMeta from "../../hooks/usePageMeta";
 
 export default function About() {
+    const intl = useIntl()
+    usePageMeta(intl.formatMessage({id: "page_title.about"}))
     const setCategoryId = useCategoryStore((state) => state.setCategoryId)
     useEffect(() => {
         setCategoryId(null)

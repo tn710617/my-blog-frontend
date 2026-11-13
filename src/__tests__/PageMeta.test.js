@@ -1,0 +1,164 @@
+/* eslint-disable import/first */
+import React from 'react'
+import {render, screen, waitFor, within} from '@testing-library/react'
+import {QueryClient, QueryClientProvider} from '@tanstack/react-query'
+import {IntlProvider} from 'react-intl'
+import {MemoryRouter} from 'react-router'
+import {http, HttpResponse} from 'msw'
+import {server} from '../mocks/server'
+import en from '../locales/en.json'
+import zhTW from '../locales/zh-TW.json'
+import {useAuthStore} from '../stores'
+
+// 票 13(決策 17-1 第 5 點):每頁自己的分頁標題與說明、找不到頁。
+// 這裡只驗標題、說明與找不到頁;各頁本身的內容由各自的測試守,所以把重的子元件換成空殼。
+vi.mock('../Pages/SinglePost/PostBody', () => ({default: () => <div>Body</div>}))
+vi.mock('../Components/Nav', () => ({default: () => <nav>nav</nav>}))
+vi.mock('../Components/Footer', () => ({default: () => <footer>footer</footer>}))
+vi.mock('../Components/LoginModal', () => ({default: () => null}))
+vi.mock('../Components/CheckLogin', () => ({default: () => null}))
+vi.mock('../Pages/About/PostsTimeline', () => ({default: () => null}))
+vi.mock('../Pages/About/Portfolio', () => ({default: () => null}))
+vi.mock('../Pages/TravelPinsNew/components/MapContainer', () => ({default: () => <div>map</div>}))
+vi.mock('../Pages/TravelPinsNew/components/SymbolsManager', () => ({default: () => null}))
+vi.mock('../Pages/TravelPinsNew/components/OverlayRoot', () => ({default: () => null}))
+vi.mock('../Pages/TravelPinsNew/components/MapLoadingIndicator', () => ({default: () => null}))
+
+import App from '../App'
+
+const messagesOf = {en, 'zh-TW': zhTW}
+
+// 各頁是延遲載入的(票 12);整套一起跑時第一次載入一頁可能超過預設的 1 秒
+const WAIT = {timeout: 10000}
+vi.setConfig({testTimeout: 30000})
+
+const renderApp = (path, locale = 'en') => {
+    const queryClient = new QueryClient({defaultOptions: {queries: {retry: false}}})
+    return render(
+        <IntlProvider locale={locale} messages={messagesOf[locale]}>
+            <QueryClientProvider client={queryClient}>
+                <MemoryRouter initialEntries={[path]}>
+                    <App/>
+                </MemoryRouter>
+            </QueryClientProvider>
+        </IntlProvider>
+    )
+}
+
+const description = () => document.querySelector('meta[name="description"]')?.getAttribute('content')
+
+const markdownPost = {
+    id: 7,
+    post_title: 'How I Tuned Nginx Gzip',
+    post_content: '# Why\n\nThe **bundle** was _4.7 MB_ without [compression](https://example.test).\n\n' + 'x'.repeat(400),
+    is_public: true,
+    category_id: 1,
+    category: {category_name: 'general'},
+    tags: [],
+    created_at: '2024-01-01',
+    updated_at: '2024-01-02',
+    locale: 'en',
+}
+
+beforeEach(() => {
+    useAuthStore.setState({isLoggedIn: false})
+    // 「關於我」的文章年表會打這支;內容與本檔無關,回空的
+    server.use(http.get('*/grouped-posts', () => HttpResponse.json({data: {}})))
+})
+
+describe('文章頁的分頁標題與說明', () => {
+    it('分頁標題含文章標題,說明是去掉 Markdown 記號的開頭一段', async () => {
+        server.use(http.get('*/posts/:id', () => HttpResponse.json({data: markdownPost})))
+        renderApp('/single-post?post_id=7')
+
+        expect(await screen.findByText('How I Tuned Nginx Gzip', {}, WAIT)).toBeInTheDocument()
+        await waitFor(() => expect(document.title).toContain('How I Tuned Nginx Gzip'), WAIT)
+        expect(description()).toMatch(/^Why The bundle was 4\.7 MB without compression\. x+/)
+        expect(description().length).toBeLessThanOrEqual(150)
+    })
+
+    it('離開文章頁後,分頁標題不再是那篇文章', async () => {
+        server.use(http.get('*/posts/:id', () => HttpResponse.json({data: markdownPost})))
+        const {unmount} = renderApp('/single-post?post_id=7')
+        await waitFor(() => expect(document.title).toContain('How I Tuned Nginx Gzip'), WAIT)
+
+        unmount()
+
+        expect(document.title).not.toContain('How I Tuned Nginx Gzip')
+        expect(description() ?? '').not.toContain('bundle')
+    })
+})
+
+describe('首頁、「關於我」、旅遊地圖各有自己的分頁標題', () => {
+    const titleOf = async (path, locale = 'en') => {
+        const {unmount} = renderApp(path, locale)
+        let title
+        await waitFor(() => {
+            title = document.title
+            expect(title).not.toBe('')
+            // 頁面是延遲載入的,等那一頁真的掛上去、標題換成它自己的
+            expect(screen.queryByTestId('page-loading')).not.toBeInTheDocument()
+        }, WAIT)
+        unmount()
+        return title
+    }
+
+    it('三頁的標題互不相同', async () => {
+        const titles = [await titleOf('/'), await titleOf('/about'), await titleOf('/travel-pins-new')]
+        expect(new Set(titles).size).toBe(3)
+    })
+
+    it('「關於我」的標題跟著語系切換', async () => {
+        const enTitle = await titleOf('/about', 'en')
+        const zhTitle = await titleOf('/about', 'zh-TW')
+        expect(enTitle).not.toBe(zhTitle)
+        expect(enTitle).toContain(en['page_title.about'])
+        expect(zhTitle).toContain(zhTW['page_title.about'])
+    })
+})
+
+describe('找不到頁', () => {
+    const expectNotFound = async (locale) => {
+        const page = await screen.findByTestId('not-found', {}, WAIT)
+        const home = within(page).getByRole('link', {name: messagesOf[locale]['not_found.back_home']})
+        expect(home).toHaveAttribute('href', '/')
+        const other = locale === 'en' ? zhTW : en
+        expect(within(page).queryByText(other['not_found.title'])).not.toBeInTheDocument()
+        expect(within(page).queryByText(other['not_found.message'])).not.toBeInTheDocument()
+        expect(within(page).getByText(messagesOf[locale]['not_found.title'])).toBeInTheDocument()
+        if (locale === 'en') expect(page.textContent).not.toMatch(/[一-鿿]/)
+        return page
+    }
+
+    it.each(['en', 'zh-TW'])('不存在的網址顯示找不到頁(%s)', async (locale) => {
+        renderApp('/no-such-page', locale)
+        await expectNotFound(locale)
+        await waitFor(() => expect(document.title).toContain(messagesOf[locale]['not_found.title']), WAIT)
+    })
+
+    it.each(['en', 'zh-TW'])('文章不存在(API 回 404)顯示找不到頁(%s)', async (locale) => {
+        server.use(http.get('*/posts/:id', () => HttpResponse.json({message: 'Not Found'}, {status: 404})))
+        renderApp('/single-post?post_id=99999', locale)
+        await expectNotFound(locale)
+    })
+
+    it('未登入時,不公開的文章顯示找不到頁', async () => {
+        server.use(http.get('*/posts/:id', () => HttpResponse.json({data: {...markdownPost, is_public: false}})))
+        renderApp('/single-post?post_id=7')
+        await expectNotFound('en')
+        expect(screen.queryByText('How I Tuned Nginx Gzip')).not.toBeInTheDocument()
+    })
+
+    it('登入後,不公開的文章照常顯示(作者要看得到自己的草稿)', async () => {
+        useAuthStore.setState({isLoggedIn: true})
+        server.use(http.get('*/posts/:id', () => HttpResponse.json({data: {...markdownPost, is_public: false}})))
+        renderApp('/single-post?post_id=7')
+        expect(await screen.findByText('How I Tuned Nginx Gzip', {}, WAIT)).toBeInTheDocument()
+        expect(screen.queryByTestId('not-found')).not.toBeInTheDocument()
+    })
+
+    it('網址沒帶文章編號也顯示找不到頁', async () => {
+        renderApp('/single-post')
+        await expectNotFound('en')
+    })
+})

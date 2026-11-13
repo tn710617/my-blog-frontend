@@ -1,6 +1,7 @@
-import React, {useEffect} from "react";
+import React, {useMemo} from "react";
 import PostBody from "./PostBody";
-import {useNavigate, useSearchParams} from "react-router";
+import {useSearchParams} from "react-router";
+import {useIntl} from "react-intl";
 import {useShowPost} from "../../APIs/posts";
 import PostMetadata from "../../Components/PostMetadata";
 import PostTags from "../../Components/PostTags";
@@ -8,6 +9,8 @@ import {useAuthStore} from "../../stores";
 import EditButton from "./EditButton";
 import DeleteButton from "./DeleteButton";
 import useScrollToHash from "./useScrollToHash";
+import NotFound from "../../Components/NotFound";
+import usePageMeta, {toDescription} from "../../hooks/usePageMeta";
 
 export default function SinglePost() {
     const isLoggedIn = useAuthStore((state) => state.isLoggedIn)
@@ -15,23 +18,29 @@ export default function SinglePost() {
     // Sanitize post_id to digits only, handling cases like trailing punctuation from Markdown links
     const rawPostId = searchParams.get("post_id")
     const postId = rawPostId ? (rawPostId.match(/\d+/)?.[0] || null) : null
-    const navigate = useNavigate()
+    const intl = useIntl()
 
-    const {isSuccess, isError, data} = useShowPost(postId, {
+    const {isSuccess, isError, error, data} = useShowPost(postId, {
         enabled: !!postId,
     })
 
-    useScrollToHash(isSuccess)
+    // 找不到頁(票 13):網址沒帶文章編號、文章不存在(API 回 404),或未登入時文章不公開。
+    // 不公開那一條只擋畫面:後端讀單篇的 API 今天對未登入者也回不公開的文章(見票 13 的 ASK)。
+    const isHidden = isSuccess && data.is_public === false && !isLoggedIn
+    const isNotFound = !postId || (isError && error?.response?.status === 404) || isHidden
+    const isShown = isSuccess && !isHidden
 
-    useEffect(() => {
-        if (!postId) {
-            navigate("/")
-        }
-    }, [postId, navigate])
+    useScrollToHash(isShown)
 
+    const description = useMemo(() => isShown ? toDescription(data.post_content) : null, [isShown, data])
+    usePageMeta(isShown ? data.post_title : null, description)
+
+    if (isNotFound) {
+        return <NotFound/>
+    }
 
     return (
-        isSuccess ?
+        isShown ?
         <div className={"m-4 flex justify-between"}>
             <div className={"lg:block hidden lg:1/12 xl:w-1/6"}/>
             <div className={"flex flex-col gap-4 rounded-xl w-full 2xl:w-7/12 shadow-xl bg-gray-50 px-4 py-7"}>
@@ -53,7 +62,7 @@ export default function SinglePost() {
         : isError ? (
           <div className="m-4 flex justify-center">
             <div className="rounded-xl w-full 2xl:w-7/12 bg-red-50 text-red-700 px-4 py-6 shadow">
-              Failed to load the post. Please check the link.
+              {intl.formatMessage({id: "show_post.load_failed"})}
             </div>
           </div>
         ) : null
