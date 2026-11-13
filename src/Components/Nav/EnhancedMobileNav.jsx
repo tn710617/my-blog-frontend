@@ -1,8 +1,9 @@
 import React from "react";
 import {useIntl} from "react-intl";
-import {usePaginationStore, useCategoryStore, usePostTagsStore, useAuthStore} from "../../stores";
+import {useCategoryStore, useAuthStore} from "../../stores";
 import {useNavigate, useLocation} from "react-router";
 import CategoryIcon from "../CategoryIcon";
+import usePostListParams from "../../hooks/usePostListParams";
 
 export default function EnhancedMobileNav({categories, onNavigate, showCategories = true}) {
     const intl = useIntl();
@@ -12,20 +13,16 @@ export default function EnhancedMobileNav({categories, onNavigate, showCategorie
     const isLoggedIn = useAuthStore((state) => state.isLoggedIn);
     const categoryId = useCategoryStore((state) => state.categoryId);
     const setCategoryId = useCategoryStore((state) => state.setCategoryId);
-    const setCurrentPage = usePaginationStore((state) => state.setCurrentPage);
-    const setTags = usePostTagsStore((state) => state.setTags);
+    // 頁數、分類、排序、標籤放在首頁網址上(票 14);換分類 = 換網址,清掉標籤、回到第一頁
+    const {setParams} = usePostListParams();
 
     const resetFilters = () => {
         setCategoryId(null);
-        setTags([]);
-        setCurrentPage(null);
     };
 
     const handleCategoryClick = (id) => {
-        navigate('/');
         setCategoryId(id);
-        setCurrentPage(null);
-        setTags([]);
+        setParams({categoryId: id, tags: []});
         if (onNavigate) onNavigate();
     };
 

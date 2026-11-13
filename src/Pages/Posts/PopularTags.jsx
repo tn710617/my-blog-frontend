@@ -2,18 +2,15 @@ import React, {useEffect, useMemo} from "react";
 import {useTags} from "../../APIs/tags";
 import {useAuthStore} from "../../stores";
 import {useQueryClient} from "@tanstack/react-query";
-import {useLocation, useNavigate} from "react-router";
 
 const DISPLAY_POPULAR_TAGS = 10
 
-export default function PopularTags({tags, setTags, setCurrentPage}) {
+// setTags 換網址上的標籤(票 14:列表參數放在網址上,換標籤時分類與排序留著、回到第一頁)
+export default function PopularTags({tags, setTags}) {
     const indexTags = useTags()
     const [showMoreTags, setShowMoreTags] = React.useState(false)
     const isLoggedIn = useAuthStore((state) => state.isLoggedIn)
     const queryClient = useQueryClient()
-    const navigate = useNavigate()
-    const queryParams = new URLSearchParams(useLocation().search)
-    const location = useLocation()
 
     const isSelectedTag = (id) => {
         return tags.includes(id.toString())
@@ -56,28 +53,9 @@ export default function PopularTags({tags, setTags, setCurrentPage}) {
     }
 
     const handleTagClick = (e) => {
-
-        function getQueryParamsWithTag(toBeSetTags) {
-            const params = new URLSearchParams();
-
-            toBeSetTags.forEach(tag => {
-                params.append('tags', tag);
-            });
-
-            return params.toString();
-        }
-
         const id = e.target.value
-        setCurrentPage(1)
-
         const toBeSetTags = isSelectedTag(id) ? tags.filter(tagId => tagId !== id) : [...tags, id]
-        // setTags(toBeSetTags)
-        const queryString = getQueryParamsWithTag(toBeSetTags)
-
-        navigate({
-            pathname: location.pathname,
-            search: queryString,
-        });
+        setTags(toBeSetTags)
     }
 
     useEffect(() => {

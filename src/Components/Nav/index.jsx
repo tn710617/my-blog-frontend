@@ -3,6 +3,7 @@ import {AiOutlineMenu} from "react-icons/ai";
 import {AiOutlineClose} from "react-icons/ai";
 import {lazy, Suspense, useEffect, useState} from "react";
 import {Link, useLocation} from "react-router";
+import {useIntl} from "react-intl";
 import {useCategories} from "../../APIs/categories";
 import Categories from "./Categories";
 import SearchBoxComponent from "./SearchBoxComponent";
@@ -23,6 +24,7 @@ const TravelPinsSearchBar = lazy(() => import("./TravelPinsSearchBar"))
 const TravelPinsMobileSearchModal = lazy(() => import("./TravelPinsMobileSearchModal"))
 
 export default function Nav() {
+    const intl = useIntl()
     const [showMobileNavBar, setShowMobileNavBar] = useState(false)
     const [showSearchBoxComponent, setShowSearchBoxComponent] = useState(false)
     const [showSearchResultDropdown, setShowSearchResultDropdown] = useState(false)
@@ -129,7 +131,7 @@ export default function Nav() {
                                     </svg>
                                 </div>
                                 <span className="text-sm font-medium text-indigo-700 group-hover:text-indigo-800 transition-colors duration-300 hidden xl:inline">
-                                    Search
+                                    {intl.formatMessage({id: "nav.search_button"})}
                                 </span>
                             </button>
                         )}

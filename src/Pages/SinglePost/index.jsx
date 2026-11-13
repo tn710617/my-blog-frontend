@@ -66,6 +66,27 @@ export default function SinglePost() {
               {intl.formatMessage({id: "show_post.load_failed"})}
             </div>
           </div>
-        ) : null
+        ) : <PostSkeleton/>
+    )
+}
+
+// 文章資料回來前的佔位外框(票 14):跟文章同一個外框,內容換成灰條
+function PostSkeleton() {
+    return (
+        <div className={"m-4 flex justify-between"} data-testid={"post-skeleton"} aria-busy={"true"}>
+            <div className={"lg:block hidden lg:1/12 xl:w-1/6"}/>
+            <div className={"flex flex-col gap-4 rounded-xl w-full 2xl:w-7/12 shadow-xl bg-gray-50 px-4 py-7 animate-pulse"}>
+                <div className={"h-10 w-3/4 rounded bg-gray-200"}/>
+                <div className={"h-4 w-1/2 rounded bg-gray-200"}/>
+                <div className={"h-4 w-1/3 rounded bg-gray-200"}/>
+                <div className={"flex flex-col gap-3 mt-4"}>
+                    <div className={"h-4 w-full rounded bg-gray-200"}/>
+                    <div className={"h-4 w-full rounded bg-gray-200"}/>
+                    <div className={"h-4 w-11/12 rounded bg-gray-200"}/>
+                    <div className={"h-4 w-4/5 rounded bg-gray-200"}/>
+                </div>
+            </div>
+            <div className={"lg:block hidden lg:1/12 xl:w-1/6"}/>
+        </div>
     )
 }

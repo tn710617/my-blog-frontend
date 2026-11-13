@@ -89,3 +89,22 @@ describe('Nav', () => {
     expect(screen.getAllByText(en['nav.passkeys']).length).toBeGreaterThan(0)
   })
 })
+
+// 票 14(決策 17-1 第 7 點):切到中文時導覽列沒有寫死的英文「Search」
+import zhTW from '../../locales/zh-TW.json'
+
+describe('Nav 跟著語系', () => {
+  it('以 zh-TW render 時查不到寫死的 Search,搜尋按鈕是中文', () => {
+    useAuthStore.mockImplementation((selector) => selector({ isLoggedIn: false }))
+    render(
+      <IntlProvider locale="zh-TW" messages={zhTW}>
+        <MemoryRouter>
+          <Nav />
+        </MemoryRouter>
+      </IntlProvider>
+    )
+
+    expect(screen.queryByText('Search')).toBeNull()
+    expect(screen.getByText(zhTW['nav.search_button'])).toBeInTheDocument()
+  })
+})

@@ -33,6 +33,7 @@
   "show_post.delete_post_confirm_modal.confirm": "Confirm",
   "nav.login_button": "Login",
   "nav.logout_button": "Logout",
+  "nav.search_button": "Search",
   "nav.search_box.placeholder": "Search content & title",
   "nav.search_box.placeholder.semantic": "Describe what you're looking for, then press Enter",
   "nav.search_box.mode.fulltext": "Keyword",
