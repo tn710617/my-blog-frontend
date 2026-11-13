@@ -1,16 +1,20 @@
 import './App.css';
+import {lazy} from "react";
 import {Route, Routes} from "react-router";
 import Layout from "./Components/Layout";
-import Posts from "./Pages/Posts";
-import SinglePost from "./Pages/SinglePost";
-import CreatePost from "./Pages/CreatePost";
 import ProtectedRoute from "./Components/ProtectedRoute";
-import EditPost from "./Pages/EditPost";
-import About from "./Pages/About";
-import TravelPinsNew from "./Pages/TravelPinsNew";
-import PositionDemoPage from "./Pages/Demo/PositionDemo";
-import MotionDetector from "./Pages/MotionDetector";
-import Passkeys from "./Pages/Passkeys";
+
+// 各頁各自載入(決策 17-1 第 3 點,票 12):點進哪一頁才下載那一頁的程式。
+// 載入中的畫面在 Layout 的 Suspense(導覽列與頁尾留著,只有內容區顯示載入中)。
+const Posts = lazy(() => import("./Pages/Posts"));
+const SinglePost = lazy(() => import("./Pages/SinglePost"));
+const CreatePost = lazy(() => import("./Pages/CreatePost"));
+const EditPost = lazy(() => import("./Pages/EditPost"));
+const About = lazy(() => import("./Pages/About"));
+const TravelPinsNew = lazy(() => import("./Pages/TravelPinsNew"));
+const PositionDemoPage = lazy(() => import("./Pages/Demo/PositionDemo"));
+const MotionDetector = lazy(() => import("./Pages/MotionDetector"));
+const Passkeys = lazy(() => import("./Pages/Passkeys"));
 
 function App() {
     return (
@@ -34,4 +38,3 @@ function App() {
 }
 
 export default App;
-

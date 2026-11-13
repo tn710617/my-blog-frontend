@@ -1,9 +1,7 @@
 import logo from "../../Images/favicon-2.png"
 import {AiOutlineMenu} from "react-icons/ai";
 import {AiOutlineClose} from "react-icons/ai";
-import {BsFillMoonStarsFill} from "react-icons/bs";
-import {useEffect, useState} from "react";
-import {BsFillSunFill} from "react-icons/bs";
+import {lazy, Suspense, useEffect, useState} from "react";
 import {Link, useLocation} from "react-router";
 import {useCategories} from "../../APIs/categories";
 import Categories from "./Categories";
@@ -18,13 +16,14 @@ import PasskeysButton from "./PasskeysButton";
 import AboutButton from "./AboutButton";
 import TravelPinsButton from "./TravelPinsButton";
 import LocaleDropdown from "./LocaleDropdown";
-import TravelPinsSearchBar from "./TravelPinsSearchBar";
-import TravelPinsMobileSearchModal from "./TravelPinsMobileSearchModal";
 import useScrollDirection from "../../hooks/useScrollDirection";
+
+// 旅遊地圖的搜尋框用到地圖套件,只在旅遊地圖頁出現 ⇒ 到那一頁才載入(票 12)
+const TravelPinsSearchBar = lazy(() => import("./TravelPinsSearchBar"))
+const TravelPinsMobileSearchModal = lazy(() => import("./TravelPinsMobileSearchModal"))
 
 export default function Nav() {
     const [showMobileNavBar, setShowMobileNavBar] = useState(false)
-    const [darkMode, setDarkMode] = useState(false)
     const [showSearchBoxComponent, setShowSearchBoxComponent] = useState(false)
     const [showSearchResultDropdown, setShowSearchResultDropdown] = useState(false)
     const [showMobileSearchModal, setShowMobileSearchModal] = useState(false)
@@ -85,14 +84,16 @@ export default function Nav() {
                             <>
                                 {/* Desktop Search Bar */}
                                 <div className="hidden md:block w-80">
-                                    <TravelPinsSearchBar 
-                                        onLocationSelect={(location) => {
-                                            // Dispatch custom event to communicate with TravelPins page
-                                            window.dispatchEvent(new CustomEvent('travelPinsLocationSelect', {
-                                                detail: location
-                                            }));
-                                        }}
-                                    />
+                                    <Suspense fallback={null}>
+                                        <TravelPinsSearchBar
+                                            onLocationSelect={(location) => {
+                                                // Dispatch custom event to communicate with TravelPins page
+                                                window.dispatchEvent(new CustomEvent('travelPinsLocationSelect', {
+                                                    detail: location
+                                                }));
+                                            }}
+                                        />
+                                    </Suspense>
                                 </div>
                                 {/* Mobile Search Icon */}
                                 <button 
@@ -116,10 +117,6 @@ export default function Nav() {
                             <TravelPinsButton/>
                         </div>
                         <LocaleDropdown/>
-                        <button className={"cursor-pointer hidden"} onClick={() => setDarkMode(!darkMode)}>
-                            {darkMode ? <BsFillSunFill className={"text-xl hover:text-yellow-400"}/> :
-                                <BsFillMoonStarsFill className={"text-lg hover:text-purple-600"}/>}
-                        </button>
                         {!isOnTravelPinsPage && (
                             <button 
                                 onClick={handleSearchBoxButtonClick}
@@ -168,16 +165,18 @@ export default function Nav() {
             
             {/* Travel Pins Mobile Search Modal */}
             {isOnTravelPinsPage && (
-                <TravelPinsMobileSearchModal 
-                    isOpen={showMobileSearchModal}
-                    onClose={() => setShowMobileSearchModal(false)}
-                    onLocationSelect={(location) => {
-                        // Dispatch custom event to communicate with TravelPins page
-                        window.dispatchEvent(new CustomEvent('travelPinsLocationSelect', {
-                            detail: location
-                        }));
-                    }}
-                />
+                <Suspense fallback={null}>
+                    <TravelPinsMobileSearchModal
+                        isOpen={showMobileSearchModal}
+                        onClose={() => setShowMobileSearchModal(false)}
+                        onLocationSelect={(location) => {
+                            // Dispatch custom event to communicate with TravelPins page
+                            window.dispatchEvent(new CustomEvent('travelPinsLocationSelect', {
+                                detail: location
+                            }));
+                        }}
+                    />
+                </Suspense>
             )}
         </>
     )
