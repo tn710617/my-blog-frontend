@@ -80,7 +80,8 @@ describe('Categories Component - Working Tests', () => {
     const technologyButton = screen.getByText('technology')
     fireEvent.click(technologyButton)
     
-    expect(mockNavigate).toHaveBeenCalledWith('/')
+    // 換分類 = 換首頁網址(票 14)
+    expect(mockNavigate).toHaveBeenCalledWith('/?category=2')
     // Store updates with string values from button value attribute
     expect(useCategoryStore.getState().categoryId).toBe('2')
   })

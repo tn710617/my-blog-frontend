@@ -10,15 +10,10 @@ import en from '../../locales/en.json'
 
 // Mock the stores
 const mockSetCategoryId = vi.fn()
-const mockSetSort = vi.fn()
 
 vi.mock('../../stores', () => ({
   useCategoryStore: (selector) => {
     const state = { setCategoryId: mockSetCategoryId }
-    return selector(state)
-  },
-  usePostSortStore: (selector) => {
-    const state = { setSort: mockSetSort }
     return selector(state)
   }
 }))
@@ -93,7 +88,8 @@ describe('Post Display Components', () => {
       fireEvent.click(categoryButton)
       
       expect(mockSetCategoryId).toHaveBeenCalledWith(2)
-      expect(mockNavigate).toHaveBeenCalledWith('/')
+      // 列表參數放在首頁網址上(票 14)
+      expect(mockNavigate).toHaveBeenCalledWith('/?category=2')
     })
 
     it('handles created date click for sorting', () => {
@@ -102,7 +98,7 @@ describe('Post Display Components', () => {
       const createdButton = screen.getByText('January 1, 2024')
       fireEvent.click(createdButton)
       
-      expect(mockSetSort).toHaveBeenCalledWith('created_at')
+      // 最新排序是預設值,不寫進網址(票 14)
       expect(mockNavigate).toHaveBeenCalledWith('/')
     })
 
@@ -112,8 +108,7 @@ describe('Post Display Components', () => {
       const updatedButton = screen.getByText('January 2, 2024')
       fireEvent.click(updatedButton)
       
-      expect(mockSetSort).toHaveBeenCalledWith('updated_at')
-      expect(mockNavigate).toHaveBeenCalledWith('/')
+      expect(mockNavigate).toHaveBeenCalledWith('/?sort=updated_at')
     })
   })
 
@@ -219,16 +214,14 @@ describe('Post Display Components', () => {
       expect(screen.getByText('general')).toBeInTheDocument()
     })
 
-    it('handles post card click navigation', () => {
+    it('post card title is a real link to the post (票 14)', () => {
       render(renderWithProviders(<PostCard post={mockPost} />))
-      
-      // Find the clickable overlay (has the post ID)
-      const clickableArea = document.querySelector('[id="123"]')
-      expect(clickableArea).toBeTruthy()
-      
-      fireEvent.click(clickableArea)
-      
-      expect(mockNavigate).toHaveBeenCalledWith('/single-post?post_id=123')
+
+      const link = screen.getByRole('link', { name: mockPost.post_title })
+      expect(link).toHaveAttribute('href', '/single-post?post_id=123')
+      // 連結的 after: 墊層鋪滿整張卡片,點卡片空白處照舊進文章
+      expect(link.className).toContain('after:absolute')
+      expect(link.className).toContain('after:inset-0')
     })
 
     it('applies hover styles to post card', () => {

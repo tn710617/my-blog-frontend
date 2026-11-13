@@ -80,7 +80,8 @@ describe('MobileCategories Component - Working Tests', () => {
     const technologyButton = screen.getByText('technology')
     fireEvent.click(technologyButton)
     
-    expect(mockNavigate).toHaveBeenCalledWith('/')
+    // 換分類 = 換首頁網址(票 14)
+    expect(mockNavigate).toHaveBeenCalledWith('/?category=2')
     expect(useCategoryStore.getState().categoryId).toBe('2')
   })
 

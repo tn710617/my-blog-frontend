@@ -2,12 +2,12 @@ import {AiFillTags} from "react-icons/ai";
 import {BsFillPenFill} from "react-icons/bs";
 
 import Pagination from "../../Components/Pagination";
-import PostCard from "./PostCard";
+import PostCard, {PostCardSkeletons} from "./PostCard";
 import PopularTags from "./PopularTags";
 import PostsInfo from "./PostsInfo";
 
 import {useEffect, useMemo} from "react";
-import {Link, useLocation} from "react-router";
+import {Link} from "react-router";
 import {useIntl} from "react-intl";
 
 import {useCategories} from "../../APIs/categories";
@@ -15,20 +15,24 @@ import {useIndexPosts} from "../../APIs/posts";
 import {useQueryClient} from "@tanstack/react-query";
 
 import usePageMeta from "../../hooks/usePageMeta";
+import usePostListParams from "../../hooks/usePostListParams";
 
-import {useCategoryStore, useAuthStore, usePostSortStore, usePaginationStore, usePostTagsStore} from "../../stores";
+import {useCategoryStore, useAuthStore} from "../../stores";
 
 export default function Posts() {
     const intl = useIntl()
     usePageMeta(intl.formatMessage({id: "page_title.home"}))
-    const categoryId = useCategoryStore((state) => state.categoryId)
+    // 頁數、分類、排序、標籤都從網址讀(票 14);改它們就是換網址
+    const {page: currentPage, categoryId, sort, tags, setParams} = usePostListParams()
+    const setCurrentPage = (page) => setParams({page})
+    const setSort = (value) => setParams({sort: value})
+    const setTags = (value) => setParams({tags: value})
+    // 導覽列標示目前分類用的是 useCategoryStore;網址才是正本,這裡把它跟上(上一頁、直接開網址時也對)
+    const setCategoryIdForNav = useCategoryStore((state) => state.setCategoryId)
+    useEffect(() => {
+        setCategoryIdForNav(categoryId)
+    }, [categoryId, setCategoryIdForNav])
     const isLogIn = useAuthStore((state) => state.isLoggedIn)
-    const currentPage = usePaginationStore((state) => state.currentPage)
-    const setCurrentPage = usePaginationStore((state) => state.setCurrentPage)
-    const sort = usePostSortStore((state) => state.sort)
-    const setSort = usePostSortStore((state) => state.setSort)
-    const tags = usePostTagsStore((state) => state.tags)
-    const setTags = usePostTagsStore((state) => state.setTags)
     const indexCategory = useCategories()
     const indexPosts = useIndexPosts({}, currentPage, categoryId, tags, sort)
     const queryClient = useQueryClient()
@@ -43,22 +47,10 @@ export default function Posts() {
             return indexPosts.data.meta
         }
     }, [indexPosts.status, indexPosts.data])
-    const queryParams = new URLSearchParams(useLocation().search)
 
     useEffect(() => {
         queryClient.invalidateQueries(indexPosts.queryKey)
     }, [indexPosts.queryKey, isLogIn, queryClient])
-
-    useEffect(() => {
-        const setTagsFromQueryParams = () => {
-            const tagsFromQuery = queryParams.getAll('tags')
-            if (tagsFromQuery) {
-                setTags(tagsFromQuery)
-            }
-        }
-
-        setTagsFromQueryParams()
-    }, [queryParams.toString()])
 
     return (
         <div
@@ -67,7 +59,7 @@ export default function Posts() {
                 <div className={"flex flex-col-reverse gap-4 md:flex-row md:gap-0 justify-between"}>
                     <PostsInfo setSort={setSort} sort={sort}/>
                     {
-                        indexCategory.isSuccess && categoryId !== null &&
+                        currentCategory &&
                         <div
                             className={"flex flex-row gap-1 justify-end items-center border-0 border-black border-b-2 pl-8 mb-1"}>
                             <div className={"font-bold capitalize"}>
@@ -79,6 +71,9 @@ export default function Posts() {
                     }
                 </div>
                 <div>
+                    {
+                        indexPosts.isPending && <PostCardSkeletons/>
+                    }
                     {
                         indexPosts.isSuccess &&
                         indexPosts.data.data.map(post => {
@@ -101,7 +96,7 @@ export default function Posts() {
                     <div
                         className={"md:w-[700px] lg:w-[300px] border-2 rounded-xl border-green-500 p-4 bg-white shadow-lg"}>
                         <h1 className={"text-center font-semibold text-lg pb-2 border-black border-0 border-b-2 capitalize"}>
-                            learan or die
+                            learn or die
                         </h1>
                         <p className={"mt-4"}>
                             {intl.formatMessage({id: "index_posts.motto"})}
@@ -126,7 +121,7 @@ export default function Posts() {
                             </h1>
                         </div>
                         <div className={"mt-4"}>
-                            <PopularTags tags={tags} setTags={setTags} setCurrentPage={setCurrentPage}/>
+                            <PopularTags tags={tags} setTags={setTags}/>
                         </div>
                     </div>
                 </div>

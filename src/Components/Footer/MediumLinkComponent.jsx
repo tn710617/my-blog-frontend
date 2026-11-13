@@ -9,6 +9,6 @@ export default function MediumLinkComponent() {
     }
 
     return (
-        <a href={url}><BsMedium className={"cursor-pointer"}/></a>
+        <a href={url} aria-label={"Medium"}><BsMedium className={"cursor-pointer"}/></a>
     )
 }

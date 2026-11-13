@@ -3,27 +3,25 @@ import CategoryIcon from "./CategoryIcon";
 import {MdFiberNew} from "react-icons/md";
 import {GrUpdate} from "react-icons/gr";
 import {FormattedDate} from "react-intl";
-import {useNavigate} from "react-router";
-import {useCategoryStore, usePostSortStore} from "../stores";
+import {useCategoryStore} from "../stores";
+import usePostListParams from "../hooks/usePostListParams";
 import {RiGitRepositoryPrivateLine} from "react-icons/ri";
 
 export default function PostMetadata({postData}) {
-    const navigate = useNavigate()
+    // 點分類或日期 = 換到對應的首頁網址(票 14:列表參數放在網址上)
+    const {setParams} = usePostListParams()
     const setCategoryId = useCategoryStore((state) => state.setCategoryId)
-    const setSort = usePostSortStore((state) => state.setSort)
     const handleCategoryClick = () => {
         setCategoryId(postData.category_id)
-        navigate('/')
+        setParams({categoryId: postData.category_id})
     }
 
     const handleCreatedAtOnClick = () => {
-        setSort("created_at")
-        navigate('/')
+        setParams({sort: "created_at"})
     }
 
     const handleUpdatedAtOnClick = () => {
-        setSort("updated_at")
-        navigate('/')
+        setParams({sort: "updated_at"})
     }
 
     return (

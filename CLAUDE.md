@@ -63,13 +63,15 @@ API 實際 base URL 在 `src/APIs/axios.js` 組成：`${VITE_API_URL}/${VITE_API
 - `src/stores/` —— 所有 Zustand store 集中在 `index.js`（見下）。
 - `src/Pages/` —— 路由級頁面（Posts、SinglePost、CreatePost、EditPost、About、TravelPinsNew、MotionDetector、Passkeys、Demo）。
 - `src/Components/` —— 共用元件（Nav、Layout、LoginModal、ProtectedRoute、Modal、MarkdownEditor、PostMetadata、Footer…）。
-- `src/hooks/` —— 自訂 hooks（`useCreatePostForm`、`useEditPostForm`、`useDebounce`、`usePostFormCache`、`useScrollDirection`、`useBodyScrollLock`、`useTagifyManager`、`usePageMeta`）。
+- `src/hooks/` —— 自訂 hooks（`useCreatePostForm`、`useEditPostForm`、`useDebounce`、`usePostFormCache`、`useScrollDirection`、`useBodyScrollLock`、`useTagifyManager`、`usePageMeta`、`usePostListParams`）。
 - `src/wallet/getProvider.js` —— 取得 ethers provider：桌機用 injected `window.ethereum`，行動端用 WalletConnect（`EthereumProvider` + QR modal）。
 - `src/locales/` —— `en.json`、`zh-TW.json`。
 - `src/mocks/` —— MSW（`server.js`、`handlers.js`），測試用。
 
 ### Zustand stores（`src/stores/index.js`）
 持久化到 localStorage 的：`useAuthStore`（isLoggedIn）、`useLocaleStore`（locale，預設 en，含 `initializeFromNavigator`）、`usePostFormStore`、`useEditPostFormStore`（依 postId 分存）。非持久化的：`useCategoryStore`、`usePaginationStore`、`usePostSortStore`、`usePostTagsStore`、`useLoginModalStore`、`useMetaMaskModalStore`。store 內有 `isClient` 等 SSR 安全檢查。
+
+首頁文章列表的頁數、分類、排序、標籤**以網址為正本**(`/?category=2&sort=updated_at&page=3&tags=5`,等於預設值的不寫;票 14,決策 17-1 第 7 點),讀寫都經 `src/hooks/usePostListParams.js`,守它的是 `src/Pages/Posts/__tests__/PostListUrl.test.js`。`useCategoryStore` 票 14 起只拿來讓導覽列標示目前分類(首頁照網址把它跟上);`usePaginationStore`、`usePostSortStore`、`usePostTagsStore` 票 14 起首頁不再讀,留著沒刪(各自有單元測試)。
 
 ### 認證流程（passkey 與 Web3）
 登入流程的正本是後端 `my-blog-backend/CLAUDE.md`〈Web3 / MetaMask authentication〉與〈Passkey (WebAuthn) authentication〉那兩段（決策 5：API 契約由後端持有），這裡不另寫一遍。前端這一側的實作位置：
@@ -85,6 +87,7 @@ API 實際 base URL 在 `src/APIs/axios.js` 組成：`${VITE_API_URL}/${VITE_API
 - **只看畫面、不連後端**：用一次性容器跑 dev server，連接埠避開 3000，例如
   `docker run --rm -d --name <名字> -p 3009:3000 -v "$PWD":/app -w /app node:22.18.0-alpine sh -c "yarn dev --host 0.0.0.0"`
   （先在同樣的容器裡 `yarn install` 過）。開 `http://localhost:3009/`。dev 模式讀 `.env.development`（API 打 `http://localhost/api`）；後端沒起時讀取類 API 會失敗，但版面照樣出來。⚠️ git worktree 裡沒有 `.env.development`（不進版控），這時 `VITE_API_URL`、`VITE_API_VERSION` 都是 `undefined`，API 請求會打到同源、以 `/undefined/` 開頭的路徑（2026-11-12 票 10 量到的是 `/undefined/categories?locale=en`、`/undefined/posts/487?locale=en`；攔截時用 `/\/undefined\//` 比對最穩）；首頁 `/` 會因為讀不到文章而整頁空白，拍登入小視窗改用 `/about`。
+- **首頁列表、載入中的佔位外框**(票 14):沒有後端時首頁打的是 `/undefined/posts?...`、`/undefined/categories?...`、`/undefined/tags?...`;用 Playwright 的 `page.route(/\/undefined\//, …)` 把路徑換成 `https://blog-api.learn-or-die.com/api/v1/…`(只讀公開資料的 GET)再 `route.fetch` + `route.fulfill`,首頁就有真文章。要拍佔位外框,就讓文章那一支先等幾秒再回。
 - **登入小視窗**：未登入時按導覽列右上角的登入按鈕就會打開。
 - **要登入才看得到的頁**（例如 `/passkeys`）：`ProtectedRoute` 先看 localStorage 裡 zustand 的 `learn_or_die_auth_storage`（`state.isLoggedIn`）；沒有後端時可以先在 localStorage 寫 `learn_or_die_auth_storage` = `{"state":{"isLoggedIn":true},"version":0}`，再用瀏覽器自動化把 API 回應攔下來假造（例如 Playwright 的 `context.route`：`is-logged-in` 回 204、`passkeys` 回 `{data:[…]}`），只為截圖，不代表真的登入。語系可寫 `learn_or_die_locale_storage` = `{"state":{"locale":"zh-TW"},"version":0}`。
 - **要真實文章內容才看得出來的頁**（「關於我」、文章頁）：本機後端讀不到資料時（2026-11-12 票 10 時本機 `posts` 回 500），可以把要用的公開讀取 API 回應先存成 JSON 檔（`curl -H 'Accept: application/json' https://blog-api.learn-or-die.com/api/v1/posts/<id>` 這類只讀公開資料的 GET），放進 scratchpad 用 `python3 -m http.server <port> --bind 127.0.0.1` 開出來，再用 Playwright 的 `context.route(/\/undefined\//, …)` 把請求轉給它（`route.fetch({url})` + `route.fulfill({response})`）。截完把那個 http.server 關掉。

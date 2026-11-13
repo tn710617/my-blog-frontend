@@ -1,15 +1,16 @@
 import React from "react";
 import CategoryIcon from "../CategoryIcon";
 import {useCategoryStore} from "../../stores";
-import {useNavigate} from "react-router";
+import usePostListParams from "../../hooks/usePostListParams";
 
 export default function MobileCategories({categories}) {
-    const navigate = useNavigate()
+    // 換分類 = 換首頁網址(票 14);排序與標籤留著、回到第一頁
+    const {setParams} = usePostListParams()
     const categoryId = useCategoryStore((state) => state.categoryId)
     const setCategoryId = useCategoryStore((state) => state.setCategoryId)
     const handleCategoryOnClick = (e) => {
-        navigate('/')
         setCategoryId(e.target.value)
+        setParams({categoryId: e.target.value})
     }
 
     const getIsCurrentCategory = (id) => {

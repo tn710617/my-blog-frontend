@@ -9,6 +9,6 @@ export default function LinkedInLinkComponent() {
     }
 
     return (
-        <a href={url}><BsLinkedin className={"cursor-pointer"}/></a>
+        <a href={url} aria-label={"LinkedIn"}><BsLinkedin className={"cursor-pointer"}/></a>
     )
 }

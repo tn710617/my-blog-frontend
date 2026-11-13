@@ -6,17 +6,6 @@ import { vi } from 'vitest'
 import PopularTags from '../PopularTags'
 import { useAuthStore } from '../../../stores'
 
-// Mock the navigation
-const mockNavigate = vi.fn()
-vi.mock('react-router', async () => {
-  const actual = await vi.importActual('react-router')
-  return {
-    ...actual,
-    useNavigate: () => mockNavigate,
-    useLocation: () => ({ pathname: '/', search: '' })
-  }
-})
-
 // Mock the tags API
 const mockUseTags = vi.fn()
 vi.mock('../../../APIs/tags', () => ({
@@ -50,10 +39,10 @@ describe('PopularTags Component - Working Tests', () => {
     { id: 5, tag_name: 'Python' }
   ]
 
+  const mockSetTags = vi.fn()
   const defaultProps = {
     tags: [],
-    setTags: vi.fn(),
-    setCurrentPage: vi.fn()
+    setTags: mockSetTags
   }
 
   beforeEach(() => {
@@ -165,17 +154,14 @@ describe('PopularTags Component - Working Tests', () => {
     })
   })
 
-  it('handles tag selection and navigation', async () => {
-    const mockSetCurrentPage = vi.fn()
-    const propsWithMock = {
-      ...defaultProps,
-      setCurrentPage: mockSetCurrentPage
-    }
+  // 票 14:標籤經 setTags 換到首頁網址上(分類與排序留著、回到第一頁由 usePostListParams 負責,
+  // 守它的是 src/hooks/__tests__/usePostListParams.test.js)
+  it('handles tag selection', async () => {
     const Wrapper = createWrapper()
     
     render(
       <Wrapper>
-        <PopularTags {...propsWithMock} />
+        <PopularTags {...defaultProps} />
       </Wrapper>
     )
 
@@ -183,11 +169,7 @@ describe('PopularTags Component - Working Tests', () => {
       const reactTag = screen.getByText('React')
       fireEvent.click(reactTag)
       
-      expect(mockSetCurrentPage).toHaveBeenCalledWith(1)
-      expect(mockNavigate).toHaveBeenCalledWith({
-        pathname: '/',
-        search: 'tags=1'
-      })
+      expect(mockSetTags).toHaveBeenCalledWith(['1'])
     })
   })
 
@@ -208,11 +190,8 @@ describe('PopularTags Component - Working Tests', () => {
       const reactTag = screen.getByText('React')
       fireEvent.click(reactTag)
       
-      // Should navigate with only JavaScript tag (removed React)
-      expect(mockNavigate).toHaveBeenCalledWith({
-        pathname: '/',
-        search: 'tags=2'
-      })
+      // Only JavaScript tag remains (removed React)
+      expect(mockSetTags).toHaveBeenCalledWith(['2'])
     })
   })
 
@@ -233,11 +212,8 @@ describe('PopularTags Component - Working Tests', () => {
       const jsTag = screen.getByText('JavaScript')
       fireEvent.click(jsTag)
       
-      // Should navigate with both tags
-      expect(mockNavigate).toHaveBeenCalledWith({
-        pathname: '/',
-        search: 'tags=1&tags=2'
-      })
+      // Both tags
+      expect(mockSetTags).toHaveBeenCalledWith(['1', '2'])
     })
   })
 
@@ -352,7 +328,7 @@ describe('PopularTags Component - Working Tests', () => {
     })
   })
 
-  it('generates correct query parameters for multiple tags', async () => {
+  it('adds a tag to multiple selected tags', async () => {
     const propsWithMultipleTags = {
       ...defaultProps,
       tags: ['1', '3'] // React and TypeScript
@@ -370,32 +346,7 @@ describe('PopularTags Component - Working Tests', () => {
       fireEvent.click(jsTag)
       
       // Should add JavaScript to existing tags
-      expect(mockNavigate).toHaveBeenCalledWith({
-        pathname: '/',
-        search: 'tags=1&tags=3&tags=2'
-      })
-    })
-  })
-
-  it('resets to page 1 when tags change', async () => {
-    const mockSetCurrentPage = vi.fn()
-    const propsWithMock = {
-      ...defaultProps,
-      setCurrentPage: mockSetCurrentPage
-    }
-    const Wrapper = createWrapper()
-    
-    render(
-      <Wrapper>
-        <PopularTags {...propsWithMock} />
-      </Wrapper>
-    )
-
-    await waitFor(() => {
-      const reactTag = screen.getByText('React')
-      fireEvent.click(reactTag)
-      
-      expect(mockSetCurrentPage).toHaveBeenCalledWith(1)
+      expect(mockSetTags).toHaveBeenCalledWith(['1', '3', '2'])
     })
   })
 
