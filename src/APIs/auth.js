@@ -1,8 +1,6 @@
 import {useMutation, useQuery} from "@tanstack/react-query";
-import {ethers} from "ethers";
 import {useLocation} from "react-router";
 import {isBrowser} from "react-device-detect";
-import {getEthersProvider} from "../wallet/getProvider";
 import {useAuthStore} from "../stores";
 import getAxios from "./axios";
 import useAxios from "./useAxios";
@@ -60,6 +58,8 @@ export function useLoginWithMetaMask() {
     const axios = useAxios()
     return useMutation({
         mutationFn: async () => {
+            // 錢包程式(ethers、WalletConnect)按下錢包登入才載入,不進入口那一包(票 12)
+            const {getEthersProvider} = await import("../wallet/getProvider")
             // Use injected provider on desktop, WalletConnect on mobile/no-injected
             const provider = await getEthersProvider()
             // Always request accounts to trigger connect/select prompts

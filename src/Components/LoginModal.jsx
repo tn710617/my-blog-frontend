@@ -4,7 +4,6 @@ import Spinner from "./Spinner";
 import {useLoginModalStore} from "../stores";
 import {useLoginWithMetaMask} from "../APIs/auth";
 import {usePasskeyLogin} from "../APIs/passkeys";
-import {disconnectWalletSession} from "../wallet/getProvider";
 import {useIntl} from "react-intl";
 
 // 登入小視窗(決策 15-1 第 3 點):主按鈕是 passkey;錢包登入(含手機 WalletConnect、切換帳號)收在
@@ -54,6 +53,8 @@ export default function LoginModal() {
                 }
             } else {
                 // WalletConnect (mobile): disconnect existing session to force fresh selection
+                // 錢包程式用到才載入,不進入口那一包(票 12)
+                const {disconnectWalletSession} = await import("../wallet/getProvider")
                 await disconnectWalletSession()
             }
             await loginWithMetaMask.mutateAsync()

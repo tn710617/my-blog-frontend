@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 這是什麼
 
-個人部落格 + 旅遊地圖標記（travel-pins）的前端，是純 client，所有資料來自獨立的 Laravel 後端（見 `../my-blog-backend`）。**Vite 7 + React 19** 單頁應用，套件管理用 **Yarn**，Node `22.18.0`（`.nvmrc`，與 `Dockerfile` 的 node:22 一致；`package.json` engines 要求 `>=20.19.0`，那是 cesium 的底線）。
+個人部落格 + 旅遊地圖標記（travel-pins）的前端，是純 client，所有資料來自獨立的 Laravel 後端（見 `../my-blog-backend`）。**Vite 7 + React 19** 單頁應用，套件管理用 **Yarn**，Node `22.18.0`（`.nvmrc`，與 `Dockerfile` 的 node:22 一致；`package.json` engines 要求 `>=20.19.0`，那是 Vite 7 的底線：它的 engines 是 `^20.19.0 || >=22.12.0`）。
 
 > 注意：建置工具是 **Vite，不是 Create React App**；測試是 **Vitest，不是 Jest**。請以 `package.json` 的 scripts 為準。
 
@@ -51,6 +51,8 @@ API 實際 base URL 在 `src/APIs/axios.js` 組成：`${VITE_API_URL}/${VITE_API
 
 - 公開：`/`（Posts 首頁）、`/about`、`/single-post`、`/travel-pins-new`、`/demo/css-position`、`*`（fallback 回 Posts）。
 - 受保護（包在 `ProtectedRoute`）：`/create-post`、`/edit-post`、`/motion-detector`、`/passkeys`（passkey 管理頁）。
+
+各頁都用 `React.lazy` 各自載入(決策 17-1 第 3 點,票 12),載入中由 `Layout` 包在 `Outlet` 外的 `Suspense` 顯示轉圈;地圖、文章編輯器、錢包程式不准被入口那一包靜態 import 到,守門的是 `src/entryImports.test.js`(從 `src/main.jsx` 沿靜態 import 走得到這類套件時它會紅,例如在 `App.jsx` 把頁面改回直接 import、或在 `Layout` / `Nav` 這類每頁都有的元件裡直接 import)。
 
 `ProtectedRoute` 先看 `useAuthStore` 的登入狀態，未登入則導回 `/` 並開登入彈窗。`Layout` 內含 `Nav`、`Outlet`、`Footer`、`Toaster`(react-hot-toast)、`CheckLogin`、`LoginModal`。
 
