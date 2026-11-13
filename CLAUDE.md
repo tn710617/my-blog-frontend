@@ -54,7 +54,7 @@ API 實際 base URL 在 `src/APIs/axios.js` 組成：`${VITE_API_URL}/${VITE_API
 
 分頁標題與頁面說明由各頁呼叫 `src/hooks/usePageMeta.js` 設(票 13),離開那一頁還原成 `index.html` 寫的全站預設;文章頁沒帶文章編號、文章不存在(API 回 404),都顯示找不到頁;訪客開不公開的文章時,後端回 403(不帶內容),`useAxios` 把人導回首頁,不顯示找不到頁(需求方接受,票 13 / 票 17)。守它的是 `src/__tests__/PageMeta.test.js`。
 
-文章頁最後的「相關文章」(票 15)在 `src/Pages/SinglePost/RelatedPosts.jsx`,資料來自 `src/APIs/posts.js` 的 `useRelatedPosts`(首頁同一支 `posts?tag_ids[]=…`,後端對多個標籤是「有一個就算」);只畫在文章頁正常畫面那一支裡。挑法與「不出現」的條件由 `src/Pages/SinglePost/__tests__/RelatedPosts.test.js` 守。
+文章頁最後的「相關文章」(票 15)在 `src/Pages/SinglePost/RelatedPosts.jsx`,資料來自 `src/APIs/posts.js` 的 `useRelatedPosts`(首頁同一支 `posts?tag_ids[]=…`,後端對多個標籤是「有一個就算」),**照本篇的語系查、不照介面語系**(票 15 拷問拍板:本篇的另一語系譯本因此不會被列進來);只畫在文章頁正常畫面那一支裡。挑法與「不出現」的條件由 `src/Pages/SinglePost/__tests__/RelatedPosts.test.js` 守。
 
 各頁都用 `React.lazy` 各自載入(決策 17-1 第 3 點,票 12),載入中由 `Layout` 包在 `Outlet` 外的 `Suspense` 顯示轉圈;地圖、文章編輯器、錢包程式不准被入口那一包靜態 import 到,守門的是 `src/entryImports.test.js`(從 `src/main.jsx` 沿靜態 import 走得到這類套件時它會紅,例如在 `App.jsx` 把頁面改回直接 import、或在 `Layout` / `Nav` 這類每頁都有的元件裡直接 import)。
 

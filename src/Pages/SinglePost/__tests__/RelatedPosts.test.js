@@ -150,6 +150,17 @@ describe('相關文章', () => {
     expect(zhHeading).not.toEqual(enHeading)
   })
 
+  it('照本篇的語系查,不照介面語系(本篇的另一語系譯本因此不會被列進來)', async () => {
+    const seen = []
+    useShowHandler(currentPost) // 本篇 locale: 'en'
+    useListHandler(sameTagPosts, seen)
+    renderPost(500, 'zh-TW')
+
+    await screen.findByRole('region', { name: zhTW['show_post.related_posts.title'] })
+    expect(seen).toHaveLength(1)
+    expect(seen[0].searchParams.get('locale')).toBe('en')
+  })
+
   it('文章不存在(找不到頁)時不去查相關文章(票 13 交辦)', async () => {
     const seen = []
     server.use(
