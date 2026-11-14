@@ -60,6 +60,8 @@ API 實際 base URL 在 `src/APIs/axios.js` 組成：`${VITE_API_URL}/${VITE_API
 
 文章頁最後的「相關文章」(票 15)在 `src/Pages/SinglePost/RelatedPosts.jsx`,資料來自 `src/APIs/posts.js` 的 `useRelatedPosts`(首頁同一支 `posts?tag_ids[]=…`,後端對多個標籤是「有一個就算」),**照本篇的語系查、不照介面語系**(票 15 拷問拍板:本篇的另一語系譯本因此不會被列進來);只畫在文章頁正常畫面那一支裡。挑法與「不出現」的條件由 `src/Pages/SinglePost/__tests__/RelatedPosts.test.js` 守。
 
+文章內程式碼上色(票 20,決策 19-1 第 9 點)**只載公開文章用得到的語言**,不是整包:清單、怎麼數的、新語言怎麼加,寫在 `src/Pages/SinglePost/syntaxHighlighter.js` 檔頭;清單外的語言照原樣顯示、不上色。`src/Pages/SinglePost/__tests__/PostBodyCode.test.js` 用全語言版產生的快照守「顏色沒變」,並守 src 底下只 import 輕量版與個別語言。文章內的圖帶 `loading="lazy"`(決策 19-1 第 10 點),由 `PostBodyImages.test.js` 守。
+
 各頁都用 `React.lazy` 各自載入(決策 17-1 第 3 點,票 12),載入中由 `Layout` 包在 `Outlet` 外的 `Suspense` 顯示轉圈;地圖、文章編輯器、錢包程式不准被入口那一包靜態 import 到,守門的是 `src/entryImports.test.js`(從 `src/main.jsx` 沿靜態 import 走得到這類套件時它會紅,例如在 `App.jsx` 把頁面改回直接 import、或在 `Layout` / `Nav` 這類每頁都有的元件裡直接 import)。
 
 `ProtectedRoute` 先看 `useAuthStore` 的登入狀態，未登入則導回 `/` 並開登入彈窗。`Layout` 內含 `Nav`、`Outlet`、`Footer`、`Toaster`(react-hot-toast)、`CheckLogin`、`LoginModal`。
