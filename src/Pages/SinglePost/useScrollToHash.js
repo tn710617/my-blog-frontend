@@ -32,7 +32,9 @@ export default function useScrollToHash(ready, {settleMs = 10000} = {}) {
             observer.disconnect()
             USER_SCROLL_EVENTS.forEach(event => window.removeEventListener(event, stop))
         }
-        observer.observe(document.body)
+        // 盯的是那一段所在的文章內容,不是 body:版面把 body 釘在一個畫面高(2026-11-14 票 18 量到 body 是 900px、
+        // 內容溢出在外),圖片撐開文章時 body 的尺寸不變,只盯 body 的話就再也不會重新對齊(英文版 #employee-id 停在 Introduction)。
+        observer.observe(target.parentElement ?? document.body)
         USER_SCROLL_EVENTS.forEach(event => window.addEventListener(event, stop, {passive: true}))
         const timer = setTimeout(stop, settleMs)
 
