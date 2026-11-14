@@ -1,0 +1,41 @@
+import React from "react";
+import {Link} from "react-router";
+import {useIntl} from "react-intl";
+import {MdSettings} from "react-icons/md";
+import {useDrafts} from "../../APIs/posts";
+
+// 待審草稿篇數(決策 18-1 第 5 點)。只在登入後掛上(Nav 與手機版導覽都是),沒有草稿或還沒載到時不顯示數字。
+export function useDraftCount() {
+    const drafts = useDrafts()
+    return drafts.isSuccess ? drafts.data.length : 0
+}
+
+export function DraftCountBadge({count}) {
+    const intl = useIntl()
+    if (!count) return null
+    return (
+        <span data-testid="draft-count"
+              aria-label={intl.formatMessage({id: "nav.settings.draft_count"}, {count})}
+              className="inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-red-500 px-1.5 text-xs font-bold text-white">
+            {count}
+        </span>
+    )
+}
+
+// 已登入時導覽列上的「後台設定」入口(決策 18-1 第 6 點):取代原本的 passkey 按鈕,有待審草稿時顯示篇數。
+export default function SettingsButton() {
+    const intl = useIntl()
+    const count = useDraftCount()
+    return (
+        <Link
+            to={"/settings"}
+            className="group hidden xl:flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-amber-50 to-yellow-100 hover:from-amber-100 hover:to-yellow-200 border border-amber-200 hover:border-amber-300 transition-all duration-300 shadow-sm hover:shadow-md hover:-translate-y-0.5"
+        >
+            <MdSettings className="text-[18px] text-amber-600 group-hover:text-amber-700" aria-hidden="true"/>
+            <span className="text-sm font-medium text-amber-700 group-hover:text-amber-800">
+                {intl.formatMessage({id: "nav.settings"})}
+            </span>
+            <DraftCountBadge count={count}/>
+        </Link>
+    )
+}

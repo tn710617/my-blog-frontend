@@ -23,6 +23,8 @@ describe('usePostFormCache', () => {
       post_content: '',
       category_id: '',
       is_public: true,
+      is_draft: false,
+      is_featured: false,
       locale: 'zh-TW',
       created_at: '',
       should_publish_medium: false,

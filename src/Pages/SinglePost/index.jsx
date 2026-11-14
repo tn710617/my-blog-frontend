@@ -8,6 +8,7 @@ import PostTags from "../../Components/PostTags";
 import {useAuthStore} from "../../stores";
 import EditButton from "./EditButton";
 import DeleteButton from "./DeleteButton";
+import PublishButton from "./PublishButton";
 import useScrollToHash from "./useScrollToHash";
 import NotFound from "../../Components/NotFound";
 import usePageMeta, {toDescription} from "../../hooks/usePageMeta";
@@ -21,7 +22,7 @@ export default function SinglePost() {
     const postId = rawPostId ? (rawPostId.match(/\d+/)?.[0] || null) : null
     const intl = useIntl()
 
-    const {isSuccess, isError, error, data} = useShowPost(postId, {
+    const {isSuccess, isError, error, data, refetch} = useShowPost(postId, {
         enabled: !!postId,
     })
 
@@ -46,10 +47,22 @@ export default function SinglePost() {
         <div className={"m-4 flex justify-between"}>
             <div className={"lg:block hidden lg:1/12 xl:w-1/6"}/>
             <div className={"flex flex-col gap-4 rounded-xl w-full 2xl:w-7/12 shadow-xl bg-gray-50 px-4 py-7"}>
+                {data.is_draft &&
+                    <div>
+                        <span data-testid={"draft-badge"}
+                              className={"inline-block rounded-full bg-amber-100 px-3 py-0.5 text-sm font-semibold text-amber-800"}>
+                            {intl.formatMessage({id: "show_post.draft_badge"})}
+                        </span>
+                    </div>}
                 <div className={"font-semibold text-4xl"}>{data.post_title}</div>
                 {
                     isLoggedIn &&
-                    <div className={"flex gap-2 text-gray-400"}>
+                    <div className={"flex flex-wrap gap-2 text-gray-400"}>
+                        {/* 發布只對草稿有效(決策 18-1 第 2 點),公開與不公開文章不出現這一顆 */}
+                        {data.is_draft && <>
+                            <PublishButton postId={postId} onPublished={refetch}/>
+                            <span>•</span>
+                        </>}
                         <EditButton postId={postId}/>
                         <span>•</span>
                         <DeleteButton postId={postId}/>

@@ -28,7 +28,7 @@ vi.mock('../aboutData', async (importOriginal) => {
 
 import About from '..'
 
-// 文章年表:兩年、共 7 篇;每年的 article_count 加總就是頁上的篇數
+// 文章年表:程式技術兩年、共 7 篇,中英混在一起;每年的 article_count 加總就是頁上的篇數
 const groupedPosts = {
     '2023': {
         article_count: 3,
@@ -52,17 +52,34 @@ const groupedPosts = {
             },
             '09': {
                 article_count: 3, month_name: 'Sep', posts: [
-                    {id: 7, post_title: 'Newest post', locale: 'English', date: '30', month: 'Sep'},
+                    {id: 7, post_title: 'Newest post', locale: '中文', date: '30', month: 'Sep'},
                     {id: 6, post_title: 'Second newest', locale: 'English', date: '15', month: 'Sep'},
-                    {id: 5, post_title: 'Third newest', locale: 'English', date: '02', month: 'Sep'},
+                    {id: 5, post_title: 'Third newest', locale: '中文', date: '02', month: 'Sep'},
                 ],
             },
         },
     },
 }
 
-// 技能分組名單裡的標籤,加一個不在名單裡的
-const listedTagNames = skillGroups.flatMap(g => g.tags)
+// 不帶分類時後端會多回生活文(而且比較新):前端沒帶 category_id=2 的話,最近 5 篇就會混進它們
+const groupedPostsWithLife = {
+    ...groupedPosts,
+    '2025': {
+        article_count: 2,
+        months: {
+            '03': {
+                article_count: 2, month_name: 'Mar', posts: [
+                    {id: 91, post_title: 'Game night post', locale: '中文', date: '10', month: 'Mar'},
+                    {id: 90, post_title: 'Trip diary post', locale: 'English', date: '01', month: 'Mar'},
+                ],
+            },
+        },
+    },
+}
+
+// 技能分組名單裡的標籤,加一個不在名單裡的;AI 那一組的標籤後端還沒有(票 19 的文章才帶進來)
+const missingTagNames = skillGroups.find(g => g.id === 'ai').tags
+const listedTagNames = skillGroups.flatMap(g => g.tags).filter(name => !missingTagNames.includes(name))
 const tags = [
     ...listedTagNames.map((name, i) => ({id: 100 + i, tag_name: name})),
     {id: 999, tag_name: 'Unlisted Tag'},
@@ -70,7 +87,10 @@ const tags = [
 
 beforeEach(() => {
     server.use(
-        http.get('*/grouped-posts', () => HttpResponse.json({data: groupedPosts})),
+        http.get('*/grouped-posts', ({request}) => {
+            const categoryId = new URL(request.url).searchParams.get('category_id')
+            return HttpResponse.json({data: categoryId === '2' ? groupedPosts : groupedPostsWithLife})
+        }),
         http.get('*/tags', () => HttpResponse.json({data: tags})),
     )
 })
@@ -136,19 +156,52 @@ describe('About page', () => {
         })
     })
 
-    it('intro is four claims, each with 2-3 evidence links pointing at a section anchor', () => {
+    it('intro is four claims, each linking evidence to a section anchor (AI claim: only the AI SOP for now)', () => {
         renderAbout('en')
 
         const claims = within(section('intro')).getAllByRole('listitem', {name: /.+/})
         expect(claims).toHaveLength(4)
         claims.forEach(claim => {
             const links = within(claim).getAllByRole('link')
-            expect(links.length).toBeGreaterThanOrEqual(2)
+            const isAi = claim.getAttribute('aria-labelledby') === 'intro-ai_workflow'
+            expect(links.length).toBeGreaterThanOrEqual(isAi ? 1 : 2)
             expect(links.length).toBeLessThanOrEqual(3)
             links.forEach(link => {
                 expect(link.getAttribute('href')).toMatch(/^\/single-post\?post_id=\d+#.+/)
             })
         })
+    })
+
+    // 決策 18-1 第 3 點的證據重配:每一條連到的文章編號與錨點,英文介面連英文版(有的話)
+    const evidenceHrefs = (claimId) => within(document.getElementById(`intro-${claimId}`).closest('li'))
+        .getAllByRole('link').map(a => decodeURIComponent(a.getAttribute('href')))
+
+    it.each([
+        ['en', {
+            distributed: ['/single-post?post_id=488#-complete-deployment-architecture', '/single-post?post_id=422#-architecture', '/single-post?post_id=453#-問題點'],
+            concurrency: ['/single-post?post_id=422#-grabbing-red-packets', '/single-post?post_id=424#-mass-coupon-distribution', '/single-post?post_id=477#employee-id'],
+            full_stack: ['/single-post?post_id=486#introduction', '/single-post?post_id=505#-preface', '/single-post?post_id=120#-technical-architecture'],
+            ai_workflow: ['/single-post?post_id=660#14-建議建立固定-reviewer-agents'],
+        }],
+        ['zh-TW', {
+            distributed: ['/single-post?post_id=487#-完整的部署架構', '/single-post?post_id=421#-架構', '/single-post?post_id=453#-問題點'],
+            concurrency: ['/single-post?post_id=421#-搶紅包', '/single-post?post_id=423#-大量發券', '/single-post?post_id=425#-員工編號'],
+            full_stack: ['/single-post?post_id=463#-前言', '/single-post?post_id=447#-前言', '/single-post?post_id=116#-技術架構'],
+            ai_workflow: ['/single-post?post_id=660#14-建議建立固定-reviewer-agents'],
+        }],
+    ])('evidence posts and anchors in %s follow the re-assignment', (locale, expected) => {
+        renderAbout(locale)
+        Object.entries(expected).forEach(([claimId, hrefs]) => expect(evidenceHrefs(claimId)).toEqual(hrefs))
+    })
+
+    it.each([['en', en], ['zh-TW', zhTW]])('%s has the renamed AI claim and the weekly stat, told as a finished record', async (locale, messages) => {
+        renderAbout(locale)
+
+        expect(within(section('intro')).getByText(messages['about.intro.ai_workflow.title'])).toBeInTheDocument()
+        expect(messages['about.intro.ai_workflow.title']).toMatch(locale === 'en' ? /AI development & applications/ : /AI 開發與應用/)
+        expect(messages['about.stats.weekly']).toMatch(/2022–2025/)
+        ;['about.stats.weekly', 'about.weekly.card_title', 'about.weekly.card_body', 'about.intro.ai_workflow.sentence']
+            .forEach(id => expect(messages[id]).not.toMatch(/持續|continu|keep up/i))
     })
 
     it('each experience shows at most 4 highlights, the rest behind "see full details"', () => {
@@ -191,10 +244,10 @@ describe('About page', () => {
         renderAbout('en')
         const skills = section('skills')
 
-        skillGroups.forEach(group => {
+        const laravel = await within(skills).findByRole('link', {name: 'Laravel'})
+        skillGroups.filter(group => group.id !== 'ai').forEach(group => {
             expect(within(skills).getByRole('heading', {name: en[`about.skills.group.${group.id}`]})).toBeInTheDocument()
         })
-        const laravel = await within(skills).findByRole('link', {name: 'Laravel'})
         // 點標籤導向帶該標籤的文章列表:首頁從網址的 tags 讀標籤(src/Pages/Posts/index.jsx)
         const laravelId = tags.find(t => t.tag_name === 'Laravel').id
         expect(laravel).toHaveAttribute('href', `/?tags=${laravelId}`)
@@ -208,11 +261,30 @@ describe('About page', () => {
         expect(skills.textContent).not.toMatch(/\d+\s*(articles?|篇)/i)
     })
 
-    it('article timeline lists the total, exactly the latest 5 posts as links, and a see-all entry', async () => {
+    it('skills show no grey, unclickable tag: every listed tag is a link and a group with no existing tag is hidden', async () => {
+        renderAbout('en')
+        const skills = section('skills')
+        await within(skills).findByRole('link', {name: 'Laravel'})
+
+        within(skills).getAllByRole('listitem').forEach(item => {
+            expect(within(item).getByRole('link')).toBeInTheDocument()
+        })
+        missingTagNames.forEach(name => expect(within(skills).queryByText(name)).not.toBeInTheDocument())
+        expect(within(skills).queryByRole('heading', {name: en['about.skills.group.ai']})).not.toBeInTheDocument()
+        ;['High Concurrency', 'Tailwind CSS'].forEach(name => {
+            expect(skillGroups.flatMap(g => g.tags)).not.toContain(name)
+        })
+    })
+
+    it('article timeline lists the total, exactly the latest 5 coding posts (both languages) as links, and a see-all entry to the timeline page', async () => {
         renderAbout('en')
         const posts = section('posts')
 
         expect(await within(posts).findByText('7 articles in total')).toBeInTheDocument()
+        // 頁首的總篇數同一個算法(只算程式技術)
+        expect(screen.getByText('7 articles')).toBeInTheDocument()
+        expect(within(posts).queryByText('Game night post')).not.toBeInTheDocument()
+        expect(within(posts).queryByText('Trip diary post')).not.toBeInTheDocument()
         const list = within(posts).getByRole('list')
         const items = within(list).getAllByRole('link')
         expect(items).toHaveLength(5)
@@ -224,7 +296,35 @@ describe('About page', () => {
             expect.stringContaining('Old post C'),
         ])
         expect(items[0]).toHaveAttribute('href', '/single-post?post_id=7')
-        expect(within(posts).getByRole('link', {name: new RegExp(`^${en['about.posts.view_all']}`)})).toHaveAttribute('href', '/')
+        // 中英都列:最近 5 篇裡兩種語系都有(Newest post、Third newest 是中文)
+        const recentIds = items.map(a => Number(new URL(a.href, 'http://x').searchParams.get('post_id')))
+        const locales = new Set(Object.values(groupedPosts).flatMap(y => Object.values(y.months).flatMap(m => m.posts))
+            .filter(p => recentIds.includes(p.id)).map(p => p.locale))
+        expect(locales).toEqual(new Set(['English', '中文']))
+        expect(within(posts).getByRole('link', {name: new RegExp(`^${en['about.posts.view_all']}`)})).toHaveAttribute('href', '/timeline')
+    })
+
+    // 依標籤篩的列表只回目前介面語系的文章,週報全是中文 ⇒ 英文介面不給連結、改說明「中文寫成」(票 18 grill-18)
+    it('en: the weekly stat and card are plain text with a "written in Chinese" note, no link', () => {
+        renderAbout('en')
+
+        const stat = screen.getByText(en['about.stats.weekly'])
+        expect(stat.closest('a')).toBeNull()
+        const card = within(section('posts')).getByTestId('laravel-weekly-card')
+        expect(card.closest('a')).toBeNull()
+        expect(within(card).queryByRole('link')).toBeNull()
+        expect(within(card).getByText(en['about.weekly.written_in_chinese'])).toBeInTheDocument()
+        expect(screen.getAllByText(en['about.weekly.written_in_chinese'])).toHaveLength(2)
+        expect(en['about.weekly.written_in_chinese']).toMatch(/Chinese/)
+        expect(screen.queryByRole('link', {name: new RegExp(en['about.weekly.card_link'])})).toBeNull()
+    })
+
+    it('zh-TW: the weekly stat and card still link to the list filtered by the weekly tag', () => {
+        renderAbout('zh-TW')
+
+        expect(screen.getByRole('link', {name: zhTW['about.stats.weekly']})).toHaveAttribute('href', '/?tags=174')
+        expect(within(section('posts')).getByTestId('laravel-weekly-card')).toHaveAttribute('href', '/?tags=174')
+        expect(screen.queryByText(en['about.weekly.written_in_chinese'])).toBeNull()
     })
 
     it('section nav links point at each section anchor', () => {

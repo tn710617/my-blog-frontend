@@ -24,6 +24,8 @@ export const usePostFormCache = () => {
       post_content: data.post_content || '',
       category_id: data.category_id || '',
       is_public: data.is_public ?? true,
+      is_draft: data.is_draft ?? false,
+      is_featured: data.is_featured ?? false,
       locale: data.locale || 'zh-TW',
       created_at: isServerData
         ? dayjs(data.created_at).toISOString().slice(0, -1)
@@ -58,6 +60,8 @@ export const usePostFormCache = () => {
       post_content: serverData.post_content || '',
       category_id: serverData.category_id || '',
       is_public: serverData.is_public ?? true,
+      is_draft: serverData.is_draft ?? false,
+      is_featured: serverData.is_featured ?? false,
       locale: serverData.locale || 'zh-TW',
       created_at: serverData.created_at
         ? dayjs(serverData.created_at).toISOString().slice(0, -1)
@@ -91,6 +95,8 @@ export const usePostFormCache = () => {
     post_content: '',
     category_id: '',
     is_public: true,
+    is_draft: false,
+    is_featured: false,
     locale: 'zh-TW',
     created_at: '',
     should_publish_medium: false,

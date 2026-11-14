@@ -1,6 +1,6 @@
 import './App.css';
 import {lazy} from "react";
-import {Route, Routes} from "react-router";
+import {Navigate, Route, Routes} from "react-router";
 import Layout from "./Components/Layout";
 import ProtectedRoute from "./Components/ProtectedRoute";
 import NotFound from "./Components/NotFound";
@@ -15,7 +15,8 @@ const About = lazy(() => import("./Pages/About"));
 const TravelPinsNew = lazy(() => import("./Pages/TravelPinsNew"));
 const PositionDemoPage = lazy(() => import("./Pages/Demo/PositionDemo"));
 const MotionDetector = lazy(() => import("./Pages/MotionDetector"));
-const Passkeys = lazy(() => import("./Pages/Passkeys"));
+const Settings = lazy(() => import("./Pages/Settings"));
+const Timeline = lazy(() => import("./Pages/Timeline"));
 
 function App() {
     return (
@@ -23,13 +24,16 @@ function App() {
             <Route element={<Layout/>}>
                 <Route path={"/"} element={<Posts/>}/>
                 <Route path={"/about"} element={<About/>}/>
+                <Route path={"/timeline"} element={<Timeline/>}/>
                 <Route path={"/travel-pins-new"} element={<TravelPinsNew/>}/>
                 <Route path={"/demo/css-position"} element={<PositionDemoPage/>}/>
                 <Route element={<ProtectedRoute/>}>
                     <Route path={"/motion-detector"} element={<MotionDetector/>}/>
                     <Route path={"/create-post"} element={<CreatePost/>}/>
                     <Route path={"/edit-post"} element={<EditPost/>}/>
-                    <Route path={"/passkeys"} element={<Passkeys/>}/>
+                    <Route path={"/settings"} element={<Settings/>}/>
+                    {/* passkey 管理票 18 起收進後台設定頁(決策 18-1 第 6 點);舊網址轉過去 */}
+                    <Route path={"/passkeys"} element={<Navigate to={"/settings"} replace/>}/>
                 </Route>
                 <Route path={"/single-post"} element={<SinglePost/>}/>
                 <Route path="*" element={<NotFound/>}/>

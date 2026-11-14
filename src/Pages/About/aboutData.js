@@ -29,9 +29,9 @@ export const introClaims = [
                 en: {postId: 422, anchor: "-architecture"},
             },
             {
-                titleId: "about.evidence.echoss_deploy",
-                zh: {postId: 423, anchor: "-持續部署"},
-                en: {postId: 424, anchor: "-continuous-deployment"},
+                // 決策 18-1 第 3 點:Echoss 持續部署是單機切換、撐不起「多節點」,換成 Docker Swarm 正式環境事故那一段
+                titleId: "about.evidence.docker_swarm_prune",
+                zh: {postId: 453, anchor: "-問題點"},
             },
         ],
     },
@@ -49,8 +49,10 @@ export const introClaims = [
                 en: {postId: 424, anchor: "-mass-coupon-distribution"},
             },
             {
-                titleId: "about.evidence.mysql_lock",
-                zh: {postId: 386, anchor: "-增進效能的改良-query"},
+                // 決策 18-1 第 3 點:MySQL lock 那篇篇幅短、只有中文,換成日日考核的員工編號段(有英文版)
+                titleId: "about.evidence.daily_assessment_employee_id",
+                zh: {postId: 425, anchor: "-員工編號"},
+                en: {postId: 477, anchor: "employee-id"},
             },
         ],
     },
@@ -75,19 +77,13 @@ export const introClaims = [
         ],
     },
     {
+        // 「AI 開發與應用」(決策 18-1 第 7、12 點):第一次上線暫時只留 AI 開發 SOP;新證據與兩張作品集卡是票 19。
+        // PHP 8.5 與 Laravel 週報 12.36 撤掉(週報改成頁首數字列一格 + 文章年表區的小卡,決策 18-1 第 10 點)。
         id: "ai_workflow",
         evidence: [
             {
                 titleId: "about.evidence.ai_sop",
                 zh: {postId: 660, anchor: "14-建議建立固定-reviewer-agents"},
-            },
-            {
-                titleId: "about.evidence.php_85",
-                zh: {postId: 640, anchor: "參考"},
-            },
-            {
-                titleId: "about.evidence.laravel_weekly",
-                zh: {postId: 644, anchor: "參考"},
             },
         ],
     },
@@ -103,16 +99,24 @@ export function resolveEvidence(evidence, locale) {
 }
 
 // 技能區的靜態分組名單(決策 16-1 第 4 點)。tags 是後端標籤的 tag_name 原字;
-// 名單裡寫了、後端沒有的標籤顯示成不能點的字(SkillSection.jsx)。不在名單內的標籤留在「全部標籤」。
+// 名單裡寫了、後端沒有的標籤不顯示,一個都沒有的分組整組不顯示(SkillSection.jsx,決策 18-1 第 3 點:頁上沒有點不開的灰字)。
+// 不在名單內的標籤留在「全部標籤」。High Concurrency、Tailwind CSS 底下沒有公開文章(2026-11-14 從正式站公開 API 量到),決策 18-1 第 3 點拿掉;不加 Kubernetes、NextJS。
 export const skillGroups = [
-    {id: "backend", tags: ["Laravel", "PHP", "MySQL", "Redis", "PHP-FPM", "High Concurrency"]},
+    {id: "backend", tags: ["Laravel", "PHP", "MySQL", "Redis", "PHP-FPM"]},
     {id: "infrastructure", tags: ["Docker", "Docker Swarm", "CI/CD", "Nginx", "GCP", "AWS"]},
     {id: "security", tags: ["VAPT", "WireGuard", "SSH", "Cookie", "Networking"]},
-    {id: "frontend", tags: ["React", "TypeScript", "JavaScript", "Browser", "CSS", "Tailwind CSS"]},
+    {id: "frontend", tags: ["React", "TypeScript", "JavaScript", "Browser", "CSS"]},
     {id: "blockchain", tags: ["Blockchain", "Ethereum", "MetaMask", "Blockchain Node", "Tron"]},
-    // AI 協作開發:只放已有文章撐的(AI 開發 SOP,文章 660);其餘概念等需求方的概念文章寫好再加進來(票 10 拷問,2026-11-13)。
+    // AI 開發與應用:這幾個標籤要等票 19 的文章帶進來才會出現;在那之前後端沒有,整組不顯示。
     {id: "ai", tags: ["Claude Code", "Multi-Agent Orchestration", "Git Worktree", "Human-in-the-Loop"]},
 ]
+
+// 「Laravel 週報」標籤(後端 TagSeeder id 174,決策 18-1 第 10 點):頁首那一格與年表區的小卡連到依它篩的首頁列表。
+export const LARAVEL_WEEKLY_TAG_ID = 174
+export const laravelWeeklyHref = `/?tags=${LARAVEL_WEEKLY_TAG_ID}`
+// 依標籤篩的列表只回目前介面語系的文章,週報全是中文 ⇒ 只有中文介面給連結;
+// 英文介面保留文字、拿掉連結、補一句「中文寫成」(票 18 grill-18,決策 18-1 第 10 點)
+export const isLaravelWeeklyLinked = (locale) => locale === "zh-TW"
 
 // 頁上的區塊與導覽順序。id 同時是區塊的錨點。
 export const sections = ["intro", "experience", "portfolio", "skills", "posts"]
