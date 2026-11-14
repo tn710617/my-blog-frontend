@@ -1,0 +1,73 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`post body code highlighting keeps every published language (票 20) > colours bash 1`] = `"<span class="token class-name" style="color: rgb(171, 227, 56);">echo</span><span> </span><span class="token" style="color: rgb(171, 227, 56);">"hi"</span><span> </span><span class="token" style="color: rgb(0, 224, 224);">|</span><span> </span><span class="token" style="color: rgb(255, 215, 0);">grep</span><span> h</span>"`;
+
+exports[`post body code highlighting keeps every published language (票 20) > colours css 1`] = `"<span class="token" style="color: rgb(171, 227, 56);">a</span><span> </span><span class="token" style="color: rgb(254, 254, 254);">{</span><span> </span><span class="token" style="color: rgb(255, 160, 122);">color</span><span class="token" style="color: rgb(254, 254, 254);">:</span><span> </span><span class="token color">red</span><span class="token" style="color: rgb(254, 254, 254);">;</span><span> </span><span class="token" style="color: rgb(254, 254, 254);">}</span>"`;
+
+exports[`post body code highlighting keeps every published language (票 20) > colours css hex colour the same way 1`] = `"<span class="token" style="color: rgb(171, 227, 56);">a</span><span> </span><span class="token" style="color: rgb(254, 254, 254);">{</span><span> </span><span class="token" style="color: rgb(255, 160, 122);">color</span><span class="token" style="color: rgb(254, 254, 254);">:</span><span> </span><span class="token hexcode color">#fff</span><span class="token" style="color: rgb(254, 254, 254);">;</span><span> </span><span class="token" style="color: rgb(254, 254, 254);">}</span>"`;
+
+exports[`post body code highlighting keeps every published language (票 20) > colours docker 1`] = `
+"<span class="token instruction" style="color: rgb(0, 224, 224);">FROM</span><span class="token instruction"> node:22</span><span>
+</span><span></span><span class="token instruction" style="color: rgb(0, 224, 224);">RUN</span><span class="token instruction"> yarn</span>"
+`;
+
+exports[`post body code highlighting keeps every published language (票 20) > colours git 1`] = `
+"<span class="token command">$ git status</span><span>
+</span><span></span><span class="token" style="color: rgb(171, 227, 56);">+added line</span>"
+`;
+
+exports[`post body code highlighting keeps every published language (票 20) > colours html 1`] = `"<span class="token" style="color: rgb(254, 254, 254);">&lt;</span><span class="token" style="color: rgb(255, 160, 122);">div</span><span class="token" style="color: rgb(255, 160, 122);"> </span><span class="token" style="color: rgb(171, 227, 56);">class</span><span class="token attr-equals" style="color: rgb(254, 254, 254);">=</span><span class="token" style="color: rgb(254, 254, 254);">"</span><span class="token" style="color: rgb(255, 215, 0);">a</span><span class="token" style="color: rgb(254, 254, 254);">"</span><span class="token" style="color: rgb(254, 254, 254);">&gt;</span><span>x</span><span class="token" style="color: rgb(254, 254, 254);">&lt;/</span><span class="token" style="color: rgb(255, 160, 122);">div</span><span class="token" style="color: rgb(254, 254, 254);">&gt;</span>"`;
+
+exports[`post body code highlighting keeps every published language (票 20) > colours ini 1`] = `
+"<span class="token section" style="color: rgb(254, 254, 254);">[</span><span class="token section section-name" style="color: rgb(171, 227, 56);">section</span><span class="token section" style="color: rgb(254, 254, 254);">]</span><span>
+</span><span></span><span class="token key" style="color: rgb(171, 227, 56);">key</span><span class="token" style="color: rgb(254, 254, 254);">=</span><span class="token value" style="color: rgb(255, 215, 0);">value</span>"
+`;
+
+exports[`post body code highlighting keeps every published language (票 20) > colours javascript 1`] = `"<span class="token" style="color: rgb(0, 224, 224);">const</span><span> a </span><span class="token" style="color: rgb(0, 224, 224);">=</span><span> </span><span class="token" style="color: rgb(0, 224, 224);">1</span>"`;
+
+exports[`post body code highlighting keeps every published language (票 20) > colours javascript doc comment the same way 1`] = `"<span class="token doc-comment" style="color: rgb(212, 208, 171);">/** </span><span class="token doc-comment" style="color: rgb(0, 224, 224);">@param</span><span class="token doc-comment" style="color: rgb(212, 208, 171);"> </span><span class="token doc-comment class-name" style="color: rgb(254, 254, 254);">{</span><span class="token doc-comment class-name" style="color: rgb(212, 208, 171);">string</span><span class="token doc-comment class-name" style="color: rgb(254, 254, 254);">}</span><span class="token doc-comment" style="color: rgb(212, 208, 171);"> </span><span class="token doc-comment parameter" style="color: rgb(212, 208, 171);">a</span><span class="token doc-comment" style="color: rgb(212, 208, 171);"> */</span>"`;
+
+exports[`post body code highlighting keeps every published language (票 20) > colours javascript template with html the same way 1`] = `"<span class="token" style="color: rgb(0, 224, 224);">const</span><span> h </span><span class="token" style="color: rgb(0, 224, 224);">=</span><span> html</span><span class="token template-string template-punctuation" style="color: rgb(171, 227, 56);">\`</span><span class="token template-string html language-html" style="color: rgb(255, 160, 122);">&lt;</span><span class="token template-string html language-html" style="color: rgb(255, 160, 122);">div</span><span class="token template-string html language-html" style="color: rgb(255, 160, 122);"> </span><span class="token template-string html language-html" style="color: rgb(255, 160, 122);">class</span><span class="token template-string html language-html attr-equals" style="color: rgb(255, 160, 122);">=</span><span class="token template-string html language-html" style="color: rgb(255, 160, 122);">"</span><span class="token template-string html language-html" style="color: rgb(255, 160, 122);">a</span><span class="token template-string html language-html" style="color: rgb(255, 160, 122);">"</span><span class="token template-string html language-html" style="color: rgb(255, 160, 122);">&gt;</span><span class="token template-string html language-html" style="color: rgb(255, 160, 122);">&lt;/</span><span class="token template-string html language-html" style="color: rgb(255, 160, 122);">div</span><span class="token template-string html language-html" style="color: rgb(255, 160, 122);">&gt;</span><span class="token template-string template-punctuation" style="color: rgb(171, 227, 56);">\`</span>"`;
+
+exports[`post body code highlighting keeps every published language (票 20) > colours js 1`] = `"<span class="token console class-name">console</span><span class="token" style="color: rgb(254, 254, 254);">.</span><span class="token method property-access" style="color: rgb(255, 215, 0);">log</span><span class="token" style="color: rgb(254, 254, 254);">(</span><span class="token" style="color: rgb(0, 224, 224);">1</span><span class="token" style="color: rgb(254, 254, 254);">)</span>"`;
+
+exports[`post body code highlighting keeps every published language (票 20) > colours json 1`] = `"<span class="token" style="color: rgb(254, 254, 254);">{</span><span class="token" style="color: rgb(255, 160, 122);">"a"</span><span class="token" style="color: rgb(0, 224, 224);">:</span><span> </span><span class="token" style="color: rgb(0, 224, 224);">1</span><span class="token" style="color: rgb(254, 254, 254);">}</span>"`;
+
+exports[`post body code highlighting keeps every published language (票 20) > colours markdown 1`] = `
+"<span class="token title" style="color: rgb(254, 254, 254); font-weight: bold;">#</span><span class="token title" style="color: rgb(255, 215, 0); font-weight: bold;"> Title</span><span>
+</span><span></span><span class="token" style="font-weight: bold; color: rgb(254, 254, 254);">**</span><span class="token content" style="font-weight: bold;">bold</span><span class="token" style="font-weight: bold; color: rgb(254, 254, 254);">**</span>"
+`;
+
+exports[`post body code highlighting keeps every published language (票 20) > colours nginx 1`] = `"<span class="token directive" style="color: rgb(0, 224, 224);">server</span><span> </span><span class="token" style="color: rgb(254, 254, 254);">{</span><span> </span><span class="token directive" style="color: rgb(0, 224, 224);">listen</span><span class="token directive"> </span><span class="token directive" style="color: rgb(0, 224, 224);">80</span><span class="token" style="color: rgb(254, 254, 254);">;</span><span> </span><span class="token" style="color: rgb(254, 254, 254);">}</span>"`;
+
+exports[`post body code highlighting keeps every published language (票 20) > colours php 1`] = `
+"<span class="token php language-php delimiter" style="color: rgb(255, 215, 0); font-weight: bold;">&lt;?php</span><span class="token php language-php">
+</span><span class="token php language-php"></span><span class="token php language-php this" style="color: rgb(0, 224, 224);">$this</span><span class="token php language-php" style="color: rgb(0, 224, 224);">-&gt;</span><span class="token php language-php" style="color: rgb(255, 160, 122);">name</span><span class="token php language-php"> </span><span class="token php language-php" style="color: rgb(0, 224, 224);">=</span><span class="token php language-php"> </span><span class="token php language-php double-quoted-string" style="color: rgb(171, 227, 56);">"a"</span><span class="token php language-php" style="color: rgb(254, 254, 254);">;</span>"
+`;
+
+exports[`post body code highlighting keeps every published language (票 20) > colours php doc comment the same way 1`] = `
+"<span class="token php language-php delimiter" style="color: rgb(255, 215, 0); font-weight: bold;">&lt;?php</span><span class="token php language-php">
+</span><span class="token php language-php"></span><span class="token php language-php doc-comment" style="color: rgb(212, 208, 171);">/**
+</span><span class="token php language-php doc-comment" style="color: rgb(212, 208, 171);"> * </span><span class="token php language-php doc-comment" style="color: rgb(212, 208, 171);">@param</span><span class="token php language-php doc-comment" style="color: rgb(212, 208, 171);"> </span><span class="token php language-php doc-comment class-name" style="color: rgb(212, 208, 171);">string</span><span class="token php language-php doc-comment" style="color: rgb(212, 208, 171);"> </span><span class="token php language-php doc-comment parameter" style="color: rgb(212, 208, 171);">$a</span><span class="token php language-php doc-comment" style="color: rgb(212, 208, 171);">
+</span><span class="token php language-php doc-comment" style="color: rgb(212, 208, 171);"> */</span>"
+`;
+
+exports[`post body code highlighting keeps every published language (票 20) > colours shell 1`] = `"<span class="token class-name" style="color: rgb(171, 227, 56);">echo</span><span> </span><span class="token" style="color: rgb(171, 227, 56);">"hi"</span>"`;
+
+exports[`post body code highlighting keeps every published language (票 20) > colours sql 1`] = `"<span class="token" style="color: rgb(0, 224, 224);">SELECT</span><span> </span><span class="token" style="color: rgb(0, 224, 224);">*</span><span> </span><span class="token" style="color: rgb(0, 224, 224);">FROM</span><span> posts</span><span class="token" style="color: rgb(254, 254, 254);">;</span>"`;
+
+exports[`post body code highlighting keeps every published language (票 20) > colours toml 1`] = `
+"<span class="token" style="color: rgb(254, 254, 254);">[</span><span class="token table class-name">tool</span><span class="token" style="color: rgb(254, 254, 254);">]</span><span>
+</span><span></span><span class="token key" style="color: rgb(255, 160, 122);">name</span><span> </span><span class="token" style="color: rgb(254, 254, 254);">=</span><span> </span><span class="token" style="color: rgb(171, 227, 56);">"x"</span>"
+`;
+
+exports[`post body code highlighting keeps every published language (票 20) > colours ts 1`] = `"<span class="token" style="color: rgb(0, 224, 224);">let</span><span> b</span><span class="token" style="color: rgb(0, 224, 224);">:</span><span> </span><span class="token" style="color: rgb(171, 227, 56);">string</span><span> </span><span class="token" style="color: rgb(0, 224, 224);">=</span><span> </span><span class="token" style="color: rgb(171, 227, 56);">"x"</span>"`;
+
+exports[`post body code highlighting keeps every published language (票 20) > colours typescript 1`] = `"<span class="token" style="color: rgb(0, 224, 224);">const</span><span> a</span><span class="token" style="color: rgb(0, 224, 224);">:</span><span> </span><span class="token" style="color: rgb(171, 227, 56);">number</span><span> </span><span class="token" style="color: rgb(0, 224, 224);">=</span><span> </span><span class="token" style="color: rgb(0, 224, 224);">1</span>"`;
+
+exports[`post body code highlighting keeps every published language (票 20) > colours typescript doc comment the same way 1`] = `
+"<span class="token doc-comment" style="color: rgb(212, 208, 171);">/** </span><span class="token doc-comment" style="color: rgb(0, 224, 224);">@param</span><span class="token doc-comment" style="color: rgb(212, 208, 171);"> </span><span class="token doc-comment" style="color: rgb(254, 254, 254);">{</span><span class="token doc-comment" style="color: rgb(212, 208, 171);">string</span><span class="token doc-comment" style="color: rgb(254, 254, 254);">}</span><span class="token doc-comment" style="color: rgb(212, 208, 171);"> a */</span><span>
+</span><span></span><span class="token" style="color: rgb(0, 224, 224);">const</span><span> a</span><span class="token" style="color: rgb(0, 224, 224);">:</span><span> </span><span class="token" style="color: rgb(171, 227, 56);">number</span><span> </span><span class="token" style="color: rgb(0, 224, 224);">=</span><span> </span><span class="token" style="color: rgb(0, 224, 224);">1</span>"
+`;
+
+exports[`post body code highlighting keeps every published language (票 20) > colours yaml 1`] = `"<span class="token key" style="color: rgb(255, 215, 0);">key</span><span class="token" style="color: rgb(254, 254, 254);">:</span><span> value</span>"`;
