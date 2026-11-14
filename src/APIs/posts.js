@@ -38,11 +38,14 @@ export function useDeletePost() {
 
 export function useUpdatePost() {
     const axios = useAxios()
+    const queryClient = useQueryClient()
     return useMutation({
         mutationFn: async (data) => {
             const res = await axios.put(`posts/${data.postId}`, data)
             return res.data.data
         },
+        // 改成草稿或把草稿改成公開 / 不公開,待審清單與導覽列篇數都要跟上(決策 18-1 第 5 點)
+        onSuccess: () => queryClient.invalidateQueries({queryKey: DRAFTS_QUERY_KEY}),
     })
 }
 
@@ -116,11 +119,14 @@ export function useShowPost(id, options = {}) {
 
 export function useStorePost() {
     const axios = useAxios()
+    const queryClient = useQueryClient()
     return useMutation({
         mutationFn: async (data) => {
             const res = await axios.post('posts', data)
             return res.data.data
-        }
+        },
+        // 建立草稿後,待審清單與導覽列篇數要跟上(決策 18-1 第 5 點)
+        onSuccess: () => queryClient.invalidateQueries({queryKey: DRAFTS_QUERY_KEY}),
     })
 }
 export function useSemanticSearchPosts(query = "", options = {}) {
