@@ -55,7 +55,7 @@ const EXTRAS = {
 
 const codeHtml = (container) => container.querySelector('pre code').innerHTML
 
-describe('post body code highlighting keeps every published language (票 20)', () => {
+describe('post body code highlighting keeps the languages published posts use (票 20)', () => {
     it.each(Object.entries(LISTED))('colours %s', (language, code) => {
         const {container} = renderBody(fenced(language, code))
         expect(container.querySelectorAll('pre code span.token').length).toBeGreaterThan(0)
@@ -78,7 +78,7 @@ describe('post body code highlighting keeps every published language (票 20)', 
 })
 
 // 文章頁那一包變小,靠的是只 import 輕量版與個別語言;任何一處改回 import 整包,
-// 全部語言(或全部配色)就又被打包進來。這條沿 src 底下所有原始碼找這兩個套件的 import。
+// 全部語言(或全部配色)就又被打包進來。這條沿 src 底下的原始碼(測試檔除外)找上色工具相關套件的 import。
 describe('syntax highlighter imports stay on the light build (票 20)', () => {
     const SRC = path.resolve(process.cwd(), 'src')
     const ALLOWED = [
