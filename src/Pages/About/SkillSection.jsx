@@ -36,6 +36,11 @@ export default function SkillSection() {
         return map
     }, [indexTags.isSuccess, indexTags.data])
 
+    // 名單裡後端沒有的標籤不顯示、整組都沒有就不顯示整組:頁上沒有點不開的灰字(決策 18-1 第 3 點)
+    const visibleGroups = useMemo(() => skillGroups
+        .map(group => ({...group, tags: group.tags.map(name => tagsByName.get(name)).filter(Boolean)}))
+        .filter(group => group.tags.length > 0), [tagsByName])
+
     const unlistedTags = useMemo(() => {
         const listed = new Set(skillGroups.flatMap(group => group.tags))
         return indexTags.isSuccess ? indexTags.data.filter(tag => !listed.has(tag.tag_name)) : []
@@ -45,19 +50,11 @@ export default function SkillSection() {
         <AboutSection id={"skills"} title={intl.formatMessage({id: "about.skill"})}>
             <p>{intl.formatMessage({id: "about.skill_description"})}</p>
             <div className={"grid gap-4 md:grid-cols-2"}>
-                {skillGroups.map(group => (
+                {visibleGroups.map(group => (
                     <div key={group.id} className={"rounded-xl border p-4 bg-white shadow-lg flex flex-col gap-3"}>
                         <h3 className={"font-bold text-lg"}>{intl.formatMessage({id: `about.skills.group.${group.id}`})}</h3>
                         <ul className={"flex flex-wrap gap-2"}>
-                            {group.tags.map(name => {
-                                const tag = tagsByName.get(name)
-                                return (
-                                    <li key={name}>
-                                        {tag ? <TagLink tag={tag}/> :
-                                            <span className={tagClassName.replace("cursor-pointer hover:bg-slate-400", "")}>{name}</span>}
-                                    </li>
-                                )
-                            })}
+                            {group.tags.map(tag => <li key={tag.id}><TagLink tag={tag}/></li>)}
                         </ul>
                     </div>
                 ))}

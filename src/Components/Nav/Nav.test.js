@@ -14,6 +14,10 @@ vi.mock('../../APIs/auth', () => ({
   useLoginWithMetaMask: () => ({ mutateAsync: mockWalletLogin, isPending: false }),
   useLogout: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }))
+let mockDrafts = []
+vi.mock('../../APIs/posts', () => ({
+  useDrafts: () => ({ isSuccess: true, data: mockDrafts }),
+}))
 vi.mock('./SearchBoxComponent', () => ({
   default: () => <div data-testid="search-component" />
 }))
@@ -82,11 +86,33 @@ describe('Nav', () => {
     expect(mockWalletLogin).not.toHaveBeenCalled()
   })
 
-  it('links to the passkey page when logged in', () => {
+  // 票 18(決策 18-1 第 5、6 點):passkey 按鈕收成「後台設定」入口,桌機與手機版都是;有待審草稿時顯示篇數
+  it('shows a settings entry instead of the passkey button when logged in, on desktop and mobile', () => {
+    mockDrafts = []
     useAuthStore.mockImplementation((selector) => selector({ isLoggedIn: true }))
     renderNav()
 
-    expect(screen.getAllByText(en['nav.passkeys']).length).toBeGreaterThan(0)
+    expect(screen.getByRole('link', { name: en['nav.settings'] })).toHaveAttribute('href', '/settings')
+    expect(screen.getAllByText(en['nav.settings'])).toHaveLength(2)
+    expect(screen.queryByText('Passkeys')).toBeNull()
+    expect(screen.queryByTestId('draft-count')).toBeNull()
+  })
+
+  it('shows the number of drafts awaiting review on the settings entry', () => {
+    mockDrafts = [{ id: 1 }, { id: 2 }, { id: 3 }]
+    useAuthStore.mockImplementation((selector) => selector({ isLoggedIn: true }))
+    renderNav()
+
+    const counts = screen.getAllByTestId('draft-count')
+    expect(counts).toHaveLength(2)
+    counts.forEach(count => expect(count).toHaveTextContent('3'))
+  })
+
+  it('has no settings entry when logged out', () => {
+    useAuthStore.mockImplementation((selector) => selector({ isLoggedIn: false }))
+    renderNav()
+
+    expect(screen.queryByText(en['nav.settings'])).toBeNull()
   })
 })
 

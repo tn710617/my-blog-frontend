@@ -1,10 +1,11 @@
 import {useEffect, useMemo} from "react";
 import {useIntl} from "react-intl";
 import {Link} from "react-router";
-import {useIndexGroupsPosts} from "../../APIs/posts";
+import {CODING_CATEGORY_ID, useIndexGroupsPosts} from "../../APIs/posts";
 import {useAuthStore} from "../../stores";
 import AboutSection from "./AboutSection";
 import {summarizeGroupedPosts} from "./Title";
+import LaravelWeeklyCard from "./LaravelWeeklyCard";
 
 const RECENT_COUNT = 5
 
@@ -24,9 +25,10 @@ export function latestPosts(groupedPosts, count = RECENT_COUNT) {
 }
 
 // 文章年表:總篇數、最近 5 篇、看全部(決策 16-1 第 3 點)。
+// 只列程式技術分類、中英都列(決策 18-1 第 1 點:給資方看的文章歷史裡沒有生活文);「看全部文章」到年表頁(第 4 點)。
 export default function PostsTimeline() {
     const intl = useIntl()
-    const indexGroupedPosts = useIndexGroupsPosts({})
+    const indexGroupedPosts = useIndexGroupsPosts({}, CODING_CATEGORY_ID)
     const userIsLoggedIn = useAuthStore((state) => state.isLoggedIn)
 
     useEffect(() => {
@@ -59,11 +61,12 @@ export default function PostsTimeline() {
                     ))}
                 </ul>
                 <div>
-                    <Link to={"/"} className={"text-sm text-blue-600 hover:underline"}>
+                    <Link to={"/timeline"} className={"text-sm text-blue-600 hover:underline"}>
                         {intl.formatMessage({id: "about.posts.view_all"})} →
                     </Link>
                 </div>
             </div>
+            <LaravelWeeklyCard/>
         </AboutSection>
     )
 }

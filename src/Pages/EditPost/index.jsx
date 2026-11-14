@@ -12,6 +12,7 @@ import {useNavigate} from "react-router";
 import {handleUpdatePostError, handleUpdatePostSuccess} from "./handlers";
 import DateInput from "../../Components/DateInput";
 import IsPublicSelect from "../../Components/IsPublicSelect";
+import IsFeaturedCheckbox from "../../Components/IsFeaturedCheckbox";
 import {useIntl} from "react-intl";
 import LocaleSelect from "../../Components/LocaleSelect";
 import CategorySelection from "../../Components/CategorySelection";
@@ -102,6 +103,7 @@ export default function EditPost() {
                     </div>
                     <div className={"flex gap-2 justify-between"}>
                         <IsPublicSelect form={displayForm} setForm={setForm}/>
+                        <IsFeaturedCheckbox form={displayForm} setForm={setForm}/>
                         <LocaleSelect form={displayForm} setForm={setForm}/>
                         <DateInput form={displayForm} setForm={setForm}/>
                     </div>

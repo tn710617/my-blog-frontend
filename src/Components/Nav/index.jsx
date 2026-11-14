@@ -13,7 +13,7 @@ import {useLogout} from "../../APIs/auth";
 import {useAuthStore, useLoginModalStore} from "../../stores";
 import LogoutButton from "./LogoutButton";
 import LoginButton from "./LoginButton";
-import PasskeysButton from "./PasskeysButton";
+import SettingsButton from "./SettingsButton";
 import AboutButton from "./AboutButton";
 import TravelPinsButton from "./TravelPinsButton";
 import LocaleDropdown from "./LocaleDropdown";
@@ -138,7 +138,7 @@ export default function Nav() {
                         {
                             isLoggedIn ?
                                 <>
-                                    <PasskeysButton/>
+                                    <SettingsButton/>
                                     <LogoutButton onClick={async () => await logout.mutateAsync()}
                                                   isLoading={logout.isPending}/>
                                 </>

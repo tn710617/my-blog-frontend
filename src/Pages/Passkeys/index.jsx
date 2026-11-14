@@ -7,8 +7,9 @@ import Modal from "../../Components/Modal";
 import Spinner from "../../Components/Spinner";
 import {useDeletePasskey, usePasskeys, useRegisterPasskey, useRenamePasskey} from "../../APIs/passkeys";
 
-// 後台 passkey 管理頁(決策 15-1 第 1、5 點):列出、新增、改名、刪除;
+// passkey 管理(決策 15-1 第 1、5 點):列出、新增、改名、刪除;
 // 刪「這次登入所用的那把」或「最後一把」前再確認一次。
+// 票 18 起它是「後台設定」頁(src/Pages/Settings)的第一區,行為不變,只是搬家(決策 18-1 第 6 點)。
 const formatTime = (value) => value ? dayjs(value).format('YYYY-MM-DD HH:mm') : null
 
 export default function Passkeys() {
@@ -69,12 +70,12 @@ export default function Passkeys() {
         : intl.formatMessage({id: 'passkeys.confirm_delete.last'})
 
     return (
-        <div className="mx-auto w-full max-w-3xl px-4 py-8">
+        <section id="passkeys" aria-labelledby="settings-passkeys-title">
             <div className="rounded-xl bg-white p-6 shadow-lg">
                 <div className="flex flex-col gap-4 border-b-2 border-black pb-4 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex items-center gap-2">
                         <MdKey className="text-2xl text-emerald-600" aria-hidden="true"/>
-                        <h1 className="text-xl font-semibold">{intl.formatMessage({id: 'passkeys.title'})}</h1>
+                        <h2 id="settings-passkeys-title" className="text-xl font-semibold">{intl.formatMessage({id: 'passkeys.title'})}</h2>
                     </div>
                     <button
                         type="button"
@@ -163,6 +164,6 @@ export default function Passkeys() {
                 onSecondaryClick={() => setPendingDelete(null)}
                 onHide={() => setPendingDelete(null)}
             />
-        </div>
+        </section>
     )
 }

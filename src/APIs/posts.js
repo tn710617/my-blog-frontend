@@ -1,16 +1,22 @@
-import {useInfiniteQuery, useMutation, useQuery} from "@tanstack/react-query";
+import {useInfiniteQuery, useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import queryString from "query-string";
 import {useIntl} from "react-intl";
 import useAxios from "./useAxios";
 
-export function useIndexGroupsPosts(options = {}) {
+// 「程式技術」分類的編號(後端 CategorySeeder:1 全部、2 coding、3 life)。
+// 「關於我」與年表頁預設只列這一類(決策 18-1 第 1、4 點)。
+export const CODING_CATEGORY_ID = 2
+
+// 文章年表的資料(年 → 月 → 文章,不分語系)。categoryId 給了就只取那一個分類(決策 18-1 第 1、4 點)。
+export function useIndexGroupsPosts(options = {}, categoryId = null) {
     const intl = useIntl()
     const axios = useAxios()
     return useQuery({
-        queryKey: ['grouped-posts', 'locale', intl.locale],
+        queryKey: ['grouped-posts', 'category', categoryId, 'locale', intl.locale],
         queryFn: async () => {
             const queryObject = {
-                locale: intl.locale
+                locale: intl.locale,
+                category_id: categoryId ?? undefined,
             }
             const query = queryString.stringify(queryObject, {arrayFormat: 'bracket'})
             const res = await axios.get(`grouped-posts?${query}`)
@@ -164,5 +170,37 @@ export function useRelatedPosts(postId, tagIds = [], postLocale, limit = 3, opti
             .slice(0, limit),
         enabled: tagIds.length > 0,
         ...options
+    })
+}
+
+// 待審草稿(決策 18-1 第 5 點):只列草稿、不分語系。後台設定頁的待審區與導覽列入口的篇數都用它。
+export const DRAFTS_QUERY_KEY = ['drafts']
+
+export function useDrafts(options = {}) {
+    const axios = useAxios()
+    return useQuery({
+        queryKey: DRAFTS_QUERY_KEY,
+        queryFn: async () => {
+            const res = await axios.get('posts/drafts')
+            return res.data.data
+        },
+        ...options
+    })
+}
+
+// 發布一篇草稿(決策 18-1 第 2 點)。後端只對草稿有效;勾了 Medium 轉發的在這一刻才轉。
+export function usePublishPost() {
+    const axios = useAxios()
+    const queryClient = useQueryClient()
+    return useMutation({
+        mutationFn: async (postId) => {
+            const res = await axios.post(`posts/${postId}/publish`)
+            return res.data.data
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({queryKey: DRAFTS_QUERY_KEY})
+            queryClient.invalidateQueries({queryKey: ['posts']})
+            queryClient.invalidateQueries({queryKey: ['grouped-posts']})
+        },
     })
 }

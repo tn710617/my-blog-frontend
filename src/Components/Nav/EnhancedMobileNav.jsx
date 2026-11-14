@@ -4,6 +4,7 @@ import {useCategoryStore, useAuthStore} from "../../stores";
 import {useNavigate, useLocation} from "react-router";
 import CategoryIcon from "../CategoryIcon";
 import usePostListParams from "../../hooks/usePostListParams";
+import {DraftCountBadge, useDraftCount} from "./SettingsButton";
 
 export default function EnhancedMobileNav({categories, onNavigate, showCategories = true}) {
     const intl = useIntl();
@@ -50,9 +51,9 @@ export default function EnhancedMobileNav({categories, onNavigate, showCategorie
         if (onNavigate) onNavigate();
     };
 
-    const handlePasskeysClick = () => {
+    const handleSettingsClick = () => {
         resetFilters();
-        navigate("/passkeys");
+        navigate("/settings");
         if (onNavigate) onNavigate();
     };
 
@@ -135,15 +136,7 @@ export default function EnhancedMobileNav({categories, onNavigate, showCategorie
                 </NavItem>
             )}
 
-            {isLoggedIn && (
-                <NavItem
-                    icon="🔑"
-                    onClick={handlePasskeysClick}
-                    isActive={window.location.pathname === '/passkeys'}
-                >
-                    {intl.formatMessage({id: "nav.passkeys"})}
-                </NavItem>
-            )}
+            {isLoggedIn && <SettingsNavItem NavItem={NavItem} onClick={handleSettingsClick}/>}
             </div>
 
             {/* Article Categories Section */}
@@ -168,5 +161,19 @@ export default function EnhancedMobileNav({categories, onNavigate, showCategorie
             )}
 
         </div>
+    );
+}
+
+// 手機版的「後台設定」入口(決策 18-1 第 6 點,與桌機版同步):只在登入後掛上,才會去查待審篇數。
+function SettingsNavItem({NavItem, onClick}) {
+    const intl = useIntl();
+    const count = useDraftCount();
+    return (
+        <NavItem icon="⚙️" onClick={onClick} isActive={window.location.pathname === '/settings'}>
+            <span className="flex items-center gap-2">
+                {intl.formatMessage({id: "nav.settings"})}
+                <DraftCountBadge count={count}/>
+            </span>
+        </NavItem>
     );
 }

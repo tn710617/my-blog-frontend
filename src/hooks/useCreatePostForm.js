@@ -42,6 +42,8 @@ export const useCreatePostForm = () => {
     post_content: '',
     category_id: "2",
     is_public: true,
+    is_draft: false,
+    is_featured: false,
     should_publish_medium: false,
     is_preview_displayed: true,
     locale: "zh-TW",
@@ -54,6 +56,8 @@ export const useCreatePostForm = () => {
                      form.tag_ids?.length > 0 ||
                      form.category_id !== defaultForm.category_id ||
                      form.is_public !== defaultForm.is_public ||
+                     !!form.is_draft !== defaultForm.is_draft ||
+                     !!form.is_featured !== defaultForm.is_featured ||
                      form.should_publish_medium !== defaultForm.should_publish_medium ||
                      form.is_preview_displayed !== defaultForm.is_preview_displayed ||
                      form.locale !== defaultForm.locale ||

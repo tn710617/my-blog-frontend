@@ -49,8 +49,12 @@ API 實際 base URL 在 `src/APIs/axios.js` 組成：`${VITE_API_URL}/${VITE_API
 ### 路由（`src/App.jsx`）
 所有頁面巢狀在 `Layout` 下：
 
-- 公開：`/`（Posts 首頁）、`/about`、`/single-post`、`/travel-pins-new`、`/demo/css-position`、`*`（找不到頁 `src/Components/NotFound.jsx`）。
-- 受保護（包在 `ProtectedRoute`）：`/create-post`、`/edit-post`、`/motion-detector`、`/passkeys`（passkey 管理頁）。
+- 公開：`/`（Posts 首頁）、`/about`、`/timeline`（文章年表頁，票 18）、`/single-post`、`/travel-pins-new`、`/demo/css-position`、`*`（找不到頁 `src/Components/NotFound.jsx`）。
+- 受保護（包在 `ProtectedRoute`）：`/create-post`、`/edit-post`、`/motion-detector`、`/settings`（後台設定頁，票 18）；舊的 `/passkeys` 轉到 `/settings`。
+
+後台設定頁 `src/Pages/Settings/`(決策 18-1 第 5、6 點,票 18)三區:待審草稿(`PendingDrafts.jsx`,只列草稿、點進文章頁)、AI 鑰匙(`AiKeys.jsx`,產生後只顯示一次明文、列表、撤銷)、passkey 管理(`src/Pages/Passkeys/` 那個元件原樣搬進來,行為不變)。導覽列的入口是 `src/Components/Nav/SettingsButton.jsx`(取代原本的 passkey 按鈕,手機版 `EnhancedMobileNav` 同步),有待審草稿時顯示篇數。草稿 / 發布 / AI 鑰匙 / 代表作的 API 契約正本在後端 `CLAUDE.md`〈Drafts, publishing, featured posts, timeline filter〉與〈AI keys (draft-only access)〉,這裡不另寫。文章頁對草稿顯示「草稿」標記、選單多一顆「發布」(`src/Pages/SinglePost/PublishButton.jsx`);新增與編輯頁的公開狀態三選一(`src/Components/IsPublicSelect.jsx`:公開 / 不公開 / 草稿)、多一個「代表作」勾選(`IsFeaturedCheckbox.jsx`)。守它們的是 `src/Pages/Settings/__tests__/Settings.test.js`、`src/Components/Nav/Nav.test.js`、`src/Pages/SinglePost/__tests__/PublishDraft.test.js`、`src/Components/__tests__/PostStatusAndFeatured.test.js`。
+
+文章年表頁 `src/Pages/Timeline/`(決策 18-1 第 4 點):依年分段、預設全展開、年份跳轉、每篇一行、每年篇數長條;預設只列程式技術(`CODING_CATEGORY_ID`,`src/APIs/posts.js`),「含生活文」開關登入後才出現;有一張 Laravel 週報小卡(`src/Pages/About/LaravelWeeklyCard.jsx`,連到 `/?tags=174`)。「關於我」的最近 5 篇與頁首篇數也只算程式技術、中英都列,「看全部文章」連到這一頁。守它的是 `src/Pages/Timeline/__tests__/Timeline.test.js` 與 `src/Pages/About/__tests__/About.test.js`。舊的三層收合年表元件(`src/Pages/About/YearlyPostHistory.jsx` 等)已沒有頁面使用,只剩 `DateTimeFormattingByLocale.test.js` 在測它們。
 
 分頁標題與頁面說明由各頁呼叫 `src/hooks/usePageMeta.js` 設(票 13),離開那一頁還原成 `index.html` 寫的全站預設;文章頁沒帶文章編號、文章不存在(API 回 404),都顯示找不到頁;訪客開不公開的文章時,後端回 403(不帶內容),`useAxios` 把人導回首頁,不顯示找不到頁(需求方接受,票 13 / 票 17)。守它的是 `src/__tests__/PageMeta.test.js`。
 
@@ -61,9 +65,9 @@ API 實際 base URL 在 `src/APIs/axios.js` 組成：`${VITE_API_URL}/${VITE_API
 `ProtectedRoute` 先看 `useAuthStore` 的登入狀態，未登入則導回 `/` 並開登入彈窗。`Layout` 內含 `Nav`、`Outlet`、`Footer`、`Toaster`(react-hot-toast)、`CheckLogin`、`LoginModal`。
 
 ### 目錄
-- `src/APIs/` —— 依 domain 分檔的 react-query hooks：`auth.js`、`passkeys.js`、`posts.js`、`categories.js`、`tags.js`、`travel-pins.js`、`motionAudios.js`；底層 `axios.js`（base URL、`withCredentials:true`、XSRF cookie 設定）與 `useAxios.js`（攔截器：401 開登入彈窗、403 導回首頁）。
+- `src/APIs/` —— 依 domain 分檔的 react-query hooks：`auth.js`、`passkeys.js`、`aiKeys.js`、`posts.js`、`categories.js`、`tags.js`、`travel-pins.js`、`motionAudios.js`；底層 `axios.js`（base URL、`withCredentials:true`、XSRF cookie 設定）與 `useAxios.js`（攔截器：401 開登入彈窗、403 導回首頁）。
 - `src/stores/` —— 所有 Zustand store 集中在 `index.js`（見下）。
-- `src/Pages/` —— 路由級頁面（Posts、SinglePost、CreatePost、EditPost、About、TravelPinsNew、MotionDetector、Passkeys、Demo）。
+- `src/Pages/` —— 路由級頁面（Posts、SinglePost、CreatePost、EditPost、About、Timeline、TravelPinsNew、MotionDetector、Settings、Passkeys（設定頁的一區）、Demo）。
 - `src/Components/` —— 共用元件（Nav、Layout、LoginModal、ProtectedRoute、Modal、MarkdownEditor、PostMetadata、Footer…）。
 - `src/hooks/` —— 自訂 hooks（`useCreatePostForm`、`useEditPostForm`、`useDebounce`、`usePostFormCache`、`useScrollDirection`、`useBodyScrollLock`、`useTagifyManager`、`usePageMeta`、`usePostListParams`）。
 - `src/wallet/getProvider.js` —— 取得 ethers provider：桌機用 injected `window.ethereum`，行動端用 WalletConnect（`EthereumProvider` + QR modal）。
@@ -78,7 +82,7 @@ API 實際 base URL 在 `src/APIs/axios.js` 組成：`${VITE_API_URL}/${VITE_API
 ### 認證流程（passkey 與 Web3）
 登入流程的正本是後端 `my-blog-backend/CLAUDE.md`〈Web3 / MetaMask authentication〉與〈Passkey (WebAuthn) authentication〉那兩段（決策 5：API 契約由後端持有），這裡不另寫一遍。前端這一側的實作位置：
 
-- **passkey**（決策 15，登入小視窗的主按鈕）：`src/APIs/passkeys.js`（`usePasskeyLogin` 與管理頁用的 hooks，瀏覽器端 WebAuthn 交給 `@simplewebauthn/browser`）、`src/Components/LoginModal.jsx`、管理頁 `src/Pages/Passkeys/`。這一側不 import 錢包程式（`src/Pages/Passkeys/__tests__/Passkeys.test.js` 最後一條守著）。
+- **passkey**（決策 15，登入小視窗的主按鈕）：`src/APIs/passkeys.js`（`usePasskeyLogin` 與管理頁用的 hooks，瀏覽器端 WebAuthn 交給 `@simplewebauthn/browser`）、`src/Components/LoginModal.jsx`、管理區 `src/Pages/Passkeys/`(票 18 起掛在後台設定頁裡)。這一側不 import 錢包程式（`src/Pages/Passkeys/__tests__/Passkeys.test.js` 最後一條守著）。
 - **錢包**：`src/APIs/auth.js` 的 `useLoginWithMetaMask`，provider 取得在 `src/wallet/getProvider.js`；在登入小視窗裡收在「改用錢包登入」底下。
 - 導覽列的登入按鈕只打開登入小視窗，不直接叫錢包。
 
