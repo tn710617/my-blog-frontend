@@ -103,6 +103,26 @@ describe('SinglePost — landing on a section anchor', () => {
         }
     })
 
+    // 票 18 review round 1:版面把 body 釘在一個畫面高,圖片撐開的是文章內容、body 尺寸不變;
+    // 只盯 body 的話 ResizeObserver 永遠不觸發,英文版 #employee-id 就停在 Introduction。
+    it('watches the article content that holds the heading, not the fixed-height body', async () => {
+        const observed = []
+        globalThis.ResizeObserver = class {
+            observe(element) { observed.push(element) }
+            disconnect() {}
+        }
+        try {
+            renderAt('/single-post?post_id=488#-complete-deployment-architecture')
+            const heading = await screen.findByRole('heading', {name: '# Complete Deployment Architecture'})
+            await waitFor(() => expect(observed.length).toBeGreaterThan(0))
+
+            expect(observed).not.toContain(document.body)
+            expect(observed.some(element => element.contains(heading) && element !== heading)).toBe(true)
+        } finally {
+            delete globalThis.ResizeObserver
+        }
+    })
+
     it('does not scroll when the URL has no hash', async () => {
         renderAt('/single-post?post_id=488')
 
