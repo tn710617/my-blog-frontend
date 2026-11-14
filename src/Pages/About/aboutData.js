@@ -100,7 +100,7 @@ export function resolveEvidence(evidence, locale) {
 
 // 技能區的靜態分組名單(決策 16-1 第 4 點)。tags 是後端標籤的 tag_name 原字;
 // 名單裡寫了、後端沒有的標籤不顯示,一個都沒有的分組整組不顯示(SkillSection.jsx,決策 18-1 第 3 點:頁上沒有點不開的灰字)。
-// 不在名單內的標籤留在「全部標籤」。High Concurrency、Tailwind CSS 底下沒有文章,決策 18-1 第 3 點拿掉;不加 Kubernetes、NextJS。
+// 不在名單內的標籤留在「全部標籤」。High Concurrency、Tailwind CSS 底下沒有公開文章(2026-11-14 從正式站公開 API 量到),決策 18-1 第 3 點拿掉;不加 Kubernetes、NextJS。
 export const skillGroups = [
     {id: "backend", tags: ["Laravel", "PHP", "MySQL", "Redis", "PHP-FPM"]},
     {id: "infrastructure", tags: ["Docker", "Docker Swarm", "CI/CD", "Nginx", "GCP", "AWS"]},
