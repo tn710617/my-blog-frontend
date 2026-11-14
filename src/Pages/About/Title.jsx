@@ -6,7 +6,7 @@ import {getWorkExperiencesZhTw} from "./WorkExperiencesZhTw";
 import portfolioData from "./portfolioData.json";
 import {Link} from "react-router";
 import {CODING_CATEGORY_ID, useIndexGroupsPosts} from "../../APIs/posts";
-import {laravelWeeklyHref} from "./aboutData";
+import {isLaravelWeeklyLinked, laravelWeeklyHref} from "./aboutData";
 
 // 文章年表的資料(各年 article_count)加總成篇數、取最早的一年;數字跟著實際公開文章走,不寫死。
 export function summarizeGroupedPosts(groupedPosts) {
@@ -37,12 +37,17 @@ export default function Title() {
         intl.formatMessage({id: "about.stats.experiences"}, {count: getWorkExperiencesZhTw().length}),
         intl.formatMessage({id: "about.stats.portfolios"}, {count: portfolioData.zh_TW.length}),
     ].filter(Boolean).map(text => ({key: text, content: text}))
-    // 週報那一格(決策 18-1 第 10 點):完成的紀錄,連到依「Laravel 週報」標籤篩的列表
+    // 週報那一格(決策 18-1 第 10 點):完成的紀錄。中文介面連到依「Laravel 週報」標籤篩的列表;
+    // 英文介面那個列表必空(週報全是中文),只留文字並補一句「中文寫成」
+    const weeklyText = intl.formatMessage({id: "about.stats.weekly"})
     stats.push({
         key: "weekly",
-        content: <Link to={laravelWeeklyHref} className={"text-blue-600 hover:underline"}>
-            {intl.formatMessage({id: "about.stats.weekly"})}
-        </Link>,
+        content: isLaravelWeeklyLinked(intl.locale)
+            ? <Link to={laravelWeeklyHref} className={"text-blue-600 hover:underline"}>{weeklyText}</Link>
+            : <span className={"inline-flex flex-wrap gap-x-1"}>
+                <span>{weeklyText}</span>
+                <span className={"text-gray-400"}>{intl.formatMessage({id: "about.weekly.written_in_chinese"})}</span>
+            </span>,
     })
 
     return (

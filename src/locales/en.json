@@ -325,6 +325,7 @@
   "about.weekly.card_title": "Laravel weekly notes, 2022–2025",
   "about.weekly.card_body": "Three years in a row, following every Laravel release from 9 to 12 by reading the official English release notes and writing them up.",
   "about.weekly.card_link": "See all weekly notes",
+  "about.weekly.written_in_chinese": "(written in Chinese)",
   "about.evidence.docker_swarm_prune": "Docker Swarm node prune: the production incident",
   "about.evidence.daily_assessment_employee_id": "Daily Assessment portfolio: employee ID"
 }

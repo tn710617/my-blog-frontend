@@ -199,8 +199,6 @@ describe('About page', () => {
 
         expect(within(section('intro')).getByText(messages['about.intro.ai_workflow.title'])).toBeInTheDocument()
         expect(messages['about.intro.ai_workflow.title']).toMatch(locale === 'en' ? /AI development & applications/ : /AI 開發與應用/)
-        const weekly = screen.getByRole('link', {name: messages['about.stats.weekly']})
-        expect(weekly).toHaveAttribute('href', '/?tags=174')
         expect(messages['about.stats.weekly']).toMatch(/2022–2025/)
         ;['about.stats.weekly', 'about.weekly.card_title', 'about.weekly.card_body', 'about.intro.ai_workflow.sentence']
             .forEach(id => expect(messages[id]).not.toMatch(/持續|continu|keep up/i))
@@ -304,7 +302,29 @@ describe('About page', () => {
             .filter(p => recentIds.includes(p.id)).map(p => p.locale))
         expect(locales).toEqual(new Set(['English', '中文']))
         expect(within(posts).getByRole('link', {name: new RegExp(`^${en['about.posts.view_all']}`)})).toHaveAttribute('href', '/timeline')
-        expect(within(posts).getByTestId('laravel-weekly-card')).toHaveAttribute('href', '/?tags=174')
+    })
+
+    // 依標籤篩的列表只回目前介面語系的文章,週報全是中文 ⇒ 英文介面不給連結、改說明「中文寫成」(票 18 grill-18)
+    it('en: the weekly stat and card are plain text with a "written in Chinese" note, no link', () => {
+        renderAbout('en')
+
+        const stat = screen.getByText(en['about.stats.weekly'])
+        expect(stat.closest('a')).toBeNull()
+        const card = within(section('posts')).getByTestId('laravel-weekly-card')
+        expect(card.closest('a')).toBeNull()
+        expect(within(card).queryByRole('link')).toBeNull()
+        expect(within(card).getByText(en['about.weekly.written_in_chinese'])).toBeInTheDocument()
+        expect(screen.getAllByText(en['about.weekly.written_in_chinese'])).toHaveLength(2)
+        expect(en['about.weekly.written_in_chinese']).toMatch(/Chinese/)
+        expect(screen.queryByRole('link', {name: new RegExp(en['about.weekly.card_link'])})).toBeNull()
+    })
+
+    it('zh-TW: the weekly stat and card still link to the list filtered by the weekly tag', () => {
+        renderAbout('zh-TW')
+
+        expect(screen.getByRole('link', {name: zhTW['about.stats.weekly']})).toHaveAttribute('href', '/?tags=174')
+        expect(within(section('posts')).getByTestId('laravel-weekly-card')).toHaveAttribute('href', '/?tags=174')
+        expect(screen.queryByText(en['about.weekly.written_in_chinese'])).toBeNull()
     })
 
     it('section nav links point at each section anchor', () => {

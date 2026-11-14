@@ -6,6 +6,7 @@ import {MemoryRouter} from 'react-router'
 import {http, HttpResponse} from 'msw'
 import {server} from '../../../mocks/server'
 import en from '../../../locales/en.json'
+import zhTW from '../../../locales/zh-TW.json'
 import Timeline from '..'
 import {useAuthStore} from '../../../stores'
 
@@ -47,10 +48,10 @@ beforeEach(() => {
     }))
 })
 
-const renderTimeline = () => {
+const renderTimeline = (locale = 'en') => {
     const queryClient = new QueryClient({defaultOptions: {queries: {retry: false}}})
     return render(
-        <IntlProvider locale="en" messages={en}>
+        <IntlProvider locale={locale} messages={locale === 'en' ? en : zhTW}>
             <QueryClientProvider client={queryClient}>
                 <MemoryRouter initialEntries={['/timeline']}>
                     <Timeline/>
@@ -121,10 +122,21 @@ describe('Timeline page', () => {
         await waitFor(() => expect(requestedCategories).toContain(null))
     })
 
-    it('has a Laravel weekly card linking to the list filtered by that tag', async () => {
+    it('zh-TW: the Laravel weekly card links to the list filtered by that tag', async () => {
         useAuthStore.setState({isLoggedIn: false})
-        renderTimeline()
+        renderTimeline('zh-TW')
 
         expect(screen.getByTestId('laravel-weekly-card')).toHaveAttribute('href', '/?tags=174')
+    })
+
+    // 週報全是中文、列表只回介面語系的文章 ⇒ 英文介面不給連結,改說明「中文寫成」(票 18 grill-18)
+    it('en: the Laravel weekly card has no link and says the notes are written in Chinese', async () => {
+        useAuthStore.setState({isLoggedIn: false})
+        renderTimeline('en')
+
+        const card = screen.getByTestId('laravel-weekly-card')
+        expect(card.closest('a')).toBeNull()
+        expect(within(card).queryByRole('link')).toBeNull()
+        expect(within(card).getByText(en['about.weekly.written_in_chinese'])).toBeInTheDocument()
     })
 })

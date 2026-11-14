@@ -114,6 +114,9 @@ export const skillGroups = [
 // 「Laravel 週報」標籤(後端 TagSeeder id 174,決策 18-1 第 10 點):頁首那一格與年表區的小卡連到依它篩的首頁列表。
 export const LARAVEL_WEEKLY_TAG_ID = 174
 export const laravelWeeklyHref = `/?tags=${LARAVEL_WEEKLY_TAG_ID}`
+// 依標籤篩的列表只回目前介面語系的文章,週報全是中文 ⇒ 只有中文介面給連結;
+// 英文介面保留文字、拿掉連結、補一句「中文寫成」(票 18 grill-18,決策 18-1 第 10 點)
+export const isLaravelWeeklyLinked = (locale) => locale === "zh-TW"
 
 // 頁上的區塊與導覽順序。id 同時是區塊的錨點。
 export const sections = ["intro", "experience", "portfolio", "skills", "posts"]
