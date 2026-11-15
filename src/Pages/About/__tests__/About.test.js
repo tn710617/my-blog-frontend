@@ -77,9 +77,9 @@ const groupedPostsWithLife = {
     },
 }
 
-// 技能分組名單裡的標籤,加一個不在名單裡的;AI 那一組的標籤後端還沒有(票 19 的文章才帶進來)
-const missingTagNames = skillGroups.find(g => g.id === 'ai').tags
-const listedTagNames = skillGroups.flatMap(g => g.tags).filter(name => !missingTagNames.includes(name))
+// 技能分組名單裡的每個標籤(含 AI 那一組:票 19 的文章帶進來的標籤),加一個不在名單裡的
+const aiTagNames = skillGroups.find(g => g.id === 'ai').tags
+const listedTagNames = skillGroups.flatMap(g => g.tags)
 const tags = [
     ...listedTagNames.map((name, i) => ({id: 100 + i, tag_name: name})),
     {id: 999, tag_name: 'Unlisted Tag'},
@@ -156,20 +156,49 @@ describe('About page', () => {
         })
     })
 
-    it('intro is four claims, each linking evidence to a section anchor (AI claim: only the AI SOP for now)', () => {
+    it('intro is four claims, each linking evidence to a section anchor (AI claim: two halves of at most 3)', () => {
         renderAbout('en')
 
         const claims = within(section('intro')).getAllByRole('listitem', {name: /.+/})
         expect(claims).toHaveLength(4)
         claims.forEach(claim => {
-            const links = within(claim).getAllByRole('link')
             const isAi = claim.getAttribute('aria-labelledby') === 'intro-ai_workflow'
-            expect(links.length).toBeGreaterThanOrEqual(isAi ? 1 : 2)
-            expect(links.length).toBeLessThanOrEqual(3)
-            links.forEach(link => {
-                expect(link.getAttribute('href')).toMatch(/^\/single-post\?post_id=\d+#.+/)
+            const lists = isAi ? within(claim).getAllByRole('list') : [claim]
+            expect(lists).toHaveLength(isAi ? 2 : 1)
+            lists.forEach(list => {
+                const links = within(list).getAllByRole('link')
+                expect(links.length).toBeGreaterThanOrEqual(2)
+                expect(links.length).toBeLessThanOrEqual(3)
+                links.forEach(link => {
+                    expect(link.getAttribute('href')).toMatch(/^\/single-post\?post_id=\d+#.+/)
+                })
             })
         })
+    })
+
+    // 決策 18-1 第 7 點:AI 那一條的證據分「開發」「應用」兩半,開發由多 AI 協作開發流程撐、應用由 AI agent 維運平台撐(票 19)
+    const aiHalfHrefs = (name) => within(document.getElementById('intro-ai_workflow').closest('li'))
+        .getAllByRole('list', {name}).flatMap(list => within(list).getAllByRole('link'))
+        .map(a => decodeURIComponent(a.getAttribute('href')))
+
+    it.each([
+        ['en', en, {
+            development: ['/single-post?post_id=663#four-design-principles', '/single-post?post_id=665#principle-1-one-isolated-workspace-per-ticket', '/single-post?post_id=667#how-decisions-flow'],
+            application: ['/single-post?post_id=669#the-current-defenses-layer-by-layer', '/single-post?post_id=671#architecture', '/single-post?post_id=673#how-one-round-of-testing-works'],
+        }],
+        ['zh-TW', zhTW, {
+            development: ['/single-post?post_id=662#四個設計原則', '/single-post?post_id=664#原則一每張票一個獨立的工作區', '/single-post?post_id=666#決策怎麼流動'],
+            application: ['/single-post?post_id=668#現在的防線一層一層往外', '/single-post?post_id=670#架構', '/single-post?post_id=672#一輪考試怎麼進行'],
+        }],
+    ])('%s: the AI claim\'s evidence is split into development and applications, each linking the new articles in that language', (locale, messages, expected) => {
+        renderAbout(locale)
+
+        expect(aiHalfHrefs(messages['about.evidence.group.development'])).toEqual(expected.development)
+        expect(aiHalfHrefs(messages['about.evidence.group.application'])).toEqual(expected.application)
+        // 舊證據只剩 AI 開發 SOP 可以出現,而它也不再列(兩半都是新文章);英文介面每一筆都有英文版、不標「中文」
+        const aiText = document.getElementById('intro-ai_workflow').closest('li').textContent
+        expect(aiText).not.toMatch(/post_id=660/)
+        expect(aiText).not.toContain(messages['about.evidence.zh_only'])
     })
 
     // 決策 18-1 第 3 點的證據重配:每一條連到的文章編號與錨點,英文介面連英文版(有的話)
@@ -181,13 +210,11 @@ describe('About page', () => {
             distributed: ['/single-post?post_id=488#-complete-deployment-architecture', '/single-post?post_id=422#-architecture', '/single-post?post_id=453#-問題點'],
             concurrency: ['/single-post?post_id=422#-grabbing-red-packets', '/single-post?post_id=424#-mass-coupon-distribution', '/single-post?post_id=477#employee-id'],
             full_stack: ['/single-post?post_id=486#introduction', '/single-post?post_id=505#-preface', '/single-post?post_id=120#-technical-architecture'],
-            ai_workflow: ['/single-post?post_id=660#14-建議建立固定-reviewer-agents'],
         }],
         ['zh-TW', {
             distributed: ['/single-post?post_id=487#-完整的部署架構', '/single-post?post_id=421#-架構', '/single-post?post_id=453#-問題點'],
             concurrency: ['/single-post?post_id=421#-搶紅包', '/single-post?post_id=423#-大量發券', '/single-post?post_id=425#-員工編號'],
             full_stack: ['/single-post?post_id=463#-前言', '/single-post?post_id=447#-前言', '/single-post?post_id=116#-技術架構'],
-            ai_workflow: ['/single-post?post_id=660#14-建議建立固定-reviewer-agents'],
         }],
     ])('evidence posts and anchors in %s follow the re-assignment', (locale, expected) => {
         renderAbout(locale)
@@ -226,6 +253,24 @@ describe('About page', () => {
         expect(within(first).getByText(/Nginx/)).toBeInTheDocument()
     })
 
+    // 決策 18-1 第 7 點:作品集多兩張 AI 卡(上線前 7 張),點進去是各自那一語系的文章(票 19)
+    it.each([
+        ['en', {platform: 669, workflow: 663}],
+        ['zh-TW', {platform: 668, workflow: 662}],
+    ])('%s: portfolio gains the two AI cards, each with an image and linking to its article', (locale, ids) => {
+        renderAbout(locale)
+
+        const cards = within(section('portfolio')).getAllByRole('link')
+        expect(cards).toHaveLength(7 + 2)
+        const hrefs = cards.map(card => card.getAttribute('href'))
+        expect(hrefs).toContain(`/single-post?post_id=${ids.platform}`)
+        expect(hrefs).toContain(`/single-post?post_id=${ids.workflow}`)
+        ;[ids.platform, ids.workflow].forEach(id => {
+            const card = cards.find(c => c.getAttribute('href') === `/single-post?post_id=${id}`)
+            expect(within(card).getByRole('img').getAttribute('src')).toBeTruthy()
+        })
+    })
+
     it('portfolio has one card per project, each with a sentence and tech tags, linking to its article', () => {
         renderAbout('en')
 
@@ -245,7 +290,7 @@ describe('About page', () => {
         const skills = section('skills')
 
         const laravel = await within(skills).findByRole('link', {name: 'Laravel'})
-        skillGroups.filter(group => group.id !== 'ai').forEach(group => {
+        skillGroups.forEach(group => {
             expect(within(skills).getByRole('heading', {name: en[`about.skills.group.${group.id}`]})).toBeInTheDocument()
         })
         // 點標籤導向帶該標籤的文章列表:首頁從網址的 tags 讀標籤(src/Pages/Posts/index.jsx)
@@ -261,7 +306,22 @@ describe('About page', () => {
         expect(skills.textContent).not.toMatch(/\d+\s*(articles?|篇)/i)
     })
 
+    it('skills: the AI group shows every listed tag as a link, none of them grey text', async () => {
+        renderAbout('en')
+        const skills = section('skills')
+        await within(skills).findByRole('link', {name: 'Laravel'})
+
+        const aiGroup = within(skills).getByRole('heading', {name: en['about.skills.group.ai']}).parentElement
+        const items = within(aiGroup).getAllByRole('listitem')
+        expect(items.map(item => within(item).getByRole('link').textContent)).toEqual(aiTagNames)
+        // 名單只收新文章實際掛的標籤:沒有文章的 Claude Code 不列(2026-11-15 從正式站公開 API 量到它底下 0 篇)
+        expect(aiTagNames).toEqual(expect.arrayContaining(['Multi-Agent Orchestration', 'Git Worktree', 'Human-in-the-Loop', 'Semantic Search']))
+        expect(aiTagNames).not.toContain('Claude Code')
+    })
+
     it('skills show no grey, unclickable tag: every listed tag is a link and a group with no existing tag is hidden', async () => {
+        // 後端沒有 AI 那一組的標籤時(例:本機資料庫沒跑新的 TagSeeder),整組不顯示
+        server.use(http.get('*/tags', () => HttpResponse.json({data: tags.filter(t => !aiTagNames.includes(t.tag_name))})))
         renderAbout('en')
         const skills = section('skills')
         await within(skills).findByRole('link', {name: 'Laravel'})
@@ -269,7 +329,7 @@ describe('About page', () => {
         within(skills).getAllByRole('listitem').forEach(item => {
             expect(within(item).getByRole('link')).toBeInTheDocument()
         })
-        missingTagNames.forEach(name => expect(within(skills).queryByText(name)).not.toBeInTheDocument())
+        aiTagNames.forEach(name => expect(within(skills).queryByText(name)).not.toBeInTheDocument())
         expect(within(skills).queryByRole('heading', {name: en['about.skills.group.ai']})).not.toBeInTheDocument()
         ;['High Concurrency', 'Tailwind CSS'].forEach(name => {
             expect(skillGroups.flatMap(g => g.tags)).not.toContain(name)

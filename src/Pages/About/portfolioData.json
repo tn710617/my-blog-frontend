@@ -1,6 +1,30 @@
 {
   "zh_TW": [
     {
+      "title": "AI agent 維運平台",
+      "imageUrl": "/portfolio/ai-agent-platform.svg",
+      "post_id": 668,
+      "summary": "參與打造的 AI 平台:讓 AI 用自然語言查各地結構不同的資料,以唯讀連線、分層防線與人確認守住安全。",
+      "tags": [
+        "AI Agent",
+        "Human-in-the-Loop",
+        "Outbound-only Gateway",
+        "Audit Log"
+      ]
+    },
+    {
+      "title": "多 AI 協作開發流程",
+      "imageUrl": "/portfolio/multi-ai-workflow.svg",
+      "post_id": 662,
+      "summary": "自己設計的開發流程:多個 AI 分開決策、實作與審查,各自只拿該有的權限,人只在拍板與驗收出現。",
+      "tags": [
+        "Multi-Agent Orchestration",
+        "Git Worktree",
+        "Code Review",
+        "Human-in-the-Loop"
+      ]
+    },
+    {
       "title": "LearnOrDie Blog",
       "imageUrl": "https://lh3.googleusercontent.com/pw/AP1GczPVVs7cE-tuIvPzMJyvkhM7cq_hNZuHOZJDzQMuOQzzbHYkIz_UD8USp-lNdlBYsUEM_dbMWNRcHJx2Ppbx4vgKCagwTs3787atm00MUSir2NpwAnla7XvAgNiuGbOaI0cQkortRwA-8euRtZFfbJwEgw=w1024-h576-s-no-gm?authuser=0",
       "post_id": 116,
@@ -85,6 +109,30 @@
     }
   ],
   "en": [
+    {
+      "title": "AI Agent Operations Platform",
+      "imageUrl": "/portfolio/ai-agent-platform.svg",
+      "post_id": 669,
+      "summary": "An AI platform I helped build: AI answers natural-language questions over differently structured data at many sites, kept safe by read-only access, layered defenses and human confirmation.",
+      "tags": [
+        "AI Agent",
+        "Human-in-the-Loop",
+        "Outbound-only Gateway",
+        "Audit Log"
+      ]
+    },
+    {
+      "title": "Multi-AI Development Workflow",
+      "imageUrl": "/portfolio/multi-ai-workflow.svg",
+      "post_id": 663,
+      "summary": "A development workflow I designed: AIs split deciding, building and reviewing, each with only the permissions it needs, and a person appears only to make the call and sign off.",
+      "tags": [
+        "Multi-Agent Orchestration",
+        "Git Worktree",
+        "Code Review",
+        "Human-in-the-Loop"
+      ]
+    },
     {
       "title": "LearnOrDie Blog",
       "imageUrl": "https://lh3.googleusercontent.com/pw/AP1GczPVVs7cE-tuIvPzMJyvkhM7cq_hNZuHOZJDzQMuOQzzbHYkIz_UD8USp-lNdlBYsUEM_dbMWNRcHJx2Ppbx4vgKCagwTs3787atm00MUSir2NpwAnla7XvAgNiuGbOaI0cQkortRwA-8euRtZFfbJwEgw=w1024-h576-s-no-gm?authuser=0",
