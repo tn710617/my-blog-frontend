@@ -297,7 +297,7 @@
   "settings.loading": "Loading…",
   "settings.load_failed": "Could not load. Please try again later.",
   "settings.ai_keys.title": "AI keys",
-  "settings.ai_keys.description": "Give a key to an AI so it can submit articles. A key can only create and edit drafts and add new tags; nothing goes public until you press Publish, and only you can rename or delete tags. It never expires — revoke it here if you suspect it has leaked.",
+  "settings.ai_keys.description": "Give a key to an AI so it can submit articles. A key can only create and edit drafts and add new tags; nothing goes public until you press Publish, and only you can rename, delete or make tags private — a key cannot. It never expires — revoke it here if you suspect it has leaked.",
   "settings.ai_keys.name_label": "Key name",
   "settings.ai_keys.name_placeholder": "Name (optional), e.g. Claude",
   "settings.ai_keys.create_button": "Create key",
