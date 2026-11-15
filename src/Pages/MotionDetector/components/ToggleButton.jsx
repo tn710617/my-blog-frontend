@@ -52,6 +52,8 @@ const ToggleButton = ({
         onTouchCancel={handleTouchEnd}
         onClick={onClick}
         disabled={disabled}
+        // 長按 3 秒時不跳出 iOS 的長按選單(票 26vsz:啟動在放開手指那一刻)
+        style={{ WebkitTouchCallout: 'none' }}
         className={`
           w-24 h-24 rounded-full flex items-center justify-center
           text-white font-bold text-lg
