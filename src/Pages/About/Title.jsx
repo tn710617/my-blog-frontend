@@ -6,7 +6,7 @@ import {getWorkExperiencesZhTw} from "./WorkExperiencesZhTw";
 import portfolioData from "./portfolioData.json";
 import {Link} from "react-router";
 import {CODING_CATEGORY_ID, useIndexGroupsPosts} from "../../APIs/posts";
-import {isLaravelWeeklyLinked, laravelWeeklyHref} from "./aboutData";
+import {isLaravelWeeklyLinked, laravelWeeklyHref, useLaravelWeeklyTagExists} from "./aboutData";
 
 // 文章年表的資料(各年 article_count)加總成篇數、取最早的一年;數字跟著實際公開文章走,不寫死。
 export function summarizeGroupedPosts(groupedPosts) {
@@ -24,6 +24,7 @@ export default function Title() {
     // 篇數與「最近 5 篇」同一個算法:只算程式技術分類、中英都算(決策 18-1 第 1 點)
     const groupedPosts = useIndexGroupsPosts({}, CODING_CATEGORY_ID)
     const summary = groupedPosts.isSuccess ? summarizeGroupedPosts(groupedPosts.data) : null
+    const weeklyTagExists = useLaravelWeeklyTagExists()
 
     const contactLinks = [
         contacts.email && {key: "email", href: `mailto:${contacts.email}`, icon: <BsEnvelope/>},
@@ -38,9 +39,10 @@ export default function Title() {
         intl.formatMessage({id: "about.stats.portfolios"}, {count: portfolioData.zh_TW.length}),
     ].filter(Boolean).map(text => ({key: text, content: text}))
     // 週報那一格(決策 18-1 第 10 點):完成的紀錄。中文介面連到依「Laravel 週報」標籤篩的列表;
-    // 英文介面那個列表必空(週報全是中文),只留文字並補一句「中文寫成」
+    // 英文介面那個列表必空(週報全是中文),只留文字並補一句「中文寫成」。
+    // 週報標籤在後台被刪掉時這一格中英都不顯示(決策 21vsz-1 第 14 點)
     const weeklyText = intl.formatMessage({id: "about.stats.weekly"})
-    stats.push({
+    if (weeklyTagExists === true) stats.push({
         key: "weekly",
         content: isLaravelWeeklyLinked(intl.locale)
             ? <Link to={laravelWeeklyHref} className={"text-blue-600 hover:underline"}>{weeklyText}</Link>

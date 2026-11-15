@@ -1,6 +1,6 @@
 /* eslint-disable import/first */
 import React from 'react'
-import {render, screen, within, fireEvent} from '@testing-library/react'
+import {render, screen, within, fireEvent, waitFor} from '@testing-library/react'
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query'
 import {IntlProvider} from 'react-intl'
 import {MemoryRouter, Route, Routes} from 'react-router'
@@ -320,7 +320,7 @@ describe('About page', () => {
     })
 
     it('skills show no grey, unclickable tag: every listed tag is a link and a group with no existing tag is hidden', async () => {
-        // 後端沒有 AI 那一組的標籤時(例:本機資料庫沒跑新的 TagSeeder),整組不顯示
+        // 後端沒有 AI 那一組的標籤時(例:本機資料庫還沒在後台建那幾個標籤),整組不顯示
         server.use(http.get('*/tags', () => HttpResponse.json({data: tags.filter(t => !aiTagNames.includes(t.tag_name))})))
         renderAbout('en')
         const skills = section('skills')
@@ -365,12 +365,13 @@ describe('About page', () => {
     })
 
     // 依標籤篩的列表只回目前介面語系的文章,週報全是中文 ⇒ 英文介面不給連結、改說明「中文寫成」(票 18 grill-18)
-    it('en: the weekly stat and card are plain text with a "written in Chinese" note, no link', () => {
+    // 週報標籤還在、只是英文介面底下沒有文章:不算「不在」,照舊有字、不連結(決策 21vsz-1 第 14 點)
+    it('en: the weekly stat and card are plain text with a "written in Chinese" note, no link', async () => {
         renderAbout('en')
 
-        const stat = screen.getByText(en['about.stats.weekly'])
+        const stat = await screen.findByText(en['about.stats.weekly'])
         expect(stat.closest('a')).toBeNull()
-        const card = within(section('posts')).getByTestId('laravel-weekly-card')
+        const card = await within(section('posts')).findByTestId('laravel-weekly-card')
         expect(card.closest('a')).toBeNull()
         expect(within(card).queryByRole('link')).toBeNull()
         expect(within(card).getByText(en['about.weekly.written_in_chinese'])).toBeInTheDocument()
@@ -379,12 +380,30 @@ describe('About page', () => {
         expect(screen.queryByRole('link', {name: new RegExp(en['about.weekly.card_link'])})).toBeNull()
     })
 
-    it('zh-TW: the weekly stat and card still link to the list filtered by the weekly tag', () => {
+    it('zh-TW: the weekly stat and card still link to the list filtered by the weekly tag', async () => {
         renderAbout('zh-TW')
 
-        expect(screen.getByRole('link', {name: zhTW['about.stats.weekly']})).toHaveAttribute('href', '/?tags=174')
-        expect(within(section('posts')).getByTestId('laravel-weekly-card')).toHaveAttribute('href', '/?tags=174')
+        expect(await screen.findByRole('link', {name: zhTW['about.stats.weekly']})).toHaveAttribute('href', '/?tags=174')
+        expect(await within(section('posts')).findByTestId('laravel-weekly-card')).toHaveAttribute('href', '/?tags=174')
         expect(screen.queryByText(en['about.weekly.written_in_chinese'])).toBeNull()
+    })
+
+    // 週報標籤在後台被刪掉(後端查它回 404):中英兩邊的頁首那一格與小卡都不顯示,不連到空列表(決策 21vsz-1 第 2、14 點)
+    it.each([['en', en], ['zh-TW', zhTW]])('%s: when the weekly tag is deleted, neither the weekly stat nor the card shows', async (locale, messages) => {
+        let looked = false
+        server.use(http.get('*/tags/174', () => {
+            looked = true
+            return HttpResponse.json({message: 'Not Found'}, {status: 404})
+        }))
+        renderAbout(locale)
+
+        await waitFor(() => expect(looked).toBe(true))
+        await screen.findByText(messages['about.stats.posts'].replace('{count}', '7'))
+        await new Promise(resolve => setTimeout(resolve, 50))
+        expect(screen.queryByText(messages['about.stats.weekly'])).toBeNull()
+        expect(screen.queryByTestId('laravel-weekly-card')).toBeNull()
+        expect(screen.queryByRole('link', {name: /tags=174/})).toBeNull()
+        expect(document.querySelector('a[href="/?tags=174"]')).toBeNull()
     })
 
     it('section nav links point at each section anchor', () => {

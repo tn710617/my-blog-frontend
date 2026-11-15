@@ -9,7 +9,10 @@ import { usePostFormStore } from '../../../stores'
 import en from '../../../locales/en.json'
 
 // Mock the APIs and external dependencies
+// 標籤欄本身(Headless UI 多選下拉)的行為由 TagField.test.js 用真的元件測;這裡只給它資料
 vi.mock('../../../APIs/tags', () => ({
+  conflictingTagName: () => null,
+  useCreateTag: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useTags: () => ({
     status: 'success',
     data: [
@@ -56,57 +59,6 @@ vi.mock('../../../Components/MarkdownEditor', () => ({
   })
 }))
 
-// Mock Tagify
-vi.mock('@yaireo/tagify', () => ({
-  default: class MockTagify {
-    constructor(element, options) {
-      this.element = element
-      this.options = options
-      this.settings = options || {}
-      this.whitelist = options?.whitelist || []
-      this.DOM = {
-        input: element
-      }
-      this.dropdown = {
-        hide: vi.fn()
-      }
-      // Simulate tagify being attached to element
-      element.__tagify = this
-      this.eventHandlers = new Map()
-    }
-    
-    removeAllTags() {}
-    addTags(tags) {}
-    destroy() {}
-    
-    // Modern Tagify event methods
-    on(event, handler) {
-      if (!this.eventHandlers.has(event)) {
-        this.eventHandlers.set(event, [])
-      }
-      this.eventHandlers.get(event).push(handler)
-    }
-    
-    off(event, handler) {
-      if (this.eventHandlers.has(event)) {
-        const handlers = this.eventHandlers.get(event)
-        const index = handlers.indexOf(handler)
-        if (index > -1) {
-          handlers.splice(index, 1)
-        }
-      }
-    }
-    
-    // Simulate triggering events for testing
-    trigger(event, data) {
-      if (this.eventHandlers.has(event)) {
-        this.eventHandlers.get(event).forEach(handler => {
-          handler(data)
-        })
-      }
-    }
-  }
-}))
 
 const renderWithProviders = (ui) => {
   const queryClient = new QueryClient({ 

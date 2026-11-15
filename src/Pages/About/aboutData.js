@@ -1,3 +1,5 @@
+import {useTagExists} from "../../APIs/tags";
+
 // 「關於我」頁的資料(決策 16)。這裡是資料不是規則:增減自我介紹的證據、技能分組名單,改這一份就好。
 // 文案本身(句子)在 src/locales/*.json 的 about.* 底下;這裡只放「連到哪裡」。
 
@@ -149,14 +151,17 @@ export const skillGroups = [
     {id: "security", tags: ["VAPT", "WireGuard", "SSH", "Cookie", "Networking"]},
     {id: "frontend", tags: ["React", "TypeScript", "JavaScript", "Browser", "CSS"]},
     {id: "blockchain", tags: ["Blockchain", "Ethereum", "MetaMask", "Blockchain Node", "Tron"]},
-    // AI 開發與應用(票 19):「AI 開發與應用」系列七篇文章實際掛的標籤(後端 TagSeeder 176–181、183)。
+    // AI 開發與應用(票 19):「AI 開發與應用」系列七篇文章實際掛的標籤(正式站標籤 176–181、183)。
     // Claude Code(175)後端有、但 2026-11-15 從正式站公開 API 量到底下 0 篇,不列。
     {id: "ai", tags: ["AI", "AI Dev", "AI App", "Multi-Agent Orchestration", "Git Worktree", "Human-in-the-Loop", "Semantic Search"]},
 ]
 
-// 「Laravel 週報」標籤(後端 TagSeeder id 174,決策 18-1 第 10 點):頁首那一格與年表區的小卡連到依它篩的首頁列表。
+// 「Laravel 週報」標籤(正式站資料庫裡的 id 174,決策 18-1 第 10 點):頁首那一格與年表區的小卡連到依它篩的首頁列表。
+// 標籤由後台管理、可能被刪(決策 21vsz-1 第 2、14 點):被刪了那兩處就不顯示,判斷用 useLaravelWeeklyTagExists(不看介面語言)。
 export const LARAVEL_WEEKLY_TAG_ID = 174
 export const laravelWeeklyHref = `/?tags=${LARAVEL_WEEKLY_TAG_ID}`
+// true:還在 / false:被刪了 / undefined:還在查(查的時候兩處先不顯示,免得閃一下又收起來)
+export const useLaravelWeeklyTagExists = () => useTagExists(LARAVEL_WEEKLY_TAG_ID)
 // 依標籤篩的列表只回目前介面語系的文章,週報全是中文 ⇒ 只有中文介面給連結;
 // 英文介面保留文字、拿掉連結、補一句「中文寫成」(票 18 grill-18,決策 18-1 第 10 點)
 export const isLaravelWeeklyLinked = (locale) => locale === "zh-TW"

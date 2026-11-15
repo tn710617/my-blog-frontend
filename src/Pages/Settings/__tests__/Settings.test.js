@@ -18,7 +18,7 @@ vi.mock('../../../APIs/passkeys', () => ({
 
 import Settings from '..'
 
-// 票 18(決策 18-1 第 5、6 點):後台設定頁三區 —— passkey 管理、AI 鑰匙、待審草稿
+// 票 18(決策 18-1 第 5、6 點):後台設定頁 —— passkey 管理、AI 鑰匙、待審草稿;票 25vsz 加標籤管理(行為由 TagManagement.test.js 守)
 let keys
 let drafts
 const revoked = vi.fn()
@@ -63,8 +63,10 @@ const renderSettings = () => {
 const region = (name) => screen.getByRole('region', {name})
 
 describe('Settings page', () => {
-    it('has three sections: passkeys, AI keys and drafts awaiting review', () => {
+    it('has four sections: passkeys, AI keys, drafts awaiting review and tag management', () => {
         renderSettings()
+
+        expect(region(en['settings.tags.title'])).toBeInTheDocument()
 
         expect(screen.getByRole('heading', {level: 1, name: en['settings.title']})).toBeInTheDocument()
         expect(region(en['passkeys.title'])).toBeInTheDocument()
