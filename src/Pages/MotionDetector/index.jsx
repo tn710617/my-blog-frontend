@@ -325,6 +325,7 @@ const MotionDetector = () => {
             onLongPressEnd={longPress.end}
             disabled={!deviceMotion.isSupported}
             onClick={null}
+            pressedText={isReadyToStart ? '可以放開了' : null}
           />
 
           <p className="text-gray-600 text-sm font-semibold">

@@ -162,7 +162,8 @@ describe('motion detector start (iPhone gesture timing)', () => {
         expect(screen.getByText(/按住中/)).toBeInTheDocument()
 
         act(() => vi.advanceTimersByTime(1500))
-        expect(screen.getByText('可以放開了')).toBeInTheDocument()
+        // 按鈕下方的提示字,以及緊貼按鈕的進度字(提示字被進度條擠出畫面時仍看得到)
+        expect(screen.getAllByText('可以放開了')).toHaveLength(2)
         expect(vibration.vibrateShort).toHaveBeenCalled()
     })
 
