@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" role="img" aria-label="A person decides, AIs split deciding, building and reviewing in separate lanes, the person signs off">
+  <!-- 票 19:多 AI 協作開發流程卡片圖。照文章〈多個 AI 怎麼分工、權限怎麼切開〉的角色圖畫:人只在拍板與驗收兩個點,中間的 AI 各在自己的工作區。不放文字,中英兩版共用。 -->
+  <rect width="1280" height="720" fill="#0f2a44"/>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#60a5fa"/></marker>
+  </defs>
+  <!-- 人:拍板 -->
+  <circle cx="140" cy="320" r="40" fill="#fbbf24"/>
+  <path d="M90 420c0-38 22-56 50-56s50 18 50 56z" fill="#fbbf24"/>
+  <!-- 人:驗收 -->
+  <circle cx="1140" cy="320" r="40" fill="#fbbf24"/>
+  <path d="M1090 420c0-38 22-56 50-56s50 18 50 56z" fill="#fbbf24"/>
+  <path d="M1105 480l22 24 46-54" stroke="#fbbf24" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- 三條各自隔開的工作區 -->
+  <g fill="#16385a" stroke="#2b6aa3" stroke-width="3">
+    <rect x="300" y="110" width="680" height="130" rx="16"/>
+    <rect x="300" y="295" width="680" height="130" rx="16"/>
+    <rect x="300" y="480" width="680" height="130" rx="16"/>
+  </g>
+  <g fill="#e2e8f0">
+    <rect x="340" y="140" width="90" height="70" rx="12"/><rect x="560" y="140" width="90" height="70" rx="12"/><rect x="800" y="140" width="140" height="70" rx="12"/>
+    <rect x="340" y="325" width="90" height="70" rx="12"/><rect x="560" y="325" width="90" height="70" rx="12"/><rect x="800" y="325" width="140" height="70" rx="12"/>
+    <rect x="340" y="510" width="90" height="70" rx="12"/><rect x="560" y="510" width="90" height="70" rx="12"/><rect x="800" y="510" width="140" height="70" rx="12"/>
+  </g>
+  <g fill="#0f2a44">
+    <circle cx="385" cy="175" r="14"/><circle cx="385" cy="360" r="14"/><circle cx="385" cy="545" r="14"/>
+    <path d="M590 160h30M590 175h30M590 190h20M590 345h30M590 360h30M590 375h20M590 530h30M590 545h30M590 560h20" stroke="#0f2a44" stroke-width="6"/>
+    <path d="M840 178l18 18 34-38M840 363l18 18 34-38M840 548l18 18 34-38" stroke="#16a34a" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g stroke="#60a5fa" stroke-width="5" fill="none" marker-end="url(#a)">
+    <path d="M200 340C250 260 260 190 330 178"/><path d="M200 370L330 362"/><path d="M200 400C250 470 260 540 330 548"/>
+    <path d="M440 175h110M440 360h110M440 545h110"/>
+    <path d="M660 175h130M660 360h130M660 545h130"/>
+    <path d="M950 178C1020 190 1040 260 1085 330"/><path d="M950 362L1085 360"/><path d="M950 548C1020 540 1040 470 1085 395"/>
+  </g>
+</svg>

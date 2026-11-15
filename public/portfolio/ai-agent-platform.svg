@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" role="img" aria-label="Sites connect out to a central platform through layered defenses">
+  <!-- 票 19:AI agent 維運平台卡片圖。照維運平台那篇架構文章的圖畫:各地結構不同的現場只往外連,中央外圍一層層防線。不放文字,中英兩版共用。 -->
+  <rect width="1280" height="720" fill="#0f2a44"/>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#60a5fa"/></marker>
+  </defs>
+  <!-- 中央:三層防線 -->
+  <circle cx="860" cy="360" r="250" fill="none" stroke="#1e4b74" stroke-width="3" stroke-dasharray="10 12"/>
+  <circle cx="860" cy="360" r="190" fill="none" stroke="#2b6aa3" stroke-width="3" stroke-dasharray="10 12"/>
+  <circle cx="860" cy="360" r="130" fill="none" stroke="#3b82c4" stroke-width="3"/>
+  <circle cx="860" cy="360" r="78" fill="#e2e8f0"/>
+  <circle cx="860" cy="340" r="18" fill="#0f2a44"/>
+  <circle cx="830" cy="380" r="12" fill="#60a5fa"/><circle cx="890" cy="380" r="12" fill="#60a5fa"/>
+  <path d="M842 352L832 372M878 352L888 372" stroke="#0f2a44" stroke-width="5"/>
+  <!-- 各地現場:形狀各不相同,只往外連 -->
+  <g fill="#cbd5e1">
+    <rect x="110" y="110" width="150" height="110" rx="10"/>
+    <path d="M110 330h150v110h-150z M110 360h150" />
+    <rect x="110" y="520" width="150" height="110" rx="55"/>
+  </g>
+  <g fill="#0f2a44">
+    <rect x="135" y="140" width="40" height="12"/><rect x="135" y="165" width="90" height="12"/><rect x="135" y="190" width="60" height="12"/>
+    <rect x="130" y="380" width="50" height="40"/><rect x="190" y="380" width="50" height="40"/>
+    <circle cx="160" cy="575" r="16"/><circle cx="210" cy="575" r="16"/>
+  </g>
+  <g stroke="#60a5fa" stroke-width="5" fill="none" marker-end="url(#a)">
+    <path d="M270 165C450 165 520 250 640 300"/>
+    <path d="M270 385L620 365"/>
+    <path d="M270 575C450 575 520 480 640 425"/>
+  </g>
+  <!-- 人確認 -->
+  <circle cx="1150" cy="140" r="34" fill="#fbbf24"/>
+  <path d="M1110 220c0-30 18-44 40-44s40 14 40 44z" fill="#fbbf24"/>
+  <path d="M1110 250l20 22 44-50" stroke="#fbbf24" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

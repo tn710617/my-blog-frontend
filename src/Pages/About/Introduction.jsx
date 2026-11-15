@@ -1,8 +1,28 @@
 import {useIntl} from "react-intl";
 import AboutSection from "./AboutSection";
-import {introClaims, resolveEvidence} from "./aboutData";
+import {evidenceGroupsOf, introClaims, resolveEvidence} from "./aboutData";
 
-// 自我介紹:四條,每條一句話,底下附連到文章段落的證據(決策 16-1 第 2 點)。
+function EvidenceList({evidence, labelledBy}) {
+    const intl = useIntl()
+    return (
+        <ul aria-labelledby={labelledBy} className={"flex flex-col gap-1 text-sm"}>
+            {evidence.map(item => {
+                const {href, isChineseOnly} = resolveEvidence(item, intl.locale)
+                return (
+                    <li key={item.titleId}>
+                        <a href={href} target={"_blank"} rel={"noreferrer"}
+                           className={"text-blue-600 hover:underline"}>
+                            {intl.formatMessage({id: item.titleId})}
+                            {isChineseOnly && ` ${intl.formatMessage({id: "about.evidence.zh_only"})}`}
+                        </a>
+                    </li>
+                )
+            })}
+        </ul>
+    )
+}
+
+// 自我介紹:四條,每條一句話,底下附連到文章段落的證據(決策 16-1 第 2 點);AI 那一條的證據分「開發」「應用」兩半,各有小標(決策 18-1 第 7 點)。
 export default function Introduction() {
     const intl = useIntl()
     return (
@@ -16,20 +36,17 @@ export default function Introduction() {
                         </h3>
                         <p>{intl.formatMessage({id: `about.intro.${claim.id}.sentence`})}</p>
                         <div className={"text-sm text-gray-400"}>{intl.formatMessage({id: "about.evidence.label"})}</div>
-                        <ul className={"flex flex-col gap-1 text-sm"}>
-                            {claim.evidence.map(evidence => {
-                                const {href, isChineseOnly} = resolveEvidence(evidence, intl.locale)
-                                return (
-                                    <li key={evidence.titleId}>
-                                        <a href={href} target={"_blank"} rel={"noreferrer"}
-                                           className={"text-blue-600 hover:underline"}>
-                                            {intl.formatMessage({id: evidence.titleId})}
-                                            {isChineseOnly && ` ${intl.formatMessage({id: "about.evidence.zh_only"})}`}
-                                        </a>
-                                    </li>
-                                )
-                            })}
-                        </ul>
+                        {evidenceGroupsOf(claim).map(group => group.id
+                            ? (
+                                <div key={group.id} className={"flex flex-col gap-1"}>
+                                    <h4 id={`intro-${claim.id}-${group.id}`} className={"text-sm font-semibold text-gray-600"}>
+                                        {intl.formatMessage({id: `about.evidence.group.${group.id}`})}
+                                    </h4>
+                                    <EvidenceList evidence={group.evidence} labelledBy={`intro-${claim.id}-${group.id}`}/>
+                                </div>
+                            )
+                            : <EvidenceList key={"all"} evidence={group.evidence}/>
+                        )}
                     </li>
                 ))}
             </ul>

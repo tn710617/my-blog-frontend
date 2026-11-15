@@ -77,17 +77,59 @@ export const introClaims = [
         ],
     },
     {
-        // 「AI 開發與應用」(決策 18-1 第 7、12 點):第一次上線暫時只留 AI 開發 SOP;新證據與兩張作品集卡是票 19。
-        // PHP 8.5 與 Laravel 週報 12.36 撤掉(週報改成頁首數字列一格 + 文章年表區的小卡,決策 18-1 第 10 點)。
+        // 「AI 開發與應用」(決策 18-1 第 7、12 點,票 19):證據分「開發」「應用」兩半,各自最多三筆。
+        // 開發由多 AI 協作開發流程撐、應用由 AI agent 維運平台撐;每筆都是「AI 開發與應用」系列的新文章,中英兩版。
+        // 第一次上線時的 AI 開發 SOP(660,只有中文)不再列;本站語意搜尋那篇(674 / 675)不是維運平台的文章,不列在應用這一半。
         id: "ai_workflow",
-        evidence: [
+        evidenceGroups: [
             {
-                titleId: "about.evidence.ai_sop",
-                zh: {postId: 660, anchor: "14-建議建立固定-reviewer-agents"},
+                id: "development",
+                evidence: [
+                    {
+                        titleId: "about.evidence.ai_division_of_work",
+                        zh: {postId: 662, anchor: "四個設計原則"},
+                        en: {postId: 663, anchor: "four-design-principles"},
+                    },
+                    {
+                        titleId: "about.evidence.ai_no_overwrite",
+                        zh: {postId: 664, anchor: "原則一每張票一個獨立的工作區"},
+                        en: {postId: 665, anchor: "principle-1-one-isolated-workspace-per-ticket"},
+                    },
+                    {
+                        titleId: "about.evidence.ai_human_decides",
+                        zh: {postId: 666, anchor: "決策怎麼流動"},
+                        en: {postId: 667, anchor: "how-decisions-flow"},
+                    },
+                ],
+            },
+            {
+                id: "application",
+                evidence: [
+                    {
+                        titleId: "about.evidence.ai_safe_data_access",
+                        zh: {postId: 668, anchor: "現在的防線一層一層往外"},
+                        en: {postId: 669, anchor: "the-current-defenses-layer-by-layer"},
+                    },
+                    {
+                        titleId: "about.evidence.ai_connect_out",
+                        zh: {postId: 670, anchor: "架構"},
+                        en: {postId: 671, anchor: "architecture"},
+                    },
+                    {
+                        titleId: "about.evidence.ai_measurable_quality",
+                        zh: {postId: 672, anchor: "一輪考試怎麼進行"},
+                        en: {postId: 673, anchor: "how-one-round-of-testing-works"},
+                    },
+                ],
             },
         ],
     },
 ]
+
+// 一條說法的證據分組:分了「開發」「應用」那種兩半的照它的 evidenceGroups,其餘是沒有小標的一組。
+export function evidenceGroupsOf(claim) {
+    return claim.evidenceGroups ?? [{id: null, evidence: claim.evidence}]
+}
 
 // 依介面語系挑證據要連的那一版。回傳 {href, isChineseOnly}。
 export function resolveEvidence(evidence, locale) {
@@ -107,8 +149,9 @@ export const skillGroups = [
     {id: "security", tags: ["VAPT", "WireGuard", "SSH", "Cookie", "Networking"]},
     {id: "frontend", tags: ["React", "TypeScript", "JavaScript", "Browser", "CSS"]},
     {id: "blockchain", tags: ["Blockchain", "Ethereum", "MetaMask", "Blockchain Node", "Tron"]},
-    // AI 開發與應用:這幾個標籤要等票 19 的文章帶進來才會出現;在那之前後端沒有,整組不顯示。
-    {id: "ai", tags: ["Claude Code", "Multi-Agent Orchestration", "Git Worktree", "Human-in-the-Loop"]},
+    // AI 開發與應用(票 19):「AI 開發與應用」系列七篇文章實際掛的標籤(後端 TagSeeder 176–181、183)。
+    // Claude Code(175)後端有、但 2026-11-15 從正式站公開 API 量到底下 0 篇,不列。
+    {id: "ai", tags: ["AI", "AI Dev", "AI App", "Multi-Agent Orchestration", "Git Worktree", "Human-in-the-Loop", "Semantic Search"]},
 ]
 
 // 「Laravel 週報」標籤(後端 TagSeeder id 174,決策 18-1 第 10 點):頁首那一格與年表區的小卡連到依它篩的首頁列表。
