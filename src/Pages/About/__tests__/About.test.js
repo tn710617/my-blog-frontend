@@ -196,9 +196,9 @@ describe('About page', () => {
         expect(aiHalfHrefs(messages['about.evidence.group.development'])).toEqual(expected.development)
         expect(aiHalfHrefs(messages['about.evidence.group.application'])).toEqual(expected.application)
         // 舊證據只剩 AI 開發 SOP 可以出現,而它也不再列(兩半都是新文章);英文介面每一筆都有英文版、不標「中文」
-        const aiText = document.getElementById('intro-ai_workflow').closest('li').textContent
-        expect(aiText).not.toMatch(/post_id=660/)
-        expect(aiText).not.toContain(messages['about.evidence.zh_only'])
+        const aiClaim = document.getElementById('intro-ai_workflow').closest('li')
+        within(aiClaim).getAllByRole('link').forEach(a => expect(a.getAttribute('href')).not.toMatch(/post_id=660#/))
+        expect(aiClaim.textContent).not.toContain(messages['about.evidence.zh_only'])
     })
 
     // 決策 18-1 第 3 點的證據重配:每一條連到的文章編號與錨點,英文介面連英文版(有的話)
