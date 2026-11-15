@@ -29,6 +29,10 @@ export const handlers = [
   http.get('*/tags', () => {
     return HttpResponse.json({ data: [] })
   }),
+  // 標籤還在不在(決策 21vsz-1 第 14 點):預設都還在;要測「被刪了」的測試自己覆寫成 404
+  http.get('*/tags/:id', ({ params }) => {
+    return HttpResponse.json({ data: { id: Number(params.id), tag_name: `Tag ${params.id}`, is_private: false } })
+  }),
 
   // Single post show
   http.get('*/posts/:id', ({ params }) => {

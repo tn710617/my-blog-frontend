@@ -126,7 +126,7 @@ describe('Timeline page', () => {
         useAuthStore.setState({isLoggedIn: false})
         renderTimeline('zh-TW')
 
-        expect(screen.getByTestId('laravel-weekly-card')).toHaveAttribute('href', '/?tags=174')
+        expect(await screen.findByTestId('laravel-weekly-card')).toHaveAttribute('href', '/?tags=174')
     })
 
     // 週報全是中文、列表只回介面語系的文章 ⇒ 英文介面不給連結,改說明「中文寫成」(票 18 grill-18)
@@ -134,9 +134,24 @@ describe('Timeline page', () => {
         useAuthStore.setState({isLoggedIn: false})
         renderTimeline('en')
 
-        const card = screen.getByTestId('laravel-weekly-card')
+        const card = await screen.findByTestId('laravel-weekly-card')
         expect(card.closest('a')).toBeNull()
         expect(within(card).queryByRole('link')).toBeNull()
         expect(within(card).getByText(en['about.weekly.written_in_chinese'])).toBeInTheDocument()
+    })
+
+    // 週報標籤被刪掉(後端 404)時中英都不顯示小卡(決策 21vsz-1 第 2、14 點)
+    it.each(['en', 'zh-TW'])('%s: the weekly card is gone when the weekly tag is deleted', async (locale) => {
+        let looked = false
+        server.use(http.get('*/tags/174', () => {
+            looked = true
+            return HttpResponse.json({message: 'Not Found'}, {status: 404})
+        }))
+        renderTimeline(locale)
+
+        await waitFor(() => expect(looked).toBe(true))
+        await new Promise(resolve => setTimeout(resolve, 50))
+        expect(screen.queryByTestId('laravel-weekly-card')).toBeNull()
+        expect(document.querySelector('a[href="/?tags=174"]')).toBeNull()
     })
 })

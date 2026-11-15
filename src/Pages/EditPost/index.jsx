@@ -20,7 +20,7 @@ import {useSearchParams} from "react-router";
 import PublishMediumSelection from "../../Components/PublishMediumSelection";
 import IsPreviewDisplayedSelect from "../../Components/IsPreviewDisplayedSelect";
 import {useEditPostForm} from "../../hooks/useEditPostForm";
-import {useTagifyManager} from "../../hooks/useTagifyManager";
+import TagMultiSelect from "../../Components/TagMultiSelect";
 
 export default function EditPost() {
     // Route and navigation
@@ -41,13 +41,6 @@ export default function EditPost() {
         showPost.data
     )
 
-    // Tag management
-    const tagify = useTagifyManager({
-        tags: tags.data,
-        selectedTagIds: displayForm.tag_ids,
-        onTagChange: (tagIds) => setForm({...displayForm, tag_ids: tagIds}),
-        placeholder: intl.formatMessage({id: "store_post.post_tags.placeholder"})
-    })
 
     // Local state
     const [postTitleValid, setPostTitleValid] = useState(true)
@@ -94,13 +87,12 @@ export default function EditPost() {
                         <PublishMediumSelection form={displayForm} setForm={setForm}/>
                         <IsPreviewDisplayedSelect form={displayForm} setForm={setForm} isEditMode={true}/>
                     </div>
-                    <div>
-                        <input
-                            ref={tagify.tagInputRef}
-                            type={"text"}
-                            className={"outline-0 w-full h-12 text-lg border border-gray-300 rounded-md shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50 focus:outline-0 px-4"}
-                        />
-                    </div>
+                    <TagMultiSelect
+                        tags={tags.data}
+                        selectedTagIds={displayForm.tag_ids}
+                        onChange={(tagIds) => setForm({...displayForm, tag_ids: tagIds})}
+                        placeholder={intl.formatMessage({id: "store_post.post_tags.placeholder"})}
+                    />
                     {/* 手機寬度下換行:不換行時四個欄位擠在一列,狀態選單會被壓成看不見值的窄條(票 18 review round 3) */}
                     <div className={"flex flex-wrap sm:flex-nowrap gap-2 justify-between"}>
                         <IsPublicSelect form={displayForm} setForm={setForm}/>

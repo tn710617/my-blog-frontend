@@ -21,7 +21,7 @@ import toast from "react-hot-toast";
 import PublishMediumSelection from "../../Components/PublishMediumSelection";
 import IsPreviewDisplayedSelect from "../../Components/IsPreviewDisplayedSelect";
 import {useCreatePostForm} from "../../hooks/useCreatePostForm";
-import {useTagifyManager} from "../../hooks/useTagifyManager";
+import TagMultiSelect from "../../Components/TagMultiSelect";
 
 export default function CreatePost() {
     // Navigation and internationalization
@@ -36,13 +36,6 @@ export default function CreatePost() {
     // Form management with our custom hook
     const { form, setForm, clearForm, markdownContentLen, handleMarkdownChange, hasContent, hasRequiredContent } = useCreatePostForm()
 
-    // Tag management with our reusable hook
-    const tagify = useTagifyManager({
-        tags: tags.data,
-        selectedTagIds: form.tag_ids,
-        onTagChange: (tagIds) => setForm({...form, tag_ids: tagIds}),
-        placeholder: intl.formatMessage({id: "store_post.post_tags.placeholder"})
-    })
 
     // Local UI state
     const [showPostCreatedModal, setShowPostCreatedModal] = useState(false)
@@ -115,13 +108,12 @@ export default function CreatePost() {
                         <PublishMediumSelection form={form} setForm={setForm}/>
                         <IsPreviewDisplayedSelect form={form} setForm={setForm}/>
                     </div>
-                    <div>
-                        <input
-                            ref={tagify.tagInputRef}
-                            type={"text"}
-                            className={"outline-0 w-full h-12 text-lg border border-gray-300 rounded-md shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50 focus:outline-0 px-4"}
-                        />
-                    </div>
+                    <TagMultiSelect
+                        tags={tags.data}
+                        selectedTagIds={form.tag_ids}
+                        onChange={(tagIds) => setForm({...form, tag_ids: tagIds})}
+                        placeholder={intl.formatMessage({id: "store_post.post_tags.placeholder"})}
+                    />
                     {/* 手機寬度下換行:不換行時四個欄位擠在一列,狀態選單會被壓成看不見值的窄條(票 18 review round 3) */}
                     <div className={"flex flex-wrap sm:flex-nowrap gap-2 justify-between"}>
                         <IsPublicSelect form={form} setForm={setForm}/>

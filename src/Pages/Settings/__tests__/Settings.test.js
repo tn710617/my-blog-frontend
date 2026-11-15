@@ -7,6 +7,7 @@ import {MemoryRouter} from 'react-router'
 import {http, HttpResponse} from 'msw'
 import {server} from '../../../mocks/server'
 import en from '../../../locales/en.json'
+import zhTW from '../../../locales/zh-TW.json'
 
 // passkey 管理的行為由 Passkeys.test.js 守;這裡只確認它是設定頁的一區
 vi.mock('../../../APIs/passkeys', () => ({
@@ -18,7 +19,7 @@ vi.mock('../../../APIs/passkeys', () => ({
 
 import Settings from '..'
 
-// 票 18(決策 18-1 第 5、6 點):後台設定頁三區 —— passkey 管理、AI 鑰匙、待審草稿
+// 票 18(決策 18-1 第 5、6 點):後台設定頁 —— passkey 管理、AI 鑰匙、待審草稿;票 25vsz 加標籤管理(行為由 TagManagement.test.js 守)
 let keys
 let drafts
 const revoked = vi.fn()
@@ -63,8 +64,17 @@ const renderSettings = () => {
 const region = (name) => screen.getByRole('region', {name})
 
 describe('Settings page', () => {
-    it('has three sections: passkeys, AI keys and drafts awaiting review', () => {
+    // AI 鑰匙的說明要講全後端擋掉的三種標籤操作(決策 21vsz-1 第 9 點;後端 TagPolicy / RestrictAiKey 守實際的擋)
+    it('the AI key description says a key cannot rename, delete or make tags private', () => {
+        expect(en['settings.ai_keys.description']).toMatch(/add new tags/)
+        ;['rename', 'delete', 'private'].forEach(word => expect(en['settings.ai_keys.description']).toContain(word))
+        ;['新增標籤', '改名', '刪除', '切換私人'].forEach(word => expect(zhTW['settings.ai_keys.description']).toContain(word))
+    })
+
+    it('has four sections: passkeys, AI keys, drafts awaiting review and tag management', () => {
         renderSettings()
+
+        expect(region(en['settings.tags.title'])).toBeInTheDocument()
 
         expect(screen.getByRole('heading', {level: 1, name: en['settings.title']})).toBeInTheDocument()
         expect(region(en['passkeys.title'])).toBeInTheDocument()

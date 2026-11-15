@@ -81,7 +81,6 @@
     "@types/react": "^19.1.10",
     "@vitejs/plugin-react": "^5.0.1",
     "@vitest/ui": "^4.1.12",
-    "@yaireo/tagify": "^4.35.3",
     "autoprefixer": "^10.4.21",
     "fdir": "^6.5.0",
     "gh-pages": "^6.3.0",

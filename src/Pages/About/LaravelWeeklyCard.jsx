@@ -1,12 +1,15 @@
 import {useIntl} from "react-intl";
 import {Link} from "react-router";
-import {isLaravelWeeklyLinked, laravelWeeklyHref} from "./aboutData";
+import {isLaravelWeeklyLinked, laravelWeeklyHref, useLaravelWeeklyTagExists} from "./aboutData";
 
 // Laravel 週報小卡(決策 18-1 第 10 點):講成一段完成的紀錄(2022–2025,Laravel 9 到 12),不寫「持續」。
 // 中文介面連到依「Laravel 週報」標籤篩的首頁列表;英文介面那個列表必空(週報全是中文),
 // 所以不給連結、改說明「中文寫成」。「關於我」文章年表區與年表頁都放這一張。
+// 週報標籤在後台被刪掉時中英兩邊都不顯示;「英文沒有文章」不算被刪(決策 21vsz-1 第 14 點)。
 export default function LaravelWeeklyCard() {
     const intl = useIntl()
+    const tagExists = useLaravelWeeklyTagExists()
+    if (tagExists !== true) return null
     const linked = isLaravelWeeklyLinked(intl.locale)
     const body = <>
         <span className={"font-bold text-lg"}>{intl.formatMessage({id: "about.weekly.card_title"})}</span>
