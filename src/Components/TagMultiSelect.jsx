@@ -70,12 +70,13 @@ export default function TagMultiSelect({tags = [], selectedTagIds = [], onChange
                             </button>
                         </span>
                     ))}
+                    {/* 焦點框只留外層那圈淡藍 ring(與標題欄一致):outline-0 只把寬度設 0,瀏覽器 outline-style:auto 的焦點框照畫,要用 outline-none */}
                     <ComboboxInput
                         aria-label={intl.formatMessage({id: "tags.field_label"})}
                         placeholder={placeholder}
                         value={query}
                         onChange={(event) => setQuery(event.target.value)}
-                        className={"flex-1 min-w-[8rem] h-10 text-lg outline-0 border-0 focus:ring-0 px-2 bg-transparent"}
+                        className={"flex-1 min-w-[8rem] h-10 text-lg outline-none border-0 focus:ring-0 px-2 bg-transparent"}
                     />
                 </div>
                 <ComboboxOptions
