@@ -387,19 +387,21 @@ export const useAudioGenerator = (options = {}) => {
     setCurrentLevel(null);
   }, []);
 
+  // 要在使用者手指動作的事件處理裡同步呼叫(票 26vsz)。音效環境每次都叫醒:
+  // 解鎖過之後它仍可能被系統暫停,而 iPhone 上手勢以外的 resume 可能不被准(useAudioGeneratorUnlock.test.js 守「每次都叫醒」)
   const unlock = useCallback(() => {
+    try {
+      const audioContext = getAudioContext();
+      audioContext.resume().catch(() => {});
+    } catch (err) {
+      console.warn('Failed to ensure audio context during unlock:', err);
+    }
+
     if (isUnlockedRef.current) {
       return;
     }
 
     try {
-      try {
-        const audioContext = getAudioContext();
-        audioContext.resume().catch(() => {});
-      } catch (err) {
-        console.warn('Failed to ensure audio context during unlock:', err);
-      }
-
       const audio = new Audio(SILENT_AUDIO_DATA_URL);
       audio.volume = 0;
       const playPromise = audio.play();

@@ -10,7 +10,9 @@ const ToggleButton = ({
   onLongPressStart = null,
   onLongPressEnd = null,
   disabled = false,
-  onClick = null
+  onClick = null,
+  // 按住時進度條下方那一行要顯示的字;沒給就顯示百分比(票 26vsz:按滿時給「可以放開了」)
+  pressedText = null
 }) => {
   const handleMouseDown = (e) => {
     if (!disabled && onLongPressStart) {
@@ -52,6 +54,8 @@ const ToggleButton = ({
         onTouchCancel={handleTouchEnd}
         onClick={onClick}
         disabled={disabled}
+        // 長按 3 秒時不跳出 iOS 的長按選單(票 26vsz:啟動在放開手指那一刻)
+        style={{ WebkitTouchCallout: 'none' }}
         className={`
           w-24 h-24 rounded-full flex items-center justify-center
           text-white font-bold text-lg
@@ -82,7 +86,7 @@ const ToggleButton = ({
       {/* 進度文字 */}
       {isPressed && (
         <div className={`text-sm font-semibold ${textColor}`}>
-          {Math.round(progress)}%
+          {pressedText ?? `${Math.round(progress)}%`}
         </div>
       )}
     </div>

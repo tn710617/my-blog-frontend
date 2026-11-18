@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import useDeviceMotion from './hooks/useDeviceMotion';
 import useLongPress from './hooks/useLongPress';
 import useAudioGenerator from './hooks/useAudioGenerator';
@@ -52,19 +52,27 @@ const MotionDetector = () => {
     setSensitivity((prev) => clampSensitivity(prev + delta));
   };
 
-  // 啟用震動檢測
-  const handleEnable = async () => {
-    if (deviceMotion.permissionStatus !== 'granted') {
-      return;
-    }
+  // 長按完成、放手時要讀最新的值,不能讀按下那一刻那次 render 的舊值
+  const isEnabledRef = useRef(isEnabled);
+  isEnabledRef.current = isEnabled;
+  const permissionStatusRef = useRef(deviceMotion.permissionStatus);
+  permissionStatusRef.current = deviceMotion.permissionStatus;
 
-    audioGenerator.unlock?.();
+  // 按滿 3 秒、還沒放手:放手就啟動(票 26vsz)
+  const [isReadyToStart, setIsReadyToStart] = useState(false);
+  const isReadyToStartRef = useRef(false);
+  const markReadyToStart = (ready) => {
+    isReadyToStartRef.current = ready;
+    setIsReadyToStart(ready);
+  };
+
+  const enable = () => {
     setIsEnabled(true);
     vibrateShort();
   };
 
   // 禁用震動檢測
-  const handleDisable = async () => {
+  const handleDisable = () => {
     try {
       setIsEnabled(false);
       audioGenerator.stop();
@@ -75,63 +83,54 @@ const MotionDetector = () => {
     }
   };
 
-  // 申請權限
-  const handleRequestPermission = async () => {
-    const granted = await deviceMotion.requestPermission();
-    if (granted) {
-      vibrateShort();
-      audioGenerator.unlock?.();
-      return true;
-    }
-    vibrateDouble();
-    return false;
-  };
+  // 啟動:只在放開手指的事件處理裡呼叫。iPhone 只在使用者手指動作的當下准網頁
+  // 要動作感測器的權限、開聲音,所以這兩件都要在這裡同步發出,不能等計時器或 await 之後。
+  const startOnRelease = () => {
+    audioGenerator.unlock?.();
 
-  const handleLongPressStart = (e) => {
-    const eventType = e?.type ?? '';
-    if (eventType.startsWith('touch')) {
-      longPress.handlers.onTouchStart?.(e);
-    } else {
-      longPress.handlers.onMouseDown?.(e);
-    }
-
-    if (deviceMotion.permissionStatus !== 'granted' && deviceMotion.permissionStatus !== 'requesting') {
-      handleRequestPermission();
-    }
-  };
-
-  const handleLongPressEnd = (e) => {
-    const eventType = e?.type ?? '';
-    if (eventType.startsWith('touch')) {
-      longPress.handlers.onTouchEnd?.(e);
-    } else {
-      longPress.handlers.onMouseUp?.(e);
-    }
-  };
-
-  const handleLongPressComplete = async () => {
-    if (deviceMotion.permissionStatus !== 'granted') {
-      vibrateDouble();
+    if (permissionStatusRef.current === 'granted') {
+      enable();
       return;
     }
-    if (isEnabled) {
-      await handleDisable();
+
+    deviceMotion.requestPermission().then((granted) => {
+      if (granted) {
+        enable();
+      } else {
+        vibrateDouble();
+      }
+    });
+  };
+
+  // 按滿 3 秒:已啟用就停用(照舊);未啟用就震一下提示可以放開
+  const handleLongPressComplete = () => {
+    if (isEnabledRef.current) {
+      handleDisable();
       return;
     }
-    await handleEnable();
+    markReadyToStart(true);
+    vibrateShort();
+  };
+
+  const handleLongPressRelease = ({ completed, cancelled }) => {
+    const shouldStart = isReadyToStartRef.current && completed && !cancelled;
+    markReadyToStart(false);
+    if (shouldStart) {
+      startOnRelease();
+    }
   };
 
   // 長按邏輯 Hook
   const longPress = useLongPress({
     duration: 3000,
     onComplete: handleLongPressComplete,
+    onRelease: handleLongPressRelease,
     onProgress: (value) => {
       if (value < 100) {
         vibrateProgress();
       }
     }
   });
-
 
   const canEnable = deviceMotion.isSupported && deviceMotion.permissionStatus === 'granted';
 
@@ -322,22 +321,25 @@ const MotionDetector = () => {
             isEnabled={isEnabled}
             isPressed={longPress.isPressed}
             progress={longPress.progress}
-            onLongPressStart={handleLongPressStart}
-            onLongPressEnd={handleLongPressEnd}
+            onLongPressStart={longPress.start}
+            onLongPressEnd={longPress.end}
             disabled={!deviceMotion.isSupported}
             onClick={null}
+            pressedText={isReadyToStart ? '可以放開了' : null}
           />
 
           <p className="text-gray-600 text-sm font-semibold">
-            {isEnabled
-              ? longPress.isPressed
-                ? `按住停用 (${Math.round(longPress.progress)}%)`
-                : '長按按鈕 3 秒停用'
-              : longPress.isPressed
-                ? `按住啟用 (${Math.round(longPress.progress)}%)`
-                : canEnable
-                  ? '長按 3 秒啟用感測'
-                  : '長按 3 秒授權存取感測器'}
+            {isReadyToStart
+              ? '可以放開了'
+              : isEnabled
+                ? longPress.isPressed
+                  ? `按住停用 (${Math.round(longPress.progress)}%)`
+                  : '長按按鈕 3 秒停用'
+                : longPress.isComplete
+                  ? '已停用，可以放開了'
+                  : longPress.isPressed
+                    ? `按住中… (${Math.round(longPress.progress)}%)`
+                    : '按滿 3 秒後放開以啟動'}
           </p>
         </div>
       </div>
