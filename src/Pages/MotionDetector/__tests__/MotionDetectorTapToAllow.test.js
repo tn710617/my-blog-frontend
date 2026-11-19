@@ -120,4 +120,42 @@ describe('motion detector: tap to allow when the release is not a user gesture (
         expect(toggle()).toHaveTextContent('停用')
         expect(requestPermission).toHaveBeenCalledTimes(2)
     })
+
+    it('ignores motion between the tap and the hold-and-release, and detects motion after it', async () => {
+        requestPermission.mockRejectedValueOnce(needsGesture())
+        render(<MotionDetector/>)
+        await holdAndRelease()
+        requestPermission.mockResolvedValueOnce('granted')
+        fireEvent.click(tapToAllow())
+        await flush()
+        expect(tapToAllow()).not.toBeInTheDocument()
+
+        // 點完、還沒啟動:手機被晃動。這些不能算進啟動後的偵測
+        shake()
+        await holdAndRelease()
+        expect(toggle()).toHaveTextContent('停用')
+        act(() => vi.advanceTimersByTime(1500))
+        expect(audio.play).not.toHaveBeenCalled()
+
+        // 啟動後的晃動照常偵測
+        shake()
+        act(() => vi.advanceTimersByTime(1500))
+        expect(audio.play).toHaveBeenCalled()
+    })
 })
+
+// 偵測看的是「最新一筆比這一秒的平均大多少」:先 30 筆幾乎不動,最後一筆猛晃一下,足以把強度推到 1 級以上
+const shake = () => {
+    const motion = (z) => {
+        const event = new Event('devicemotion')
+        event.accelerationIncludingGravity = {x: 0, y: 0, z}
+        act(() => {
+            window.dispatchEvent(event)
+            vi.advanceTimersByTime(20)
+        })
+    }
+    for (let i = 0; i < 30; i += 1) {
+        motion(9.8 + (i % 2 === 0 ? 0.3 : -0.3))
+    }
+    motion(9.8 + 15)
+}

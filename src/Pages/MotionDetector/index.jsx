@@ -106,7 +106,7 @@ const MotionDetector = () => {
   // 那時改請使用者點一下:要權限與開聲音同樣在點擊處理裡同步發出。只拿權限、不啟動,啟動仍是按住 3 秒放開。
   const allowOnTap = () => {
     audioGenerator.unlock?.();
-    deviceMotion.requestPermission();
+    deviceMotion.requestPermission({ startListening: false });
   };
 
   // 按滿 3 秒:已啟用就停用(照舊);未啟用就震一下提示可以放開

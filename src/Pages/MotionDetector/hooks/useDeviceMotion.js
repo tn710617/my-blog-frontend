@@ -449,7 +449,9 @@ export const useDeviceMotion = (options = {}) => {
     };
   }, [enabled, isListening, sampleLimit, sensitivityConfig.display, sensitivityConfig.scale]);
 
-  const requestPermission = useCallback(async () => {
+  // startListening:拿到權限就先開始收樣本(放手啟動那一條,緊接著就啟用)。
+  // 點一下授權那一條傳 false:只拿權限,樣本等啟用後才收(票 27vsz)。
+  const requestPermission = useCallback(async ({ startListening = true } = {}) => {
     if (!isSupported) {
       setError('您的裝置不支援 DeviceMotion 感測器');
       setPermissionStatus('denied');
@@ -470,10 +472,10 @@ export const useDeviceMotion = (options = {}) => {
         setPermissionStatus('granted');
         setNeedsUserGesture(false);
         setError(null);
-        if (requiresExplicitPermission()) {
+        if (startListening) {
           forceListeningRef.current = true;
+          attachListener();
         }
-        attachListener();
         return true;
       }
 
