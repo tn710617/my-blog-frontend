@@ -182,7 +182,7 @@ const MotionDetector = () => {
         {deviceMotion.permissionStatus === 'granted' && !isEnabled && (
           <div className="p-4 bg-green-100 border border-green-400 rounded-lg">
             <p className="text-green-800 text-center font-semibold">
-             ✓ 已授予權限，點擊下方按鈕開始使用
+             ✓ 已授予權限，按住下方按鈕 3 秒後放開開始使用
            </p>
          </div>
        )}
