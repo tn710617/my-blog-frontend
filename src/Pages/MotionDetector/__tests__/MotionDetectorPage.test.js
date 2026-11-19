@@ -141,6 +141,23 @@ describe('motion detector page: only what is used on the bed', () => {
         expect(slider().compareDocumentPosition(alerts[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     })
 
+    it('lays out top to bottom: title, intensity, sensitivity, red text, start button, hint', () => {
+        audio.error = '音效載入失敗：x'
+        render(<MotionDetector/>)
+
+        const order = [
+            screen.getByRole('heading', {name: '動作偵測'}),
+            screen.getByRole('status', {name: '強度'}),
+            slider(),
+            screen.getByRole('alert'),
+            toggle(),
+            screen.getByText('按滿 3 秒後放開以啟動'),
+        ]
+        order.slice(1).forEach((el, i) => {
+            expect(order[i].compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+        })
+    })
+
     it('says the device is not supported, once', () => {
         motion.isSupported = false
         motion.error = '您的裝置不支援 DeviceMotion 感測器'
