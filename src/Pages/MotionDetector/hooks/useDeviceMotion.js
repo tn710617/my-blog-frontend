@@ -84,6 +84,8 @@ export const useDeviceMotion = (options = {}) => {
   const [isListening, setIsListening] = useState(false);
   const [error, setError] = useState(null);
   const [permissionStatus, setPermissionStatus] = useState('unknown');
+  // 要權限因「需要使用者動作」(NotAllowedError)失敗:頁面改給一顆點一下授權的按鈕(票 27vsz)
+  const [needsUserGesture, setNeedsUserGesture] = useState(false);
   const [debugInfo, setDebugInfo] = useState({
     eventCount: 0,
     lastMagnitude: null,
@@ -447,7 +449,9 @@ export const useDeviceMotion = (options = {}) => {
     };
   }, [enabled, isListening, sampleLimit, sensitivityConfig.display, sensitivityConfig.scale]);
 
-  const requestPermission = useCallback(async () => {
+  // startListening:拿到權限就先開始收樣本(放手啟動那一條,緊接著就啟用)。
+  // 點一下授權那一條傳 false:只拿權限,樣本等啟用後才收(票 27vsz)。
+  const requestPermission = useCallback(async ({ startListening = true } = {}) => {
     if (!isSupported) {
       setError('您的裝置不支援 DeviceMotion 感測器');
       setPermissionStatus('denied');
@@ -466,19 +470,22 @@ export const useDeviceMotion = (options = {}) => {
 
       if (result === 'granted') {
         setPermissionStatus('granted');
+        setNeedsUserGesture(false);
         setError(null);
-        if (requiresExplicitPermission()) {
+        if (startListening) {
           forceListeningRef.current = true;
+          attachListener();
         }
-        attachListener();
         return true;
       }
 
       setPermissionStatus('denied');
+      setNeedsUserGesture(false);
       setError('權限被拒絕');
       return false;
     } catch (err) {
       setPermissionStatus('denied');
+      setNeedsUserGesture(err?.name === 'NotAllowedError');
       setError(`申請權限失敗：${err.message}`);
       return false;
     }
@@ -489,6 +496,7 @@ export const useDeviceMotion = (options = {}) => {
     isListening,
     error,
     permissionStatus,
+    needsUserGesture,
     isSupported,
     requestPermission,
     debugInfo
