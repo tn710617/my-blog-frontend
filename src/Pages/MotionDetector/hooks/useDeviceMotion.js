@@ -84,6 +84,8 @@ export const useDeviceMotion = (options = {}) => {
   const [isListening, setIsListening] = useState(false);
   const [error, setError] = useState(null);
   const [permissionStatus, setPermissionStatus] = useState('unknown');
+  // 要權限因「需要使用者動作」(NotAllowedError)失敗:頁面改給一顆點一下授權的按鈕(票 27vsz)
+  const [needsUserGesture, setNeedsUserGesture] = useState(false);
   const [debugInfo, setDebugInfo] = useState({
     eventCount: 0,
     lastMagnitude: null,
@@ -466,6 +468,7 @@ export const useDeviceMotion = (options = {}) => {
 
       if (result === 'granted') {
         setPermissionStatus('granted');
+        setNeedsUserGesture(false);
         setError(null);
         if (requiresExplicitPermission()) {
           forceListeningRef.current = true;
@@ -475,10 +478,12 @@ export const useDeviceMotion = (options = {}) => {
       }
 
       setPermissionStatus('denied');
+      setNeedsUserGesture(false);
       setError('權限被拒絕');
       return false;
     } catch (err) {
       setPermissionStatus('denied');
+      setNeedsUserGesture(err?.name === 'NotAllowedError');
       setError(`申請權限失敗：${err.message}`);
       return false;
     }
@@ -489,6 +494,7 @@ export const useDeviceMotion = (options = {}) => {
     isListening,
     error,
     permissionStatus,
+    needsUserGesture,
     isSupported,
     requestPermission,
     debugInfo

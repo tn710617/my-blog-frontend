@@ -102,6 +102,13 @@ const MotionDetector = () => {
     });
   };
 
+  // iPhone 上的 Chrome 不把「按住 3 秒後放開」算成使用者動作,放手時要權限丟 NotAllowedError(票 27vsz)。
+  // 那時改請使用者點一下:要權限與開聲音同樣在點擊處理裡同步發出。只拿權限、不啟動,啟動仍是按住 3 秒放開。
+  const allowOnTap = () => {
+    audioGenerator.unlock?.();
+    deviceMotion.requestPermission();
+  };
+
   // 按滿 3 秒:已啟用就停用(照舊);未啟用就震一下提示可以放開
   const handleLongPressComplete = () => {
     if (isEnabledRef.current) {
@@ -317,6 +324,16 @@ const MotionDetector = () => {
 
         {/* 按鈕區域與提示 */}
         <div className="flex flex-col items-center gap-4 pb-8">
+          {deviceMotion.needsUserGesture && !isEnabled && (
+            <button
+              type="button"
+              onClick={allowOnTap}
+              className="px-6 py-3 text-base font-semibold text-white bg-blue-500 rounded-lg shadow hover:bg-blue-600 active:bg-blue-700"
+            >
+              點一下允許感測器
+            </button>
+          )}
+
           <ToggleButton
             isEnabled={isEnabled}
             isPressed={longPress.isPressed}
