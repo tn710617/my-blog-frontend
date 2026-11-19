@@ -4,13 +4,13 @@
  */
 
 const LEVELS = {
-  0: { color: 'text-gray-500', label: '靜止' },
+  0: { color: 'text-gray-400', label: '靜止' },
   1: { color: 'text-emerald-400', label: '輕度' },
   2: { color: 'text-amber-400', label: '中度' },
   3: { color: 'text-red-400', label: '強度' }
 };
 
-const IDLE = { color: 'text-gray-700', label: '未檢測' };
+const IDLE = { color: 'text-gray-600', label: '未檢測' };
 
 const MotionDisplay = ({ level = null }) => {
   const { color, label } = LEVELS[level] ?? IDLE;

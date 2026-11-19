@@ -173,7 +173,7 @@ const MotionDetector = () => {
       }}
     >
       <div className="mx-auto w-full max-w-md h-full flex flex-col px-6">
-        <h1 className="text-center text-lg font-semibold tracking-wide text-gray-400">
+        <h1 className="text-center text-lg font-semibold tracking-wide text-gray-200">
           動作偵測
         </h1>
 
@@ -207,7 +207,7 @@ const MotionDetector = () => {
         {/* 靈敏度 */}
         <div className="py-4">
           <div className="flex items-baseline justify-between mb-2">
-            <label htmlFor="motion-sensitivity" className="text-sm text-gray-400">靈敏度</label>
+            <label htmlFor="motion-sensitivity" className="text-sm text-gray-300">靈敏度</label>
             <div className="flex items-baseline gap-4">
               <span className="text-base font-semibold tabular-nums text-gray-100">
                 {Math.round(sensitivity * 100)}%
@@ -215,7 +215,7 @@ const MotionDetector = () => {
               <button
                 type="button"
                 onClick={resetSensitivity}
-                className="text-sm text-gray-400 underline underline-offset-4 active:text-gray-200"
+                className="text-sm text-gray-300 underline underline-offset-4 active:text-gray-100"
               >
                 重置
               </button>
@@ -262,7 +262,7 @@ const MotionDetector = () => {
             pressedText={isReadyToStart ? '可以放開了' : null}
           />
 
-          <p className="text-sm font-semibold text-gray-400">{hint}</p>
+          <p className="text-sm font-semibold text-gray-300">{hint}</p>
         </div>
       </div>
     </div>
