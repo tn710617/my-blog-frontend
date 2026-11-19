@@ -18,15 +18,56 @@ const SILENT_AUDIO_DATA_URL =
   'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
   'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
 
+const errorDetail = (err, fallback) => (err instanceof Error && err.message ? err.message : fallback);
+
+// 某一級沒有音檔:原文就是要顯示的紅字;其餘錯誤標成「音效播放出錯」
+class MissingLevelAudioError extends Error {}
+const describePlayError = (err) => (
+  err instanceof MissingLevelAudioError
+    ? err.message
+    : `音效播放出錯：${errorDetail(err, 'Audio playback error')}`
+);
+
+// 音效工作階段設成播放型:iPhone 側邊靜音鍵打開時,網頁音效引擎預設會被一起靜音;
+// 播放型(Safari 17 起有 navigator.audioSession)不受靜音鍵影響。沒有這個東西的瀏覽器略過(票 28vsz)
+const ensurePlaybackSession = () => {
+  try {
+    const session = typeof navigator !== 'undefined' ? navigator.audioSession : undefined;
+    if (session && session.type !== 'playback') {
+      session.type = 'playback';
+    }
+  } catch (err) {
+    console.warn('Failed to set audio session type:', err);
+  }
+};
+
+// 音效引擎不在 running 就叫醒:不只「暫停」(suspended),iPhone 還有「被打斷」(interrupted,
+// 系統權限詢問、來電、鎖螢幕、切 App 都會進),兩者都要叫醒才有聲音(票 28vsz)
+const wakeAudioContext = (audioContext) => {
+  if (audioContext && audioContext.state !== 'running') {
+    Promise.resolve(audioContext.resume()).catch(() => {});
+  }
+};
+
+/**
+ * @param {object} options
+ * @param {boolean} options.wakeOnTouch - true(偵測中)時,這一頁任何一次觸碰 / 點擊都在那次事件處理裡
+ *   同步叫醒不在播放狀態的音效引擎:放手那一下沒叫醒時,碰一下畫面就救得回來(票 28vsz)
+ */
 export const useAudioGenerator = (options = {}) => {
   const {
     onPlayStart = null,
-    onPlayEnd = null
+    onPlayEnd = null,
+    wakeOnTouch = false
   } = options;
 
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentLevel, setCurrentLevel] = useState(null);
-  const [error, setError] = useState(null);
+  // 音檔清單載不下來的錯誤一直留著;播放時的錯誤(某一級沒有音檔、播放出錯)下一次播放就清掉。
+  // 兩者分開放,才不會一偵測到等級就把「音效載入失敗」洗掉(票 28vsz:紅字要看得出是音檔的問題)
+  const [loadError, setLoadError] = useState(null);
+  const [playError, setPlayError] = useState(null);
+  const error = loadError ?? playError;
   const [isLoading, setIsLoading] = useState(false);
   const [isReady, setIsReady] = useState(false);
 
@@ -51,15 +92,13 @@ export const useAudioGenerator = (options = {}) => {
   const startPlayback = useCallback((level) => {
     const entry = selectRandomEntry(level);
     if (!entry) {
-      throw new Error(`No audio available for level ${level}`);
+      throw new MissingLevelAudioError(`第 ${level} 級沒有音檔`);
     }
 
-    setError(null);
+    setPlayError(null);
 
     const audioContext = getAudioContext();
-    if (audioContext.state === 'suspended') {
-      audioContext.resume().catch(() => {});
-    }
+    wakeAudioContext(audioContext);
 
     const cleanupPlayback = () => {
       if (currentAudioRef.current) {
@@ -102,7 +141,7 @@ export const useAudioGenerator = (options = {}) => {
           return;
         } catch (err) {
           console.error('Error starting pending audio:', err);
-          setError(err instanceof Error ? err.message : 'Audio playback error');
+          setPlayError(describePlayError(err));
         }
       }
 
@@ -112,7 +151,7 @@ export const useAudioGenerator = (options = {}) => {
     const onPlaybackError = (err) => {
       cleanupPlayback();
       setIsPlaying(false);
-      setError(err instanceof Error ? err.message : 'Audio playback error');
+      setPlayError(describePlayError(err));
 
       const nextLevel = pendingLevelRef.current;
       if (nextLevel !== null && libraryReadyRef.current) {
@@ -122,7 +161,7 @@ export const useAudioGenerator = (options = {}) => {
           return;
         } catch (nextErr) {
           console.error('Error starting pending audio after failure:', nextErr);
-          setError(nextErr instanceof Error ? nextErr.message : 'Audio playback error');
+          setPlayError(describePlayError(nextErr));
         }
       }
 
@@ -131,10 +170,6 @@ export const useAudioGenerator = (options = {}) => {
 
     const fadeInDuration = 0.05;
     const fadeOutDuration = 0.08;
-
-    if (audioContext.state === 'suspended') {
-      audioContext.resume().catch(() => {});
-    }
 
     if (entry.type === 'buffer') {
       try {
@@ -262,7 +297,7 @@ export const useAudioGenerator = (options = {}) => {
 
       try {
         setIsLoading(true);
-        setError(null);
+        setLoadError(null);
 
         const apiRecords = await fetchMotionAudios();
         if (isCancelled) {
@@ -309,14 +344,14 @@ export const useAudioGenerator = (options = {}) => {
             startPlayback(levelToPlay);
           } catch (err) {
             console.error('Error starting pending audio:', err);
-            setError(err instanceof Error ? err.message : 'Audio playback error');
+            setPlayError(describePlayError(err));
             pendingLevelRef.current = levelToPlay;
           }
         }
       } catch (err) {
         if (!isCancelled) {
           console.error('Failed to initialise motion audio library:', err);
-          setError(err instanceof Error ? err.message : 'Failed to load motion audios');
+          setLoadError(`音效載入失敗：${errorDetail(err, 'Failed to load motion audios')}`);
         }
       } finally {
         if (!isCancelled) {
@@ -337,7 +372,7 @@ export const useAudioGenerator = (options = {}) => {
       return;
     }
 
-    setError(null);
+    setPlayError(null);
 
     if (!libraryReadyRef.current) {
       pendingLevelRef.current = level;
@@ -350,7 +385,7 @@ export const useAudioGenerator = (options = {}) => {
         startPlayback(level);
       } catch (err) {
         console.error('Error starting audio:', err);
-        setError(err instanceof Error ? err.message : 'Audio playback error');
+        setPlayError(describePlayError(err));
         pendingLevelRef.current = level;
       }
       return;
@@ -390,9 +425,10 @@ export const useAudioGenerator = (options = {}) => {
   // 要在使用者手指動作的事件處理裡同步呼叫(票 26vsz)。音效環境每次都叫醒:
   // 解鎖過之後它仍可能被系統暫停,而 iPhone 上手勢以外的 resume 可能不被准(useAudioGeneratorUnlock.test.js 守「每次都叫醒」)
   const unlock = useCallback(() => {
+    ensurePlaybackSession();
     try {
       const audioContext = getAudioContext();
-      audioContext.resume().catch(() => {});
+      Promise.resolve(audioContext.resume()).catch(() => {});
     } catch (err) {
       console.warn('Failed to ensure audio context during unlock:', err);
     }
@@ -419,6 +455,30 @@ export const useAudioGenerator = (options = {}) => {
       console.warn('Audio unlock failed:', error);
     }
   }, []);
+
+  // 偵測中:這一頁任何一次觸碰 / 點擊都在那次事件處理裡同步叫醒(不能 await 之後才叫,iPhone 只准手指動作的當下)。
+  // 掛在 document 的捕獲階段,碰到哪裡都算。行為由 __tests__/MotionDetectorSound.test.js 守
+  useEffect(() => {
+    if (!wakeOnTouch || typeof document === 'undefined') {
+      return undefined;
+    }
+    const wakeOnGesture = () => {
+      try {
+        const audioContext = getAudioContext();
+        if (audioContext.state !== 'running') {
+          ensurePlaybackSession();
+          wakeAudioContext(audioContext);
+        }
+      } catch (err) {
+        console.warn('Failed to wake audio context on touch:', err);
+      }
+    };
+    const events = ['touchstart', 'touchend', 'click'];
+    events.forEach((type) => document.addEventListener(type, wakeOnGesture, true));
+    return () => {
+      events.forEach((type) => document.removeEventListener(type, wakeOnGesture, true));
+    };
+  }, [wakeOnTouch]);
 
   useEffect(() => {
     return () => {

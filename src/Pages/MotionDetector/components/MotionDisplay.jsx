@@ -1,70 +1,31 @@
 /**
  * MotionDisplay 元件
- * 實時顯示當前檢測到的震動強度等級
+ * 大號強度數字與一字描述;level 為 null 表示沒在偵測
  */
 
-const MotionDisplay = ({ level = null, isVisible = false }) => {
-  if (!isVisible) {
-    return null;
-  }
+const LEVELS = {
+  0: { color: 'text-gray-500', label: '靜止' },
+  1: { color: 'text-emerald-400', label: '輕度' },
+  2: { color: 'text-amber-400', label: '中度' },
+  3: { color: 'text-red-400', label: '強度' }
+};
 
-  // 根據強度等級決定顏色
-  const getColor = () => {
-    switch (level) {
-      case 0:
-        return 'text-gray-400';
-      case 1:
-        return 'text-green-400';
-      case 2:
-        return 'text-yellow-400';
-      case 3:
-        return 'text-red-400';
-      default:
-        return 'text-gray-400';
-    }
-  };
+const IDLE = { color: 'text-gray-700', label: '未檢測' };
 
-  // 根據強度等級決定描述文字
-  const getDescription = () => {
-    switch (level) {
-      case 0:
-        return '靜止';
-      case 1:
-        return '輕度';
-      case 2:
-        return '中度';
-      case 3:
-        return '強度';
-      default:
-        return '未檢測';
-    }
-  };
+const MotionDisplay = ({ level = null }) => {
+  const { color, label } = LEVELS[level] ?? IDLE;
 
   return (
-    <div className="flex flex-col items-center gap-2">
-      {/* 大號數字 */}
+    <div role="status" aria-label="強度" className="flex flex-col items-center select-none">
+      {/* 字級跟著螢幕高度縮,矮的手機也放得下(票 28vsz:一屏放下) */}
       <div
-        className={`
-          text-9xl font-bold
-          ${getColor()}
-          drop-shadow-lg
-          transition-colors duration-300
-          select-none
-        `}
+        className={`font-bold leading-none tabular-nums transition-colors duration-300 ${color}`}
+        style={{ fontSize: 'min(9rem, 22vh)' }}
       >
-        {level !== null ? level : '-'}
+        {LEVELS[level] ? level : '-'}
       </div>
-
-      {/* 描述文字 */}
-      <div
-        className={`
-          text-lg font-semibold
-          ${getColor()}
-          transition-colors duration-300
-          text-center
-        `}
-      >
-        {getDescription()}
+      <div className={`mt-2 text-lg font-semibold transition-colors duration-300 ${color}`}>
+        {label}
       </div>
     </div>
   );

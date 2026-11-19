@@ -38,12 +38,12 @@ const ToggleButton = ({
     }
   };
 
-  // 顏色根據啟用狀態變化
-  const bgColor = isEnabled ? 'bg-red-500 hover:bg-red-600' : 'bg-green-500 hover:bg-green-600';
-  const textColor = isEnabled ? 'text-red-600' : 'text-green-600';
+  // 深色底(票 28vsz):啟用綠、停用紅,不用純白字以免暗房刺眼
+  const bgColor = isEnabled ? 'bg-red-600 active:bg-red-700' : 'bg-emerald-600 active:bg-emerald-700';
+  const textColor = isEnabled ? 'text-red-400' : 'text-emerald-400';
 
   return (
-    <div className="relative flex flex-col items-center gap-4">
+    <div className="relative flex flex-col items-center gap-2">
       {/* 主按鈕 */}
       <button
         onMouseDown={handleMouseDown}
@@ -58,37 +58,36 @@ const ToggleButton = ({
         style={{ WebkitTouchCallout: 'none' }}
         className={`
           w-24 h-24 rounded-full flex items-center justify-center
-          text-white font-bold text-lg
+          text-gray-50 font-bold text-lg
           transition-all duration-200
           ${bgColor}
           ${isPressed ? 'scale-95 shadow-lg' : 'shadow-md'}
-          ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer active:scale-95'}
+          ${disabled ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer active:scale-95'}
           select-none
         `}
       >
         {isEnabled ? '停用' : '啟用'}
       </button>
 
-      {/* 進度條 (長按時顯示) */}
-      {isPressed && (
-        <div className="relative w-32 h-1 bg-gray-300 rounded-full overflow-hidden">
-          {/* 進度 */}
-          <div
-            className={`
-              h-full rounded-full transition-all duration-75
-              ${progress < 33 ? 'bg-green-500' : progress < 66 ? 'bg-yellow-500' : 'bg-red-500'}
-            `}
-            style={{ width: `${progress}%` }}
-          />
-        </div>
-      )}
-
-      {/* 進度文字 */}
-      {isPressed && (
-        <div className={`text-sm font-semibold ${textColor}`}>
-          {pressedText ?? `${Math.round(progress)}%`}
-        </div>
-      )}
+      {/* 進度條與進度文字(長按時顯示);高度先留好,按下去時按鈕與下面的提示字不會跳動 */}
+      <div className="h-8 flex flex-col items-center justify-center gap-1">
+        {isPressed && (
+          <>
+            <div className="relative w-32 h-1 bg-gray-700 rounded-full overflow-hidden">
+              <div
+                className={`
+                  h-full rounded-full transition-all duration-75
+                  ${progress < 33 ? 'bg-emerald-500' : progress < 66 ? 'bg-amber-500' : 'bg-red-500'}
+                `}
+                style={{ width: `${progress}%` }}
+              />
+            </div>
+            <div className={`text-sm font-semibold ${textColor}`}>
+              {pressedText ?? `${Math.round(progress)}%`}
+            </div>
+          </>
+        )}
+      </div>
     </div>
   );
 };
