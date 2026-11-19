@@ -199,7 +199,7 @@ const MotionDetector = () => {
           </div>
         )}
 
-        {/* 強度:佔掉剩下的高度,出事的提示變多時由它讓位,啟用鈕不會被擠出畫面 */}
+        {/* 強度:佔掉剩下的高度(flex-1 min-h-0);出事的提示變多時先縮這一塊,啟用鈕留在下方那一區 */}
         <div className="flex-1 min-h-0 flex items-center justify-center">
           <MotionDisplay level={isEnabled ? (deviceMotion.level ?? lastLevel) : null} />
         </div>
