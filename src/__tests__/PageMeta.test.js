@@ -69,6 +69,11 @@ beforeEach(() => {
 })
 
 describe('文章頁的分頁標題與說明', () => {
+    // 票 29vsz:文章頁是延遲載入的,第一次載入它的程式(轉譯整串 import)佔了第一條測試大部分時間,
+    // 整套一起跑、機器忙時會把下面 10 秒的等待吃光。先在這裡載好(App 裡 lazy 的 import 之後會直接拿到同一份),
+    // 測試裡的等待就只剩畫面與假 API 的時間;這一步自己給寬的時限。
+    beforeAll(() => import('../Pages/SinglePost'), 120000)
+
     it('分頁標題含文章標題,說明是去掉 Markdown 記號的開頭一段', async () => {
         server.use(http.get('*/posts/:id', () => HttpResponse.json({data: markdownPost})))
         renderApp('/single-post?post_id=7')
