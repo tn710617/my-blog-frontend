@@ -170,14 +170,15 @@ requesting → 顯示「正在申請權限...」(加載中)
    - 管理 3 秒長按計時
    - 返回: progress (0-100%), isPressed, handlers
 
-4. **useFullscreen.js** (可選)
-   - 全屏模式支持
+4. **useScreenWakeLock.js**
+   - 偵測中保持螢幕亮著(票 28vsz)
+
+5. **useSensitivity.js**
+   - 靈敏度記在瀏覽器裡(票 28vsz)
 
 #### 組件 (src/Pages/MotionDetector/components/)
 1. **MotionDisplay.jsx** - 顯示當前等級
 2. **ToggleButton.jsx** - 啟用/停用按鈕 + 長按進度條
-3. **PermissionRequest.jsx** - 權限申請提示
-4. **FullscreenOverlay.jsx** (可選) - 全屏模式背景
 
 #### 工具函數 (src/Pages/MotionDetector/utils/)
 1. **motionDetector.js**
@@ -194,9 +195,6 @@ requesting → 顯示「正在申請權限...」(加載中)
    - vibrateShort() - 短振
    - vibrateProgress() - 長按進度振動
    - vibrateDouble() - 雙擊模式
-
-#### 樣式 (src/Pages/MotionDetector/styles/)
-1. **MotionDetector.css** - 移動優化樣式
 
 ---
 
@@ -318,20 +316,17 @@ src/Pages/MotionDetector/
 ├── index.jsx                    # 主頁面組件
 ├── components/
 │   ├── MotionDisplay.jsx       # 等級顯示組件
-│   ├── ToggleButton.jsx        # 切換按鈕組件
-│   ├── PermissionRequest.jsx   # 權限申請組件
-│   └── FullscreenOverlay.jsx   # 全屏背景組件
+│   └── ToggleButton.jsx        # 切換按鈕組件
 ├── hooks/
 │   ├── useDeviceMotion.js      # 加速度傳感器 Hook
 │   ├── useAudioGenerator.js    # 音頻播放 Hook
 │   ├── useLongPress.js         # 長按計時 Hook
-│   └── useFullscreen.js        # 全屏模式 Hook
-├── utils/
-│   ├── motionDetector.js       # 運動檢測算法
-│   ├── audioGenerator.js       # 音頻生成工具
-│   └── deviceVibration.js      # 觸覺反饋工具
-└── styles/
-    └── MotionDetector.css      # 樣式文件
+│   ├── useScreenWakeLock.js    # 偵測中保持螢幕亮著
+│   └── useSensitivity.js       # 靈敏度記在瀏覽器裡
+└── utils/
+    ├── motionDetector.js       # 運動檢測算法
+    ├── audioGenerator.js       # 音頻生成工具
+    └── deviceVibration.js      # 觸覺反饋工具
 ```
 
 ---
@@ -342,6 +337,7 @@ src/Pages/MotionDetector/
 |------|------|------|
 | v0.1 | 2025-11-06 | 初始實現，完成核心功能 |
 | v0.2 | 2025-11-06 | 修復等級卡在 2 的問題，修復無限振動 Bug |
+| v0.3 | 2026-11-19 | 票 28vsz:畫面重做(深色、一屏、標題改「動作偵測」),權限請求卡、全螢幕元件與樣式檔刪掉;本文件上半的畫面描述是舊版,現況以前端 `CLAUDE.md` 動作偵測那一段為準 |
 
 ---
 

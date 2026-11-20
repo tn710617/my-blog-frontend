@@ -114,8 +114,9 @@ describe('motion detector: tap to allow when the release is not a user gesture (
         expect(screen.queryByText(/申請權限失敗/)).not.toBeInTheDocument()
         // 點完只拿權限,不自動啟動
         expect(toggle()).toHaveTextContent('啟用')
-        // 綠色提示要講真正的啟動手勢(按住 3 秒後放開),不能叫人點一下(需求方 2026-11-19 拷問拍板)
-        expect(screen.getByText(/已授予權限，按住下方按鈕 3 秒後放開開始使用/)).toBeInTheDocument()
+        // 提示要講真正的啟動手勢(按住 3 秒後放開),不能叫人點一下(需求方 2026-11-19 拷問拍板)。
+        // 票 28vsz 拿掉了綠色「已授予權限」框,講這件事的改成啟用鈕下面那一行
+        expect(screen.getByText('按滿 3 秒後放開以啟動')).toBeInTheDocument()
         expect(screen.queryByText(/點擊下方按鈕開始使用/)).not.toBeInTheDocument()
 
         await holdAndRelease()
