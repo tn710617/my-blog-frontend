@@ -173,9 +173,20 @@ const MotionDetector = () => {
       }}
     >
       <div className="mx-auto w-full max-w-md h-full flex flex-col px-6">
-        <h1 className="text-center text-lg font-semibold tracking-wide text-gray-200">
-          動作偵測
-        </h1>
+        {/* 全螢幕蓋住導覽列,這顆「←」是頁內唯一的出口(書籤、主畫面捷徑進來的人沒有上一頁);
+            用整頁跳轉的 <a>,不靠路由 context。顏色跟標題同一階(需求方 2026-11-20 拷問定,票 28vsz) */}
+        <div className="relative flex items-center justify-center">
+          <a
+            href="/"
+            aria-label="回首頁"
+            className="absolute left-0 px-2 py-1 -ml-2 text-lg leading-none text-gray-200 active:text-gray-100"
+          >
+            ←
+          </a>
+          <h1 className="text-center text-lg font-semibold tracking-wide text-gray-200">
+            動作偵測
+          </h1>
+        </div>
 
         {isDev && audioGenerator.isReady && (
           <div className="mt-2 flex gap-2 text-xs" aria-label="開發測試：手動播放音效">

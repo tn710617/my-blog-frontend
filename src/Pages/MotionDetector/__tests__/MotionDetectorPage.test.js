@@ -39,6 +39,7 @@ vi.mock('../utils/deviceVibration', () => ({
 }))
 
 import MotionDetector from '..'
+import zhTW from '../../../locales/zh-TW.json'
 
 const toggle = () => screen.getByRole('button', {name: /^(啟用|停用)$/})
 const slider = () => screen.getByRole('slider', {name: '靈敏度'})
@@ -85,6 +86,8 @@ afterEach(() => {
 describe('motion detector page: only what is used on the bed', () => {
     const expectKeptAndRemoved = () => {
         expect(screen.getByRole('heading', {name: '動作偵測'})).toBeInTheDocument()
+        // 全螢幕蓋住導覽列,頁內要有出口(需求方 2026-11-20 拷問定)
+        expect(screen.getByRole('link', {name: '回首頁'})).toHaveAttribute('href', '/')
         expect(screen.getByRole('status', {name: '強度'})).toBeInTheDocument()
         expect(slider()).toBeInTheDocument()
         expect(screen.getByText('100%')).toBeInTheDocument()
@@ -156,6 +159,12 @@ describe('motion detector page: only what is used on the bed', () => {
         order.slice(1).forEach((el, i) => {
             expect(order[i].compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
         })
+    })
+
+    it('the mobile menu calls this page by the same name as its title', () => {
+        // 選單「運動檢測器」→「動作偵測」(需求方 2026-11-20 拷問定;詞彙照票務 repo CONTEXT.md)
+        render(<MotionDetector/>)
+        expect(zhTW['nav.motion_detector']).toBe(screen.getByRole('heading').textContent.trim())
     })
 
     it('says the device is not supported, once', () => {
