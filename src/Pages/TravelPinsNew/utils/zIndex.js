@@ -23,6 +23,8 @@ export const Z_INDEX = {
 
     // Location and control buttons (below overlay root)
     GPS_BUTTON: 1000,
+
+    SEARCH: 1100,
     LOCATION_ERROR_TOAST: 1550,
 
     // Highest priority elements (toast notifications, etc.)

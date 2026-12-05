@@ -5,7 +5,7 @@ import { IntlProvider } from 'react-intl'
 import { MemoryRouter } from 'react-router'
 import { vi } from 'vitest'
 import DeleteButton from '../DeleteButton'
-import DeleteConfirmationModal from '../DeleteConfirmationModal'
+import DeleteConfirmationSheet from '../DeleteConfirmationSheet'
 import en from '../../../locales/en.json'
 
 // Mock the delete post API
@@ -60,13 +60,13 @@ describe('Post Deletion Components', () => {
     vi.clearAllMocks()
   })
 
-  describe('DeleteConfirmationModal', () => {
+  describe('DeleteConfirmationSheet', () => {
     const mockHandleGoBack = vi.fn()
     const mockOnHide = vi.fn()
 
     it('renders confirmation modal with proper texts from locale', () => {
       renderWithProviders(
-        <DeleteConfirmationModal 
+        <DeleteConfirmationSheet 
           open={true}
           handleGoBackButtonClick={mockHandleGoBack}
           onHide={mockOnHide}
@@ -81,7 +81,7 @@ describe('Post Deletion Components', () => {
 
     it('does not render when open is false', () => {
       renderWithProviders(
-        <DeleteConfirmationModal 
+        <DeleteConfirmationSheet 
           open={false}
           handleGoBackButtonClick={mockHandleGoBack}
           onHide={mockOnHide}
@@ -94,7 +94,7 @@ describe('Post Deletion Components', () => {
 
     it('calls handleGoBackButtonClick when confirm button is clicked', () => {
       renderWithProviders(
-        <DeleteConfirmationModal 
+        <DeleteConfirmationSheet 
           open={true}
           handleGoBackButtonClick={mockHandleGoBack}
           onHide={mockOnHide}
@@ -109,16 +109,15 @@ describe('Post Deletion Components', () => {
 
     it('applies danger styling to modal', () => {
       renderWithProviders(
-        <DeleteConfirmationModal 
+        <DeleteConfirmationSheet 
           open={true}
           handleGoBackButtonClick={mockHandleGoBack}
           onHide={mockOnHide}
         />
       )
       
-      // Should have danger type styling (red background for icon)
-      const dangerIcon = document.querySelector('.bg-red-100')
-      expect(dangerIcon).toBeTruthy()
+      // 確認鈕是紅色的危險按鈕
+      expect(screen.getByText('Confirm').closest('button').className).toContain('bg-red-600')
     })
   })
 
@@ -216,16 +215,17 @@ describe('Post Deletion Components', () => {
       // Should show success toast and navigate to home
       const toast = await import('react-hot-toast')
       expect(toast.default.success).toHaveBeenCalledWith('Successfully deleted the article')
-      expect(mockNavigate).toHaveBeenCalledWith('/')
+      expect(mockNavigate).toHaveBeenCalledWith('/', expect.any(Object))
     })
 
     it('applies proper styling and hover effects', () => {
       renderWithProviders(<DeleteButton postId={postId} />)
       
       const deleteButton = screen.getByText('Delete').closest('button')
-      expect(deleteButton.className).toContain('hover:text-gray-500')
+      expect(deleteButton.className).toContain('hover:text-gray-600')
       expect(deleteButton.className).toContain('text-gray-400')
-      expect(deleteButton.className).toContain('cursor-pointer')
+      expect(deleteButton.className).toContain('active:bg-gray-200')
+      expect(deleteButton.className).toContain('min-h-11')
     })
   })
 
@@ -260,7 +260,7 @@ describe('Post Deletion Components', () => {
       
       const toast = await import('react-hot-toast')
       expect(toast.default.success).toHaveBeenCalledWith('Successfully deleted the article')
-      expect(mockNavigate).toHaveBeenCalledWith('/')
+      expect(mockNavigate).toHaveBeenCalledWith('/', expect.any(Object))
     })
 
     it('maintains proper component state throughout workflow', async () => {
@@ -276,9 +276,8 @@ describe('Post Deletion Components', () => {
         expect(screen.getByText('Delete the Article')).toBeInTheDocument()
       })
       
-      // Modal should be properly configured with danger type
-      const dangerIcon = document.querySelector('.bg-red-100')
-      expect(dangerIcon).toBeTruthy()
+      // 確認鈕是紅色的危險按鈕
+      expect(screen.getByText('Confirm').closest('button').className).toContain('bg-red-600')
       
       // Confirm button should be present and functional
       const confirmButton = screen.getByText('Confirm')

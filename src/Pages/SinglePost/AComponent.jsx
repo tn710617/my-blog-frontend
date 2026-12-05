@@ -40,6 +40,11 @@ export default function AComponent(incomingProps = {}) {
     [isInternal, href, isHashLink, navigate]
   );
 
+  // 連結維持行內文字的樣子;點擊區用 after: 墊一塊透明區,比連結的字上下各多 13px、寬至少 44px,
+  // 一行字(約 19px 高)墊起來就超過 44px;折成好幾行的連結,墊層跟著蓋住整段(手機 App 體驗標準第 4 條)。
+  // 目錄這類一行一個連結的清單,行距在 src/index.css 拉開到 44px,上下兩條的墊層才不疊在一起。
+  const HIT_AREA_CLASS = "relative after:content-[''] after:absolute after:inset-x-0 after:-inset-y-[13px] after:min-w-11";
+
   // External links open in new tab; internal links navigate in-app
   const linkProps = isInternal
     ? { onClick: handleClick }
@@ -50,7 +55,7 @@ export default function AComponent(incomingProps = {}) {
       href={href}
       {...rest}
       {...linkProps}
-      className="underline text-blue-600 hover:text-blue-800 visited:text-purple-600"
+      className={"underline text-blue-600 hover:text-blue-800 active:text-blue-900 visited:text-purple-600 " + HIT_AREA_CLASS}
     >
       {children}
     </a>

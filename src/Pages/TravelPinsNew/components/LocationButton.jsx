@@ -21,7 +21,7 @@ const LocationButton = ({
         onClick={onGetCurrentLocation}
         disabled={isLocating}
         className={`
-          fixed bottom-6 right-6 w-16 h-16 rounded-2xl 
+          absolute bottom-6 right-4 lg:right-6 w-16 h-16 rounded-2xl select-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500
           backdrop-blur-sm border transition-all duration-300 ease-out
           ${isLocating 
             ? 'bg-orange-400/90 border-orange-300/60 text-white cursor-not-allowed shadow-md shadow-orange-900/20' 
@@ -69,20 +69,22 @@ const LocationButton = ({
       {/* Location Error Toast */}
       {locationError && (
         <div 
-          className="fixed bottom-24 right-6 bg-red-500 text-white px-4 py-3 rounded-lg shadow-lg max-w-xs"
+          className="absolute top-20 inset-x-3 lg:inset-x-auto lg:right-6 lg:top-4 lg:w-80 bg-red-500 text-white pl-4 pr-1 py-2 rounded-lg shadow-lg"
           style={{ zIndex: Z_INDEX.LOCATION_ERROR_TOAST }}
         >
           <div className="flex items-start gap-2">
-            <div className="text-red-200">⚠️</div>
-            <div className="flex-1">
+            <div className="pt-1.5 text-red-200">⚠️</div>
+            <div className="flex-1 pt-1.5">
               <div className="font-medium text-sm">
                 {intl.formatMessage({ id: 'travel_pins.location.error_title' })}
               </div>
               <div className="text-xs text-red-100 mt-1">{locationError}</div>
             </div>
-            <button 
+            <button
+              type="button"
               onClick={onClearLocationError}
-              className="text-red-200 hover:text-white ml-2"
+              aria-label={intl.formatMessage({ id: 'travel_pins.location.clear_error' })}
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-red-100 hover:text-white active:bg-red-600 select-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
               title={intl.formatMessage({ id: 'travel_pins.location.clear_error' })}
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
