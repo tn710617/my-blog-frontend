@@ -22,7 +22,7 @@ import MotionDisplay from './components/MotionDisplay';
 /**
  * 動作偵測頁:手機平放床上,偵測晃動強度(1-3 級)並播放對應的音檔。
  * 票 28vsz 重做畫面:深色、手機一屏放下,只留強度、靈敏度、啟用鈕與出事才出現的提示。
- * 畫面蓋住導覽列與頁尾(fixed 全螢幕),頁面本身不捲動。
+ * 畫面蓋住導覽列與頁尾(fixed 全螢幕,高度 100dvh:網址列伸縮時底部的啟用鈕不被吃掉,票 35vsz),頁面本身不捲動。
  * 票 35vsz:電腦寬同一個畫面,內容一欄最寬 max-w-md 置中(只有一顆啟用鈕與一支拉桿,拉寬沒有東西可放);
  * 可點的東西點擊區至少 44px、滑鼠移上與按下有變化、Tab 焦點看得見(FOCUS_RING)。
  */
@@ -172,7 +172,7 @@ const MotionDetector = () => {
   return (
     <div
       ref={shellRef}
-      className="fixed inset-0 z-[60] flex flex-col bg-gray-950 text-gray-200 select-none overflow-hidden"
+      className="fixed inset-x-0 top-0 h-[100dvh] z-[60] flex flex-col bg-gray-950 text-gray-200 select-none overflow-hidden"
       style={{
         paddingTop: 'max(env(safe-area-inset-top), 16px)',
         paddingBottom: 'max(env(safe-area-inset-bottom), 16px)',

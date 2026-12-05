@@ -305,10 +305,13 @@ describe('motion detector page: phone and desktop layout', () => {
     })
 
     // 31vsz 交辦:全螢幕外殼蓋在底部導覽(z-50)與頁首之上,「←」是頁內唯一的出口
-    it('keeps the full-screen shell above the bottom nav and the header, with the content column capped', () => {
+    it('keeps the full-screen shell (100dvh tall) above the bottom nav and the header, with the content column capped', () => {
         const {container} = render(<MotionDetector/>)
         const shell = container.firstChild
-        expect(shell).toHaveClass('fixed', 'inset-0', 'z-[60]')
+        expect(shell).toHaveClass('fixed', 'z-[60]')
+        // 高度用動態視窗高度(手機 App 體驗標準第 3 條):網址列伸縮時底部的啟用鈕不被吃掉
+        expect(shell).toHaveClass('inset-x-0', 'top-0', 'h-[100dvh]')
+        expect(shell).not.toHaveClass('inset-0')
         expect(shell.firstChild).toHaveClass('mx-auto', 'max-w-md')
     })
 
