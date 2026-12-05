@@ -4,6 +4,7 @@ import {useIntl} from "react-intl";
 import toast from "react-hot-toast";
 import {MdKey} from "react-icons/md";
 import ConfirmSheet from "../../Components/ConfirmSheet";
+import {BUTTON, INPUT} from "../Settings/controlClass";
 import Spinner from "../../Components/Spinner";
 import {useDeletePasskey, usePasskeys, useRegisterPasskey, useRenamePasskey} from "../../APIs/passkeys";
 
@@ -81,7 +82,7 @@ export default function Passkeys() {
                         type="button"
                         onClick={handleAdd}
                         disabled={registerPasskey.isPending}
-                        className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-500 px-4 py-2 font-semibold text-gray-100 transition-colors duration-500 hover:bg-blue-500 disabled:opacity-70"
+                        className={BUTTON.create}
                     >
                         {registerPasskey.isPending ? <Spinner/> : intl.formatMessage({id: 'passkeys.add_button'})}
                     </button>
@@ -109,15 +110,15 @@ export default function Passkeys() {
                                                 maxLength={255}
                                                 value={editing.name}
                                                 onChange={(e) => setEditing({...editing, name: e.target.value})}
-                                                className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-sm focus:border-indigo-500 focus:outline-none sm:max-w-xs"
+                                                className={INPUT}
                                             />
                                             <div className="flex gap-2">
                                                 <button type="submit" disabled={renamePasskey.isPending}
-                                                        className="rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-indigo-500">
+                                                        className={BUTTON.primary}>
                                                     {intl.formatMessage({id: 'passkeys.save_button'})}
                                                 </button>
                                                 <button type="button" onClick={() => setEditing(null)}
-                                                        className="rounded-md bg-gray-100 px-3 py-1.5 text-sm font-semibold text-gray-700 hover:bg-gray-200">
+                                                        className={BUTTON.secondary}>
                                                     {intl.formatMessage({id: 'passkeys.cancel_button'})}
                                                 </button>
                                             </div>
@@ -139,11 +140,11 @@ export default function Passkeys() {
                                 {editing?.id !== passkey.id &&
                                     <div className="flex gap-2">
                                         <button type="button" onClick={() => setEditing({id: passkey.id, name: passkey.name})}
-                                                className="rounded-md bg-gray-100 px-3 py-1.5 text-sm font-semibold text-gray-700 hover:bg-gray-200">
+                                                className={BUTTON.secondary}>
                                             {intl.formatMessage({id: 'passkeys.rename_button'})}
                                         </button>
                                         <button type="button" onClick={() => handleDelete(passkey)} disabled={deletePasskey.isPending}
-                                                className="rounded-md bg-red-50 px-3 py-1.5 text-sm font-semibold text-red-700 hover:bg-red-100">
+                                                className={BUTTON.danger}>
                                             {intl.formatMessage({id: 'passkeys.delete_button'})}
                                         </button>
                                     </div>}

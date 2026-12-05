@@ -3,11 +3,10 @@ import {useIntl} from "react-intl";
 import toast from "react-hot-toast";
 import {AiOutlineTags} from "react-icons/ai";
 import ConfirmSheet from "../../Components/ConfirmSheet";
+import {BUTTON, INPUT} from "./controlClass";
 import Spinner from "../../Components/Spinner";
 import {conflictingTagName, useCreateTag, useDeleteTag, useTagPostCount, useTags, useUpdateTag} from "../../APIs/tags";
 import {matchTags} from "../../Components/tagMatch";
-
-const buttonClass = "rounded-md px-3 py-1.5 text-sm font-semibold"
 
 // 三選一篩選(決策 22vsz-1 第 6 點):「沒有文章」看後端給管理者的 post_count,含草稿與不公開都是 0 才列入
 const FILTERS = {
@@ -102,9 +101,9 @@ export default function TagManagement() {
                 <input id="new-tag-name" value={newName} maxLength={255}
                        onChange={(e) => { setNewName(e.target.value); setCreateError(null) }}
                        placeholder={intl.formatMessage({id: "settings.tags.name_placeholder"})}
-                       className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none sm:max-w-xs"/>
+                       className={INPUT}/>
                 <button type="submit" disabled={createTag.isPending || newName.trim() === ""}
-                        className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-500 px-4 py-2 font-semibold text-gray-100 transition-colors duration-500 hover:bg-blue-500 disabled:opacity-70">
+                        className={BUTTON.create}>
                     {createTag.isPending ? <Spinner/> : intl.formatMessage({id: "settings.tags.create_button"})}
                 </button>
             </form>
@@ -121,12 +120,12 @@ export default function TagManagement() {
                     <input id="tag-search" type="search" value={search}
                            onChange={(e) => setSearch(e.target.value)}
                            placeholder={intl.formatMessage({id: "settings.tags.search_placeholder"})}
-                           className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none sm:max-w-xs"/>
+                           className={INPUT}/>
                     <fieldset className="flex shrink-0 self-start overflow-hidden rounded-md border border-gray-300 text-sm sm:self-auto">
                         <legend className="sr-only">{intl.formatMessage({id: "settings.tags.filter_label"})}</legend>
                         {Object.keys(FILTERS).map((key) => (
                             <label key={key}
-                                   className="cursor-pointer border-l border-gray-300 px-3 py-2 first-of-type:border-l-0 has-[:checked]:bg-indigo-600 has-[:checked]:text-white has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-indigo-300">
+                                   className="flex min-h-11 cursor-pointer items-center border-l border-gray-300 px-3 select-none transition-colors first-of-type:border-l-0 hover:bg-gray-100 active:bg-gray-200 has-[:checked]:bg-indigo-600 has-[:checked]:text-white has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-inset has-[:focus-visible]:ring-indigo-300">
                                 <input type="radio" name="tag-filter" value={key} checked={filter === key}
                                        onChange={() => setFilter(key)} className="sr-only"/>
                                 {intl.formatMessage({id: `settings.tags.filter.${key}`})}
@@ -146,14 +145,14 @@ export default function TagManagement() {
                                         <label className="sr-only" htmlFor={`rename-tag-${tag.id}`}>{intl.formatMessage({id: "settings.tags.rename_label"}, {name: tag.tag_name})}</label>
                                         <input id={`rename-tag-${tag.id}`} value={editing.name} maxLength={255} autoFocus
                                                onChange={(e) => setEditing({...editing, name: e.target.value, error: null})}
-                                               className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-sm focus:border-indigo-500 focus:outline-none sm:max-w-xs"/>
+                                               className={INPUT}/>
                                         <div className="flex gap-2">
                                             <button type="submit" disabled={updateTag.isPending}
-                                                    className={`${buttonClass} bg-indigo-600 text-white hover:bg-indigo-500`}>
+                                                    className={BUTTON.primary}>
                                                 {intl.formatMessage({id: "settings.tags.save_button"})}
                                             </button>
                                             <button type="button" onClick={() => setEditing(null)}
-                                                    className={`${buttonClass} bg-gray-100 text-gray-700 hover:bg-gray-200`}>
+                                                    className={BUTTON.secondary}>
                                                 {intl.formatMessage({id: "passkeys.cancel_button"})}
                                             </button>
                                         </div>
@@ -173,17 +172,17 @@ export default function TagManagement() {
                                     <div className="flex flex-wrap gap-2">
                                         <button type="button" onClick={() => setEditing({id: tag.id, name: tag.tag_name, error: null})}
                                                 aria-label={intl.formatMessage({id: "settings.tags.rename_label"}, {name: tag.tag_name})}
-                                                className={`${buttonClass} bg-gray-100 text-gray-700 hover:bg-gray-200`}>
+                                                className={BUTTON.secondary}>
                                             {intl.formatMessage({id: "settings.tags.rename_button"})}
                                         </button>
                                         <button type="button" onClick={() => togglePrivate(tag)} disabled={updateTag.isPending}
                                                 aria-label={intl.formatMessage({id: tag.is_private ? "settings.tags.make_public_label" : "settings.tags.make_private_label"}, {name: tag.tag_name})}
-                                                className={`${buttonClass} bg-gray-100 text-gray-700 hover:bg-gray-200`}>
+                                                className={BUTTON.secondary}>
                                             {intl.formatMessage({id: tag.is_private ? "settings.tags.make_public" : "settings.tags.make_private"})}
                                         </button>
                                         <button type="button" onClick={() => setPendingDelete(tag)} disabled={deleteTag.isPending}
                                                 aria-label={intl.formatMessage({id: "settings.tags.delete_label"}, {name: tag.tag_name})}
-                                                className={`${buttonClass} bg-red-50 text-red-700 hover:bg-red-100`}>
+                                                className={BUTTON.danger}>
                                             {intl.formatMessage({id: "settings.tags.delete_button"})}
                                         </button>
                                     </div>

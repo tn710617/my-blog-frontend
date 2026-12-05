@@ -54,7 +54,10 @@ describe('post status select and featured checkbox', () => {
         const source = fs.readFileSync(`src/Pages/${page}/index.jsx`, 'utf8')
         expect(source).toMatch(/<IsPublicSelect\b/)
         expect(source).toMatch(/<IsFeaturedCheckbox\b/)
-        // 手機寬度下那一列要能換行,狀態選單才不會被壓成窄條(jsdom 沒有版面,量不到寬度,改守這一列的 class;實際畫面看截圖)
-        expect(source).toMatch(/className=\{"flex flex-wrap sm:flex-nowrap[^"]*"\}>\s*<IsPublicSelect\b/)
+        // 狀態選單不能被壓成窄條:兩頁把欄位交給 PostFormLayout,它在手機寬一欄一格、sm 起兩欄(票 36vsz)。
+        // jsdom 沒有版面,量不到寬度,改守 class;實際畫面看截圖
+        expect(source).toMatch(/<PostFormLayout\b/)
+        const layout = fs.readFileSync('src/Components/PostFormLayout.jsx', 'utf8')
+        expect(layout).toMatch(/data-testid="post-form-meta"\s+className="grid [^"]*\bgrid-cols-1 [^"]*\bsm:grid-cols-2\b/)
     })
 })
