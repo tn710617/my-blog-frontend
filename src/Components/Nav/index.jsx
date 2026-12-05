@@ -10,24 +10,28 @@ import {useLogout} from "../../APIs/auth";
 import {useAuthStore, useLoginModalStore} from "../../stores";
 import LogoutButton from "./LogoutButton";
 import LoginButton from "./LoginButton";
-import SettingsButton from "./SettingsButton";
+import SettingsButton, {DraftCountBadge, useDraftCount} from "./SettingsButton";
 import LocaleDropdown from "./LocaleDropdown";
 import MainNavLinks from "./MainNavLinks";
 import MePanel from "./MePanel";
 import useScrollDirection from "../../hooks/useScrollDirection";
-import useIsDesktop from "../../hooks/useIsDesktop";
+import useIsDesktop, {useIsWideDesktop} from "../../hooks/useIsDesktop";
 
 const ICON_BUTTON_CLASS = "flex h-11 w-11 items-center justify-center rounded-full text-gray-700 transition-colors hover:bg-gray-200/70 active:bg-gray-300/70 select-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500"
 
 // 全站唯一一份導覽(決策 23vsz-1 第 2、3、5 點):
 // - 手機寬:頂端細頁首(左網站名稱、右「我的」),主要導覽是底部一排五格(MainNavLinks),
 //   「我的」打開共用底部面板(MePanel);頁首放大鏡打開的文章搜尋也是這個面板(SearchBoxComponent,票 37vsz);
-// - 電腦寬:同樣五格排在上方導覽,語言、登入 / 管理者入口排在右側。
+// - 電腦寬:同樣五格排在上方導覽,語言、登入 / 管理者入口排在右側;
+//   1024~1279 管理者登入後語言與管理者入口收進「我的」,頁首才不超出畫面(決策 23vsz-1 第 6 點)。
 // 旅遊地圖的搜尋框住在地圖頁裡,頁首每一頁都一樣(決策 23vsz-1 第 5 點)。
 // 守它的是 Nav.test.js。
 export default function Nav() {
     const intl = useIntl()
     const isDesktop = useIsDesktop()
+    const isWideDesktop = useIsWideDesktop()
+    const isLoggedIn = useAuthStore((state) => state.isLoggedIn)
+    const usesMePanel = !isDesktop || (isLoggedIn && !isWideDesktop)
     const [showMePanel, setShowMePanel] = useState(false)
     const [showSearchBoxComponent, setShowSearchBoxComponent] = useState(false)
     const [showSearchResultDropdown, setShowSearchResultDropdown] = useState(false)
@@ -44,10 +48,9 @@ export default function Nav() {
         setShowSearchResultDropdown(true)
     }
 
-    // 從手機寬拉到電腦寬時,「我的」面板的內容已經排在上方導覽,面板收掉
     useEffect(() => {
-        if (isDesktop) setShowMePanel(false)
-    }, [isDesktop])
+        if (!usesMePanel) setShowMePanel(false)
+    }, [usesMePanel])
 
     return (
         <>
@@ -81,17 +84,12 @@ export default function Nav() {
                             {isDesktop && <span className="hidden whitespace-nowrap xl:inline">{intl.formatMessage({id: "nav.search_button"})}</span>}
                         </button>
 
-                        {isDesktop ? <DesktopAccount/> : (
-                            <button
-                                type="button"
-                                onClick={() => setShowMePanel(true)}
-                                aria-haspopup="dialog"
-                                className={"flex min-h-[44px] items-center gap-1 rounded-full px-3 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-200/70 active:bg-gray-300/70 select-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500"}
-                            >
-                                <MdOutlinePersonOutline className="h-6 w-6" aria-hidden="true"/>
-                                <span>{intl.formatMessage({id: "nav.me"})}</span>
-                            </button>
-                        )}
+                        {!isDesktop && <MeButton onClick={() => setShowMePanel(true)}/>}
+                        {isDesktop && (usesMePanel ? (
+                            <div className={"flex items-center"} data-testid="desktop-account">
+                                <MeButton onClick={() => setShowMePanel(true)} showDraftCount/>
+                            </div>
+                        ) : <DesktopAccount/>)}
                     </div>
                 </div>
                 {
@@ -103,7 +101,7 @@ export default function Nav() {
             </header>
 
             {!isDesktop && <MainNavLinks placement="bottom"/>}
-            {!isDesktop && <MePanel open={showMePanel} onClose={() => setShowMePanel(false)}/>}
+            {usesMePanel && <MePanel open={showMePanel} onClose={() => setShowMePanel(false)}/>}
 
             <SearchBoxComponent showSearchBoxComponent={showSearchBoxComponent}
                                 setShowSearchBoxComponent={setShowSearchBoxComponent}
@@ -114,8 +112,28 @@ export default function Nav() {
     )
 }
 
-// 電腦寬上方導覽右側:語言、登入;管理者登入後是寫文章、設定(含待審篇數)、登出。
-// 與手機版「我的」面板(MePanel)是同一組東西。1024~1279px 語言只留國旗、搜尋只留圖示;
+function MeButton({onClick, showDraftCount = false}) {
+    const intl = useIntl()
+    return (
+        <button
+            type="button"
+            onClick={onClick}
+            aria-haspopup="dialog"
+            className={"flex min-h-[44px] items-center gap-1 rounded-full px-3 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-200/70 active:bg-gray-300/70 select-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500"}
+        >
+            <MdOutlinePersonOutline className="h-6 w-6" aria-hidden="true"/>
+            <span>{intl.formatMessage({id: "nav.me"})}</span>
+            {showDraftCount && <MeDraftCount/>}
+        </button>
+    )
+}
+
+function MeDraftCount() {
+    return <DraftCountBadge count={useDraftCount()}/>
+}
+
+// 電腦寬上方導覽右側(1024~1279 管理者登入後改用「我的」,決策 23vsz-1 第 6 點):語言、登入;管理者登入後是寫文章、設定(含待審篇數)、登出。
+// 與「我的」面板(MePanel)是同一組東西。1024~1279px 語言只留國旗、搜尋只留圖示;
 // 管理者那三顆不到 1536px 只留圖示(名字在 aria-label 與 title),否則 1440 寬排不下一行。
 function DesktopAccount() {
     const intl = useIntl()

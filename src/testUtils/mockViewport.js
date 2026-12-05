@@ -1,10 +1,17 @@
-import {DESKTOP_QUERY} from "../hooks/useIsDesktop";
+import {DESKTOP_QUERY, WIDE_DESKTOP_QUERY} from "../hooks/useIsDesktop";
 
-// 測試用:讓 useIsDesktop 把畫面當成手機寬('mobile')或電腦寬('desktop')。jsdom 沒有 matchMedia。
+// 'mobile' / 'laptop' / 'desktop' 對應 useIsDesktop 與 useIsWideDesktop 的兩條分界(決策 23vsz-1 第 2、6 點)。
+const MATCHES = {
+    mobile: {[DESKTOP_QUERY]: false, [WIDE_DESKTOP_QUERY]: false},
+    laptop: {[DESKTOP_QUERY]: true, [WIDE_DESKTOP_QUERY]: false},
+    desktop: {[DESKTOP_QUERY]: true, [WIDE_DESKTOP_QUERY]: true},
+}
+
 export function mockViewport(kind) {
-    const isDesktop = kind === "desktop"
+    const matches = MATCHES[kind]
+    if (!matches) throw new Error(`mockViewport: 不認得 ${kind}`)
     window.matchMedia = (query) => ({
-        matches: query === DESKTOP_QUERY ? isDesktop : false,
+        matches: matches[query] ?? false,
         media: query,
         onchange: null,
         addEventListener: () => {},
