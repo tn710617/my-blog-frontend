@@ -175,8 +175,8 @@ const EditPinModal = () => {
               <div className="w-6 h-6 bg-gradient-to-br from-pink-400 to-rose-500 rounded-lg flex items-center justify-center text-white text-sm">📷</div>
               <h4 className="text-sm font-bold text-slate-700 uppercase tracking-wide">{t('travel_pins.form.photo_url_label')}</h4>
             </div>
-            <div className="bg-gradient-to-br from-pink-50 to-rose-50 border border-pink-200/50 rounded-xl p-4">
-              <input type="url" value={photoUrl || ''} onChange={(e) => setPhotoUrl(e.target.value)} className="w-full bg-transparent border-none focus:outline-none text-slate-700 placeholder:text-slate-500" style={{ fontSize: '16px' }} placeholder={t('travel_pins.form.photo_url_placeholder')} />
+            <div className="bg-gradient-to-br from-pink-50 to-rose-50 border border-pink-200/50 rounded-xl px-4 py-2">
+              <input type="url" value={photoUrl || ''} onChange={(e) => setPhotoUrl(e.target.value)} className="w-full min-h-[44px] bg-transparent border-none focus:outline-none text-slate-700 placeholder:text-slate-500" style={{ fontSize: '16px' }} placeholder={t('travel_pins.form.photo_url_placeholder')} />
               {photoUrl && (
                 <div className="mt-3 border-t border-pink-200 pt-3">
                   <div className="text-xs text-slate-500 mb-2">{t('travel_pins.form.photo_preview')}</div>
