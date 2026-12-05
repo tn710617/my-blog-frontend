@@ -42,7 +42,8 @@ export default function EditPost() {
 
     // Local state
     const [postTitleValid, setPostTitleValid] = useState(true)
-    const [markdownContentLen, setMarkdownContentLen] = useState(displayForm.post_content?.length || 0)
+    // 從表單內容算,不另存:文章讀回來之前表單是空的,另存的話字數會一直停在 0
+    const markdownContentLen = displayForm.post_content?.length || 0
 
     // Event handlers
     const handleResetButtonClick = (event) => {
@@ -65,7 +66,6 @@ export default function EditPost() {
 
     const handleMarkdownChange = (value = "") => {
         setForm({...displayForm, post_content: value})
-        setMarkdownContentLen(value.length)
     }
 
     return (
