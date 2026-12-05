@@ -81,5 +81,6 @@ expect_headers() { # expect_headers <User-Agent> <路徑>
 }
 expect_headers 'Mozilla/5.0 (Macintosh) Chrome/130.0' '/single-post?post_id=12'
 expect_headers 'Twitterbot/1.0' '/single-post?post_id=12'
+expect_headers 'Mozilla/5.0' '/sitemap.xml'
 
 exit $FAILED
