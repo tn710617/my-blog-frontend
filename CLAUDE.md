@@ -77,11 +77,17 @@ API 實際 base URL 在 `src/APIs/axios.js` 組成：`${VITE_API_URL}/${VITE_API
 
 ### 全站骨架:導覽、頁首、底部面板、加到主畫面(決策 23vsz,票 31vsz)
 - **一份導覽、兩種排法**(決策 23vsz-1 第 2、3、5 點):分界是寬度 1024px(Tailwind `lg`,JS 那一側是 `src/hooks/useIsDesktop.js`)。主要導覽五格(文章、時間軸、旅遊地圖、動作偵測、關於)只寫在 `src/Components/Nav/MainNavLinks.jsx`:手機寬排在底部一排(`fixed bottom-0`,`Layout` 底部留出它的高度),電腦寬排在上方導覽。動作偵測未登入也列,點了由 `ProtectedRoute` 開登入小視窗。原本手機專用、右上角展開的那一份導覽已拿掉。
-- **頁首**(`Nav/index.jsx`):手機寬是細頁首,左網站名稱、右文章搜尋鈕與「我的」;按「我的」從底部滑出 `Nav/MePanel.jsx` —— 未登入只有語言切換與登入,登入後多寫文章、設定(含 passkey 管理、待審篇數)、登出。電腦寬同樣的東西排在上方導覽右側(`DesktopAccount`)。頁首每一頁都一樣,旅遊地圖的搜尋框不在這裡(見下面〈旅遊地圖頁〉)。文章分類只在首頁、排在頁首底下一列,放不下時左右滑。
+- **頁首**(`Nav/index.jsx`):手機寬是細頁首,左網站名稱、右文章搜尋鈕與「我的」;按「我的」從底部滑出 `Nav/MePanel.jsx` —— 未登入只有語言切換與登入,登入後多寫文章、設定(含 passkey 管理、待審篇數)、登出。電腦寬同樣的東西排在上方導覽右側(`DesktopAccount`);但 **1024~1279 寬管理者登入後**右側那一排(語言、寫文章、設定、登出)放不下(英文介面 1024 寬量到頁面多出左右捲動),改成只放一顆帶待審篇數的「我的」,點了打開同一個 `MePanel`(電腦寬是置中視窗);未登入時與 1280 以上照舊(決策 23vsz-1 第 6 點,票 38vsz)。1280 這條線是 `src/hooks/useIsDesktop.js` 的 `useIsWideDesktop`,測試裡用 `mockViewport('laptop')` 切到這段寬度,守它的是 `src/Components/Nav/Nav.test.js`。頁首每一頁都一樣,旅遊地圖的搜尋框不在這裡(見下面〈旅遊地圖頁〉)。文章分類只在首頁、排在頁首底下一列,放不下時左右滑。
+- **登入視窗與文章搜尋也用共用底部面板**(決策 23vsz-1 第 3 點②,票 37vsz):登入小視窗 `src/Components/LoginModal.jsx` 與頁首放大鏡打開的文章搜尋 `Nav/SearchBoxComponent.jsx` 都是下面那個 `BottomSheet`:手機寬從底部滑上、往下滑或按返回只關它,電腦寬置中、Esc 關閉。「我的」面板裡按登入是關掉「我的」、同一下打開登入視窗,登入視窗接手「我的」留下的那一筆歷史紀錄(`useBackToClose`),關掉後不留多餘的上一頁;點搜尋結果換頁用 `useSheetNavigate()`。守它們的是 `src/Components/__tests__/LoginSheet.test.js` 與 `src/Components/Nav/__tests__/SearchSheet.test.js`。
 - **共用底部面板 `src/Components/BottomSheet.jsx`**(決策 23vsz-1 第 3 點②,32vsz~36vsz 照它接):任何頁面要開彈出視窗都用它,`<BottomSheet open onClose title>內容</BottomSheet>`。手機寬貼底滑上、拖把手或標題列往下拉超過 80px 就關、內容區 `overscroll-contain`;電腦寬是置中視窗;Esc、點外面、右上角關閉鈕都會關。帶 `fullScreen` 時兩種寬度都蓋滿整個畫面、黑底(看照片用,見〈旅遊標記的照片〉)。
-- **返回鍵只關面板**(決策 23vsz-1 第 3 點①):`src/hooks/useBackToClose.js`,`BottomSheet` 已經帶著。面板打開時多推一筆同網址的歷史紀錄,返回鍵 / 返回手勢 / 瀏覽器上一頁退掉的是那一筆;用關閉鈕關時替使用者退掉,不留多餘的上一頁。頁面在 `onClose` 裡沒關面板、而是在面板內退一步時(旅遊地圖頁的 `stepBack`),返回鍵用掉的那一筆會補回來。面板裡的連結換頁用同檔的 `useSheetNavigate()`(取代面板那一筆,換頁後上一頁直接回到開面板前那一頁)。守它們的是 `src/Components/__tests__/BottomSheet.test.js` 與 `src/Components/Nav/Nav.test.js`;測試裡切手機 / 電腦寬用 `src/testUtils/mockViewport.js`。
+- **返回鍵只關面板**(決策 23vsz-1 第 3 點①):`src/hooks/useBackToClose.js`,`BottomSheet` 已經帶著。面板打開時多推一筆同網址的歷史紀錄,返回鍵 / 返回手勢 / 瀏覽器上一頁退掉的是那一筆;用關閉鈕關時替使用者退掉,不留多餘的上一頁;關掉一個面板、同一下打開另一個時,新的接手舊的那一筆;面板連同元件整個被卸下時不退,留下的那一筆由下一個打開的面板接手(票 37vsz)。頁面在 `onClose` 裡沒關面板、而是在面板內退一步時(旅遊地圖頁的 `stepBack`),返回鍵用掉的那一筆會補回來。面板裡的連結換頁用同檔的 `useSheetNavigate()`(取代面板那一筆,換頁後上一頁直接回到開面板前那一頁)。守它們的是 `src/Components/__tests__/BottomSheet.test.js` 與 `src/Components/Nav/Nav.test.js`;測試裡切手機 / 電腦寬用 `src/testUtils/mockViewport.js`。
 - **加到主畫面**(決策 23vsz-1 第 4 點):`public/manifest.webmanifest`(名稱、192 / 512 圖示、`display: standalone` = 沒有網址列)與 `public/apple-touch-icon.png`(180),`index.html` 指向兩者。圖示由 `public/favicon-2.png` 縮出來(macOS `sips -s format png -z <尺寸> <尺寸> public/favicon-2.png --out public/icon-<尺寸>.png`),換網站圖示時一起重產。不做離線可開與推播。守它的是 `src/__tests__/HomeScreen.test.js`。
 - **手機 App 體驗的全站設定**:`index.html` 的 viewport 帶 `viewport-fit=cover`(貼邊的頁首、底部導覽、底部面板各自用 `env(safe-area-inset-*)` 留內距)、`theme-color` 亮暗兩行與頁首 `bg-gray-50` 同色;`src/index.css` 的 `@layer base` 放點擊不閃灰框、`touch-action: manipulation`、按鈕長按不選字(不下在 body)、整頁不被拉動;`tailwind.config.js` 開 `future.hoverOnlyWhenSupported`,Tailwind 產生的 `hover:` 樣式因此包在 `@media (hover: hover) and (pointer: fine)` 裡,只在有滑鼠的裝置生效。
+
+### 管理者自用頁:寫文章、改文章、設定(決策 23vsz-1 第 1、2、3、6 點,票 36vsz)
+- **寫文章 / 改文章**:兩頁共用 `src/Components/PostFormLayout.jsx`,各頁只把欄位交給它。手機寬一欄:標題、其他欄位(分類、Medium、預覽、公開狀態、標籤、代表作、語系、日期;sm 起兩欄)、內文編輯器;lg 起整頁最寬 `max-w-6xl`,左邊標題與編輯器,右邊一欄放其他欄位、跟著捲動(`sticky`)。存檔與重設**只有一份**,在貼底的按鈕列:手機寬貼在底部五格導覽上方,鍵盤打開時由 `src/hooks/useKeyboardInset.js`(`visualViewport`)浮到鍵盤正上方;電腦寬貼在畫面底。字數手機寬在按鈕列、電腦寬在編輯器下方。編輯器(`MarkdownEditor.jsx`)字級寫死 16px,手機點進去畫面不放大。守它的是 `src/Components/__tests__/PostFormLayout.test.js`。
+- **設定頁**:手機寬四區一欄;lg 起整頁最寬 `max-w-6xl`、左右兩欄(左:待審草稿、標籤管理;右:AI 鑰匙、passkey)。各區的按鈕與輸入框共用 `src/Pages/Settings/controlClass.js`(44px 點擊區、按下狀態、Tab 焦點框、輸入框 16px)。
+- **確認**:刪標籤、撤銷 AI 鑰匙、刪 passkey 用 `src/Components/ConfirmSheet.jsx`(確定 / 取消兩顆,放在 `BottomSheet` 裡):手機寬從底部滑上、電腦寬置中,返回鍵、Esc、取消都只關它、不離開設定頁。守它的是 `src/Pages/Settings/__tests__/SettingsSheets.test.js`。
 
 ### 旅遊地圖頁(決策 23vsz-1 第 3、5 點,票 32vsz)
 - **版面**:`src/Pages/TravelPinsNew/index.jsx` 的地圖區塊(`data-testid="travel-pins-map-area"`)佔滿頁首與底部導覽之間,高度用 `100dvh` 扣掉頁首、手機寬的底部五格與安全區;頁首或底部導覽改高度時這裡的數字跟著改。浮動按鈕(定位、放地圖點、手機手勢切換)是 `absolute`、住在地圖區塊裡;區塊帶 `isolate`,`utils/zIndex.js` 那些大 z-index 只在區塊內比,不會蓋過頁首、底部導覽與底部面板。
@@ -100,7 +106,7 @@ API 實際 base URL 在 `src/APIs/axios.js` 組成：`${VITE_API_URL}/${VITE_API
 - `src/stores/` —— 所有 Zustand store 集中在 `index.js`（見下）。
 - `src/Pages/` —— 路由級頁面（Posts、SinglePost、CreatePost、EditPost、About、Timeline、TravelPinsNew、MotionDetector、Settings、Passkeys（設定頁的一區）、Demo）。
 - `src/Components/` —— 共用元件（Nav、Layout、LoginModal、ProtectedRoute、Modal、MarkdownEditor、PostMetadata、Footer…）。
-- `src/hooks/` —— 自訂 hooks（`useCreatePostForm`、`useEditPostForm`、`useDebounce`、`usePostFormCache`、`useScrollDirection`、`useBodyScrollLock`、`usePageMeta`、`usePostListParams`）。
+- `src/hooks/` —— 自訂 hooks（`useCreatePostForm`、`useEditPostForm`、`useDebounce`、`usePostFormCache`、`useScrollDirection`、`useBodyScrollLock`、`usePageMeta`、`usePostListParams`、`useKeyboardInset`）。
 - `src/wallet/getProvider.js` —— 取得 ethers provider：桌機用 injected `window.ethereum`，行動端用 WalletConnect（`EthereumProvider` + QR modal）。
 - `src/locales/` —— `en.json`、`zh-TW.json`。
 - `src/mocks/` —— MSW（`server.js`、`handlers.js`），測試用。
@@ -118,7 +124,7 @@ API 實際 base URL 在 `src/APIs/axios.js` 組成：`${VITE_API_URL}/${VITE_API
 - 導覽列的登入按鈕只打開登入小視窗，不直接叫錢包。
 
 ## 前端主機 nginx
-版控正本是 `deployment/nginx/blog.learn-or-die.com.conf`(決策 11-1;套用到伺服器由需求方親手做,套用前比對的指令在檔頭)。除了 SPA 本身,它還把抓預覽的機器人打文章頁、以及 `/sitemap.xml` 轉給後端(票 16,決策 17-1 第 6 點;兩個入口的契約在後端 `CLAUDE.md`〈Bot-only entry points〉)。機器人名單寫在檔內那個 `map`;改名單或轉送規則後跑 `deployment/nginx/test-preview-routing.sh [nginx 版本]`(要 docker,起兩個暫用容器、跑完收掉)。沒有圖的文章,卡片用 `public/og-default.png`(1200×630)。
+版控正本是 `deployment/nginx/blog.learn-or-die.com.conf`(決策 11-1;套用到伺服器由需求方親手做,套用前比對的指令在檔頭)。除了 SPA 本身,它還把抓預覽的機器人打文章頁、以及 `/sitemap.xml` 轉給後端(票 16,決策 17-1 第 6 點;兩個入口的契約在後端 `CLAUDE.md`〈Bot-only entry points〉)。機器人名單寫在檔內那個 `map`;改名單或轉送規則後跑 `deployment/nginx/test-preview-routing.sh [nginx 版本]`(要 docker,起兩個暫用容器、跑完收掉)。沒有圖的文章,卡片用 `public/og-default.png`(1200×630)。CSP 是真的擋的(票 05):新接一個外部服務(腳本、API、iframe、音檔來源)要在同檔的 `$csp_*` 變數補來源,否則正式站會被瀏覽器擋下;`index.html` 不放內嵌 script(GA 由 `src/googleAnalytics.js` 載入)。標頭的形狀由 `src/__tests__/cspHeader.test.js` 守,違規報告在後端主機的 `storage/logs/csp-YYYY-MM-DD.log`。
 
 ## 怎麼跑起來截圖
 
@@ -134,13 +140,14 @@ API 實際 base URL 在 `src/APIs/axios.js` 組成：`${VITE_API_URL}/${VITE_API
 - **票 18 新增的頁(後台設定、年表頁、草稿文章頁、編輯頁的狀態選單)**:正式站的後端還沒有這幾支新 API(`posts/drafts`、`ai-keys`、`grouped-posts?category_id=`、`posts/{id}/publish`),所以截圖時一律在 `context.route(/\/undefined\//, …)` 裡假造回應;`grouped-posts` 可以先把公開文章列表(`posts?locale=…&page=…`)抓下來,在本機照分類分組成同樣形狀的 JSON,再用 `python3 -m http.server` 開出來轉給它。Playwright MCP 的 `browser_run_code_unsafe` 裡直接 `page.screenshot({path: '<票根>/screenshots/…'})` 寫得到 repo 外面,不必繞 `.playwright-mcp/`;但它在 route handler 外面設的 `globalThis` 變數,handler 裡讀不到(票 18 量到),要改狀態就整個 `unrouteAll` 後重設。
 - **動作偵測頁 `/motion-detector`**(票 28vsz):要登入(照上一條寫 localStorage、`is-logged-in` 回 204),音檔清單 `motion-audios` 在 route 裡假造(要紅字就回 500)。開發模式下音檔清單載入完,上方才多出「播放等級」那一排,啟用鈕會往下移 —— 等那一排出現再量按鈕位置,否則滑鼠按在鈕外。按住 3 秒用 `page.mouse.down()` → 等 3.2 秒 → `mouse.up()`;2026-11-19 量到:桌機寬 1280 時在按住中呼叫 `page.screenshot` 會讓按住被取消(截下來已是放開的畫面),手機寬 390 沒有這個問題,所以「按滿 3 秒」那張用手機寬拍。
 - **文章列表與文章頁**(票 34vsz):照上面「要真實文章內容」那一條把 `posts?…`、`posts/<id>`、`categories`、`tags` 存成 JSON 轉給它;要看刪除確認就照「要登入」那一條寫 localStorage、`is-logged-in` 回 204。開發模式右下角那顆圓形圖示是 TanStack Query 的開發工具(只在 dev 出現),手機寬時會蓋住底部導覽的「關於」;截圖前用 `addInitScript` 注入一段 CSS 把 `.tsqd-open-btn-container` 藏起來。
+- **寫文章、改文章、設定頁**(票 36vsz):照「要登入」那一條寫 localStorage、`is-logged-in` 回 204,`categories`、`tags`、`posts/<id>`(改文章)、`posts/drafts`、`ai-keys`、`passkeys` 都在 `context.route(/\/undefined\//, …)` 裡假造。要看確認面板就點某一列的「刪除」/「撤銷」。手機鍵盤在 Playwright 裡叫不出來,按鈕列浮到鍵盤上方那一段只有元件測試守,實機要在手機上看。
 - **旅遊地圖頁 `/travel-pins-new`**(票 32vsz):worktree 沒有 `VITE_MAPBOX_TOKEN`,地圖底圖出不來,地圖區塊顯示「Map Load Error」,但版面、搜尋框、浮動按鈕、彈出視窗都照常;2026-12-05 量到。搜尋結果把 `api.mapbox.com/geocoding` 用 `context.route` 假造。地圖沒載入就點不到地圖點,要拍底部面板就在 dev 模式下從頁面裡 `await import('/src/Pages/TravelPinsNew/stores/modalStore.ts')`、呼叫 `useModalStore.getState().openModal('display' | 'form' | 'delete', {pin, pinId})`(Vite dev 給的是同一個模組實體);返回鍵用 `page.goBack()`。放地圖點鈕要登入(照上面寫 localStorage)。
 - **照片欄與照片放大畫面**(票 33vsz):照上一條開地圖頁、寫 localStorage 登入;照片欄用 `openModal('form', {draft: {coordinates: [121.5, 25.0]}})`(新增)或 `openModal('form', {pin})`(編輯),選檔用 Playwright 的 `setInputFiles` 對 `[data-testid="photo-file-input"]`(dev 模式下縮小用的是真的瀏覽器畫布);放大畫面用 `openModal('photo', {url, title, pin, pinId})`,照片網址指向 scratchpad 裡 `python3 -m http.server` 開出來的圖。要看「照片無法顯示」就給一個打不開的網址。
 - **幾個踩過的坑**（票 10）：
   - **改了程式要重啟自己的 dev 容器**：2026-11-12 票 10 在 macOS 上量到 bind mount 沒把檔案異動事件送進容器，Vite 與 Tailwind 都拿不到新內容（新寫的 class 沒出現在 CSS 裡、舊的程式還在跑），`docker restart <自己的容器>` 之後才準。HMR 的 websocket 也連不上（它找 `:3000`，對外是別的連接埠），不影響截圖。
   - **只差 `#錨點` 的 `page.goto` 沒有重新載入頁面**（票 10 量到：瀏覽器當成同頁跳錨點）：要量「帶錨點進來」先 `goto('about:blank')` 再 goto。
   - **Playwright MCP 的截圖只能存在 repo 底下**（它的允許路徑是工作目錄與 `.playwright-mcp/`）：存進 `.playwright-mcp/` 再搬出 repo，收尾前刪掉那個目錄，它沒有被 `.gitignore` 擋。
-- 樣式：Tailwind 3（`tailwind.config.js`），共用元件在 `src/Components/`（`Modal.jsx` 是 Headless UI 的對話框，登入小視窗與後台的確認刪除用它；文章頁的刪除確認改用 `BottomSheet.jsx`，票 34vsz），導覽列按鈕在 `src/Components/Nav/`;彈出視窗新做的一律用 `BottomSheet.jsx`(見〈全站骨架〉)。
+- 樣式：Tailwind 3（`tailwind.config.js`），共用元件在 `src/Components/`（`Modal.jsx` 是 Headless UI 的對話框，登入小視窗(票 37vsz)、文章頁的刪除確認(票 34vsz)、設定頁的確認(票 36vsz，`ConfirmSheet.jsx`)都已改用 `BottomSheet.jsx`，票 36vsz 併主線時量到已沒有程式使用 `Modal.jsx`、先留著沒刪），導覽列按鈕在 `src/Components/Nav/`;彈出視窗新做的一律用 `BottomSheet.jsx`(見〈全站骨架〉)。
 
 ## 測試
 Vitest 設定在 `vite.config.js` 的 `test` 區塊（`globals:true`、`environment:'jsdom'`、`setupFiles:['./src/setupTests.js']`）。`setupTests.js` 載入 `@testing-library/jest-dom` matchers，並以 MSW 啟動 mock server（`beforeAll listen` / `afterEach resetHandlers` / `afterAll close`）。mock handler 在 `src/mocks/handlers.js`。

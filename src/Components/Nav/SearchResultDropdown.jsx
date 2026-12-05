@@ -9,7 +9,8 @@ export default function SearchResultDropdown({searchTerm, searchedPosts, setShow
     const intl = useIntl()
 
     return (
-        <div className={"max-h-[80vh] overflow-y-auto"}>
+        // 結果清單不自己捲,捲動交給外框(共用底部面板的內容區)
+        <div>
             <hr className={"mt-1 mb-1"}/>
             {
                 hasPosts

@@ -9,20 +9,28 @@ import usePageMeta from "../../hooks/usePageMeta";
 
 // 後台設定頁(決策 18-1 第 5、6 點;決策 21vsz-1 第 6 點加標籤管理):待審草稿、標籤管理、AI 鑰匙、passkey 管理四區。
 // 導覽列上原本的 passkey 按鈕收成這一個入口(Nav/SettingsButton.jsx),入口上顯示待審篇數。
+// 版面(決策 23vsz-1 第 2、6 點,票 36vsz):手機寬四區一欄;lg 起整頁最寬 max-w-6xl、分左右兩欄 ——
+// 左邊待審草稿與標籤管理,右邊 AI 鑰匙與 passkey。
 export default function Settings() {
     const intl = useIntl()
     usePageMeta(intl.formatMessage({id: "page_title.settings"}))
 
     return (
-        <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8">
-            <div className="flex items-center gap-2 text-2xl">
+        <div className="mx-auto w-full max-w-3xl px-4 py-8 lg:max-w-6xl lg:px-6">
+            <div className="mb-6 flex items-center gap-2 text-2xl">
                 <MdSettings aria-hidden="true"/>
                 <h1 className="font-semibold">{intl.formatMessage({id: "settings.title"})}</h1>
             </div>
-            <PendingDrafts/>
-            <TagManagement/>
-            <AiKeys/>
-            <Passkeys/>
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start">
+                <div className="flex min-w-0 flex-col gap-6">
+                    <PendingDrafts/>
+                    <TagManagement/>
+                </div>
+                <div className="flex min-w-0 flex-col gap-6">
+                    <AiKeys/>
+                    <Passkeys/>
+                </div>
+            </div>
         </div>
     )
 }

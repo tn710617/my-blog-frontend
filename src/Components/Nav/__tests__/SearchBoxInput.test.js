@@ -203,14 +203,15 @@ describe('SearchBoxInput Core Functionality', () => {
   it('renders with proper CSS classes', () => {
     renderWithProviders(<SearchBoxInput {...defaultProps} />)
     
-    const container = document.querySelector('.relative')
-    expect(container.className).toContain('top-20')
-    expect(container.className).toContain('bg-white')
-    expect(container.className).toContain('rounded-xl')
-    
     const input = screen.getByRole('textbox')
     expect(input.className).toContain('outline-none')
     expect(input.className).toContain('w-full')
+    // 手機 App 體驗標準:輸入框字級至少 16px(text-base),點進去畫面不自動放大
+    expect(input.className).toContain('text-base')
+
+    const field = input.parentElement
+    expect(field.className).toContain('bg-white')
+    expect(field.className).toContain('rounded-xl')
   })
 
   it('generates unique input IDs', () => {
