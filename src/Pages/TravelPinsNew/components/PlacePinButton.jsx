@@ -14,7 +14,7 @@ const PlacePinButton = ({ onPlacePin, disabled = false }) => {
       onClick={onPlacePin}
       disabled={disabled}
       className={`
-        fixed bottom-24 right-6 w-16 h-16 rounded-2xl
+        absolute bottom-24 right-4 lg:right-6 w-16 h-16 rounded-2xl select-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500
         backdrop-blur-sm border transition-all duration-300 ease-out
         ${disabled
           ? 'bg-purple-300/70 border-purple-200/60 text-white cursor-not-allowed shadow-md shadow-purple-900/15'

@@ -223,6 +223,10 @@ export default function TravelPinsSearchBar({ onLocationSelect }) {
             ref={searchInputRef}
             id="location-search-input"
             type="text"
+            inputMode="search"
+            enterKeyHint="search"
+            autoComplete="off"
+            aria-label={t('travel_pins.search.placeholder')}
             value={searchQuery}
             onChange={handleInputChange}
             onKeyDown={handleKeyDown}
@@ -236,8 +240,10 @@ export default function TravelPinsSearchBar({ onLocationSelect }) {
           {/* Clear Button */}
           {searchQuery && (
             <button
+              type="button"
               onClick={clearSearch}
-              className={`flex items-center justify-center w-10 h-10 mr-1 rounded-full transition-all duration-200 ${
+              aria-label={t('travel_pins.search.clear')}
+              className={`flex items-center justify-center w-11 h-11 mr-0.5 rounded-full transition-all duration-200 select-none active:bg-gray-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 ${
                 isFocused 
                   ? 'text-gray-400 hover:text-gray-600 hover:bg-gray-100' 
                   : 'text-gray-300 hover:text-gray-500 hover:bg-gray-50'
@@ -256,7 +262,6 @@ export default function TravelPinsSearchBar({ onLocationSelect }) {
         <div 
           ref={dropdownRef}
           className="absolute top-full left-0 right-0 mt-2 bg-white rounded-2xl shadow-2xl border border-gray-100 overflow-hidden z-50 backdrop-blur-sm"
-          style={{ minWidth: '320px' }}
         >
           {/* Header */}
           <div className="px-4 py-3 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
@@ -273,12 +278,13 @@ export default function TravelPinsSearchBar({ onLocationSelect }) {
           </div>
 
           {/* Suggestions List */}
-          <div className="max-h-80 overflow-y-auto">
+          <div className="max-h-80 overflow-y-auto overscroll-contain">
             {searchSuggestions.map((suggestion, index) => (
               <button
+                type="button"
                 key={`${suggestion.id}-${index}`}
                 onClick={() => handleLocationSelect(suggestion)}
-                className={`w-full px-4 py-3 text-left transition-all duration-200 flex items-center gap-3 ${
+                className={`w-full px-4 py-3 text-left transition-all duration-200 flex items-center gap-3 select-none active:bg-blue-100 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-indigo-500 ${
                   index === selectedIndex
                     ? 'bg-gradient-to-r from-blue-50 to-indigo-50 border-l-4 border-blue-400'
                     : 'hover:bg-gradient-to-r hover:from-gray-50 hover:to-blue-50 border-l-4 border-transparent'

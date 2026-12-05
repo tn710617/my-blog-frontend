@@ -15,6 +15,7 @@ export default function useBackToClose(open, onClose) {
     const id = useId()
     const onCloseRef = useRef(onClose)
     const activeRef = useRef(false)
+    const poppedRef = useRef(false)
 
     useEffect(() => {
         onCloseRef.current = onClose
@@ -29,6 +30,7 @@ export default function useBackToClose(open, onClose) {
         const handlePopState = (event) => {
             // 往前一頁回到這個面板自己那一筆時不算關閉
             if (event.state?.[SHEET_KEY] === id) return
+            poppedRef.current = true
             onCloseRef.current?.()
         }
         window.addEventListener("popstate", handlePopState)
@@ -43,6 +45,15 @@ export default function useBackToClose(open, onClose) {
             })
         }
     }, [open, id])
+
+    // 頁面在 onClose 裡沒關面板時補回返回鍵用掉的那一筆,下一次返回仍只動面板(決策 23vsz-1 第 3 點)。
+    useEffect(() => {
+        if (!poppedRef.current) return
+        poppedRef.current = false
+        if (open && window.history.state?.[SHEET_KEY] !== id) {
+            window.history.pushState({...(window.history.state ?? {}), [SHEET_KEY]: id}, "")
+        }
+    })
 }
 
 // 面板裡的連結用這個換頁:目前停在面板那一筆紀錄上時,用新頁面取代它(navigate 的 replace),
