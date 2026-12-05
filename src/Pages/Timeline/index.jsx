@@ -24,7 +24,7 @@ export function toYearSections(groupedPosts) {
         .sort((a, b) => b.year.localeCompare(a.year))
 }
 
-// 文章年表頁(決策 18-1 第 4 點):依年分段、預設全展開、上方年份跳轉;每篇一行(日期、可點的標題、語系);
+// 文章年表頁(決策 18-1 第 4 點):依年分段、預設全展開、年份跳轉(手機寬在列表上方、電腦寬在左側欄,票 35vsz);每篇一行(日期、可點的標題、語系);
 // 每年一條篇數長條;預設只列程式技術,「含生活文」開關只在登入後出現(需求方:只有自己會用到)。
 export default function Timeline() {
     const intl = useIntl()
