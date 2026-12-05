@@ -4,7 +4,7 @@ import {useDeletePost} from "../../APIs/posts";
 import {MdDelete} from "react-icons/md";
 import toast from "react-hot-toast";
 import {useSheetNavigate} from "../../hooks/useBackToClose";
-import DeleteConfirmationModal from "./DeleteConfirmationModal";
+import DeleteConfirmationSheet from "./DeleteConfirmationSheet";
 import {POST_ACTION_CLASS} from "./postActionClass";
 
 
@@ -37,7 +37,7 @@ export default function DeleteButton({postId}) {
                 <MdDelete className={"text-xl"}/>
                 {intl.formatMessage({id: "show_post.delete_button"})}
             </button>
-            <DeleteConfirmationModal open={showDeleteConfirmation}
+            <DeleteConfirmationSheet open={showDeleteConfirmation}
                                      handleGoBackButtonClick={handleDeleteConfirmButtonClick}
                                      onHide={() => setShowDeleteConfirmation(false)}
                                      isLoading={deletePost.isPending}

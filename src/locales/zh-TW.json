@@ -32,6 +32,7 @@
   "show_post.delete_post_confirm_modal.body": "此動作無法復原, 您確定要刪除嗎？",
   "show_post.delete_post_confirm_modal.confirm": "確定刪除",
   "show_post.delete_post_confirm_modal.cancel": "取消",
+  "show_post.copy_code": "複製程式碼",
   "nav.login_button": "芝麻開門",
   "nav.logout_button": "芝麻關門",
   "nav.search_button": "搜尋",

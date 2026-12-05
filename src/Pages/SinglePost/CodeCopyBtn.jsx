@@ -1,8 +1,10 @@
 import React, {useEffect} from "react";
 import {FaCopy} from "react-icons/fa";
 import {FaCheckSquare} from "react-icons/fa";
+import {useIntl} from "react-intl";
 
 export default function CodeCopyBtn({children}) {
+    const intl = useIntl()
     const [copyOk, setCopyOk] = React.useState(false);
 
     const icon = copyOk ? <FaCheckSquare className="text-white"/> : <FaCopy/>;
@@ -34,9 +36,11 @@ export default function CodeCopyBtn({children}) {
     }, [children, copyOk])
 
     return (
+        // 點擊區 44px、按下縮一下(票 34vsz)
         <div
-            className="text-white absolute right-2 top-3 text-2xl cursor-pointer transition-all duration-300 ease-in-out hover:transform hover:scale-110 hover:opacity-90">
-            <button onClick={() => setCopyOk(true)}>{icon}</button>
+            className="text-white absolute right-0 top-1 text-2xl cursor-pointer transition-all duration-300 ease-in-out hover:transform hover:scale-110 hover:opacity-90">
+            <button type="button" aria-label={intl.formatMessage({id: "show_post.copy_code"})} onClick={() => setCopyOk(true)}
+                    className="flex h-11 w-11 items-center justify-center rounded-lg active:scale-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">{icon}</button>
         </div>
     )
 }

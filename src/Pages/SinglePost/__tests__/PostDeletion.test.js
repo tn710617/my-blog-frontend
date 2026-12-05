@@ -5,7 +5,7 @@ import { IntlProvider } from 'react-intl'
 import { MemoryRouter } from 'react-router'
 import { vi } from 'vitest'
 import DeleteButton from '../DeleteButton'
-import DeleteConfirmationModal from '../DeleteConfirmationModal'
+import DeleteConfirmationSheet from '../DeleteConfirmationSheet'
 import en from '../../../locales/en.json'
 
 // Mock the delete post API
@@ -60,13 +60,13 @@ describe('Post Deletion Components', () => {
     vi.clearAllMocks()
   })
 
-  describe('DeleteConfirmationModal', () => {
+  describe('DeleteConfirmationSheet', () => {
     const mockHandleGoBack = vi.fn()
     const mockOnHide = vi.fn()
 
     it('renders confirmation modal with proper texts from locale', () => {
       renderWithProviders(
-        <DeleteConfirmationModal 
+        <DeleteConfirmationSheet 
           open={true}
           handleGoBackButtonClick={mockHandleGoBack}
           onHide={mockOnHide}
@@ -81,7 +81,7 @@ describe('Post Deletion Components', () => {
 
     it('does not render when open is false', () => {
       renderWithProviders(
-        <DeleteConfirmationModal 
+        <DeleteConfirmationSheet 
           open={false}
           handleGoBackButtonClick={mockHandleGoBack}
           onHide={mockOnHide}
@@ -94,7 +94,7 @@ describe('Post Deletion Components', () => {
 
     it('calls handleGoBackButtonClick when confirm button is clicked', () => {
       renderWithProviders(
-        <DeleteConfirmationModal 
+        <DeleteConfirmationSheet 
           open={true}
           handleGoBackButtonClick={mockHandleGoBack}
           onHide={mockOnHide}
@@ -109,7 +109,7 @@ describe('Post Deletion Components', () => {
 
     it('applies danger styling to modal', () => {
       renderWithProviders(
-        <DeleteConfirmationModal 
+        <DeleteConfirmationSheet 
           open={true}
           handleGoBackButtonClick={mockHandleGoBack}
           onHide={mockOnHide}

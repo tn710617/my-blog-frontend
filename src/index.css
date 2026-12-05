@@ -44,3 +44,10 @@ code {
 .markdown > :is(h2, h3, h4, h5, h6) {
   scroll-margin-top: 5rem;
 }
+/* 文章內直接寫的圖、影片、內嵌框不比畫面寬(票 34vsz);同樣要寫在 all: revert 之後。 */
+.markdown :is(img, video, iframe) {
+  max-width: 100%;
+}
+.markdown :is(img, video) {
+  height: auto;
+}

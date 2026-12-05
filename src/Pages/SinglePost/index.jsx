@@ -14,6 +14,11 @@ import NotFound from "../../Components/NotFound";
 import usePageMeta, {toDescription} from "../../hooks/usePageMeta";
 import RelatedPosts from "./RelatedPosts";
 
+// 版面(決策 23vsz-1 第 2、6 點,票 34vsz):文章外框最寬 max-w-3xl 置中,寬螢幕上內文一行不會橫跨整個畫面;
+// 手機寬左右各留一點邊,內文的表格、圖、程式碼、iframe 不撐出畫面(PostBody、TableComponent、src/index.css)。
+const ARTICLE_WRAPPER_CLASS = "mx-auto w-full max-w-3xl px-3 py-4 lg:py-8"
+const ARTICLE_CLASS = "flex min-w-0 flex-col gap-4 rounded-xl shadow-xl bg-gray-50 px-4 py-7 sm:px-8 break-words"
+
 export default function SinglePost() {
     const isLoggedIn = useAuthStore((state) => state.isLoggedIn)
     const [searchParams] = useSearchParams()
@@ -44,9 +49,8 @@ export default function SinglePost() {
 
     return (
         isShown ?
-        <div className={"m-4 flex justify-between"}>
-            <div className={"lg:block hidden lg:1/12 xl:w-1/6"}/>
-            <div className={"flex flex-col gap-4 rounded-xl w-full 2xl:w-7/12 shadow-xl bg-gray-50 px-4 py-7"}>
+        <div className={ARTICLE_WRAPPER_CLASS}>
+            <article className={ARTICLE_CLASS}>
                 {data.is_draft &&
                     <div>
                         <span data-testid={"draft-badge"}
@@ -54,10 +58,10 @@ export default function SinglePost() {
                             {intl.formatMessage({id: "show_post.draft_badge"})}
                         </span>
                     </div>}
-                <div className={"font-semibold text-4xl"}>{data.post_title}</div>
+                <h1 className={"font-semibold text-3xl sm:text-4xl"}>{data.post_title}</h1>
                 {
                     isLoggedIn &&
-                    <div className={"flex flex-wrap gap-2 text-gray-400"}>
+                    <div className={"flex flex-wrap items-center gap-1 -ml-2 text-gray-400"}>
                         {/* 發布只對草稿有效(決策 18-1 第 2 點),公開與不公開文章不出現這一顆 */}
                         {data.is_draft && <>
                             <PublishButton postId={postId} onPublished={refetch}/>
@@ -73,12 +77,11 @@ export default function SinglePost() {
                 <PostBody content={data.post_content}/>
                 {/* 只在正常畫面這一支裡:找不到頁不去查相關文章(票 13 交辦) */}
                 <RelatedPosts post={data}/>
-            </div>
-            <div className={"lg:block hidden lg:1/12 xl:w-1/6"}/>
+            </article>
         </div>
         : isError ? (
-          <div className="m-4 flex justify-center">
-            <div className="rounded-xl w-full 2xl:w-7/12 bg-red-50 text-red-700 px-4 py-6 shadow">
+          <div className={ARTICLE_WRAPPER_CLASS}>
+            <div className="rounded-xl w-full bg-red-50 text-red-700 px-4 py-6 shadow">
               {intl.formatMessage({id: "show_post.load_failed"})}
             </div>
           </div>
@@ -89,9 +92,8 @@ export default function SinglePost() {
 // 文章資料回來前的佔位外框(票 14):跟文章同一個外框,內容換成灰條
 function PostSkeleton() {
     return (
-        <div className={"m-4 flex justify-between"} data-testid={"post-skeleton"} aria-busy={"true"}>
-            <div className={"lg:block hidden lg:1/12 xl:w-1/6"}/>
-            <div className={"flex flex-col gap-4 rounded-xl w-full 2xl:w-7/12 shadow-xl bg-gray-50 px-4 py-7 animate-pulse"}>
+        <div className={ARTICLE_WRAPPER_CLASS} data-testid={"post-skeleton"} aria-busy={"true"}>
+            <div className={ARTICLE_CLASS + " animate-pulse"}>
                 <div className={"h-10 w-3/4 rounded bg-gray-200"}/>
                 <div className={"h-4 w-1/2 rounded bg-gray-200"}/>
                 <div className={"h-4 w-1/3 rounded bg-gray-200"}/>
@@ -102,7 +104,6 @@ function PostSkeleton() {
                     <div className={"h-4 w-4/5 rounded bg-gray-200"}/>
                 </div>
             </div>
-            <div className={"lg:block hidden lg:1/12 xl:w-1/6"}/>
         </div>
     )
 }

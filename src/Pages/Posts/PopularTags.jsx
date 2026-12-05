@@ -45,7 +45,8 @@ export default function PopularTags({tags, setTags}) {
     }, [indexTags.status, indexTags.data, isSelectedTag, showMoreTags])
 
     const getTagClass = (id) => {
-        const defaultClass = "py-1 px-3 border border-2 border-blue-400 rounded-2xl text-xs font-semibold bg-slate-200 transition-colors duration-300 cursor-pointer"
+        // 標籤外觀維持小膠囊;after: 上下各外擴 8px,點擊區湊滿 44px 高(票 34vsz),列距 gap-y-4 讓上下兩列的點擊區不重疊
+        const defaultClass = "relative min-w-11 py-1 px-3 border border-2 border-blue-400 rounded-2xl text-xs font-semibold bg-slate-200 transition-colors duration-300 cursor-pointer after:absolute after:inset-x-0 after:-inset-y-2 after:content-[''] active:bg-slate-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500"
 
         const variableClass = isSelectedTag(id) ? " bg-slate-400" : " hover:bg-slate-400"
 
@@ -63,7 +64,7 @@ export default function PopularTags({tags, setTags}) {
     }, [indexTags.queryKey, isLoggedIn, queryClient]);
 
     return (
-        <div className={"flex flex-wrap gap-2"}>
+        <div className={"flex flex-wrap items-center gap-x-2 gap-y-4 py-2"}>
             {
                 indexTags.isSuccess &&
                 displayedTags.map(({id, tag_name}) => {
@@ -77,7 +78,7 @@ export default function PopularTags({tags, setTags}) {
                     )
                 })
             }
-            <button className={"text-gray-400 hover:text-gray-800"} onClick={() => setShowMoreTags(pre => !pre)}>
+            <button className={"min-h-11 px-1 rounded-lg text-gray-400 hover:text-gray-800 active:text-gray-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500"} onClick={() => setShowMoreTags(pre => !pre)}>
                 {showMoreTags ? 'show less tags ...' : 'show more tags ...'}
             </button>
         </div>
