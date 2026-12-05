@@ -50,7 +50,7 @@ export default function AComponent(incomingProps = {}) {
       href={href}
       {...rest}
       {...linkProps}
-      className="underline text-blue-600 hover:text-blue-800 visited:text-purple-600"
+      className="underline text-blue-600 hover:text-blue-800 active:text-blue-900 visited:text-purple-600"
     >
       {children}
     </a>
