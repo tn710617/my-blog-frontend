@@ -3,7 +3,6 @@ import {useLocation, useNavigate} from "react-router";
 import {useLocaleStore} from "../../stores";
 import {isSheetHistoryEntry} from "../../hooks/useBackToClose";
 
-// 換介面語言:電腦版上方的語言下拉(LocaleDropdown)與手機版「我的」面板(MePanel)共用。
 // 文章頁只有一個語系的內容,換語言時回首頁;從「我的」面板換的,首頁取代面板那一筆歷史紀錄(useBackToClose)。
 export default function useChangeLocale() {
     const location = useLocation()

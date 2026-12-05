@@ -3,7 +3,7 @@ import React from 'react'
 import fs from 'node:fs'
 import path from 'node:path'
 import { render, screen, fireEvent, within, waitFor } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
+import { MemoryRouter, useLocation } from 'react-router'
 import { IntlProvider } from 'react-intl'
 import en from '../../locales/en.json'
 import zhTW from '../../locales/zh-TW.json'
@@ -12,10 +12,10 @@ import { mockViewport, resetViewport } from '../../testUtils/mockViewport'
 vi.mock('../../APIs/categories', () => ({
   useCategories: () => ({ isSuccess: true, data: [] }),
 }))
-const { mockWalletLogin } = vi.hoisted(() => ({ mockWalletLogin: vi.fn() }))
+const { mockWalletLogin, mockLogout } = vi.hoisted(() => ({ mockWalletLogin: vi.fn(), mockLogout: vi.fn() }))
 vi.mock('../../APIs/auth', () => ({
   useLoginWithMetaMask: () => ({ mutateAsync: mockWalletLogin, isPending: false }),
-  useLogout: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useLogout: () => ({ mutateAsync: mockLogout, isPending: false }),
 }))
 let mockDrafts = []
 vi.mock('../../APIs/posts', () => ({
@@ -180,7 +180,7 @@ describe('手機寬的細頁首與「我的」面板', () => {
 })
 
 // 票 31vsz 驗收第 3 條(電腦寬那一半)
-describe('電腦寬:語言、登入與管理者入口排在上方導覽右側', () => {
+describe('電腦寬(1280 以上):語言、登入與管理者入口排在上方導覽右側', () => {
   beforeEach(() => mockViewport('desktop'))
 
   it('未登入:右側看得到語言切換與登入,沒有「我的」按鈕', () => {
@@ -223,6 +223,81 @@ describe('電腦寬:語言、登入與管理者入口排在上方導覽右側', 
     setLoggedIn(false)
     renderNav()
     expect(screen.queryByText(en['nav.settings'])).toBeNull()
+  })
+})
+
+// 決策 23vsz-1 第 6 點:中間寬度只求不超出、不重疊。
+describe('電腦寬 1024~1279、管理者登入:收進「我的」', () => {
+  beforeEach(() => mockViewport('laptop'))
+
+  const LocationDisplay = () => <div data-testid="location">{useLocation().pathname}</div>
+  const renderNavWithLocation = () => render(
+    <IntlProvider locale="en" messages={en}>
+      <MemoryRouter>
+        <Nav />
+        <LocationDisplay />
+      </MemoryRouter>
+    </IntlProvider>
+  )
+
+  const openMePanel = async () => {
+    const account = screen.getByTestId('desktop-account')
+    fireEvent.click(within(account).getByRole('button', { name: new RegExp(`^${en['nav.me']}`) }))
+    return screen.findByTestId('me-panel')
+  }
+
+  it('上方導覽右側只有「我的」(帶待審篇數),沒有整排的語言、寫文章、設定、登出', () => {
+    mockDrafts = [{ id: 1 }, { id: 2 }, { id: 3 }]
+    setLoggedIn(true)
+    renderNav()
+    const account = screen.getByTestId('desktop-account')
+    expect(within(account).getByRole('button', { name: new RegExp(`^${en['nav.me']}`) })).toBeInTheDocument()
+    expect(within(account).getByTestId('draft-count')).toHaveTextContent('3')
+    expect(within(account).queryByTestId('locale-dropdown')).toBeNull()
+    expect(within(account).queryByRole('link')).toBeNull()
+    expect(within(account).queryByText(en['nav.logout_button'])).toBeNull()
+    expectFiveMainLinks(within(screen.getByTestId('site-header')).getByTestId('main-nav'))
+  })
+
+  it('「我的」面板裡寫文章、設定(數字 3)、登出都有名字;點寫文章換到寫文章頁', async () => {
+    mockDrafts = [{ id: 1 }, { id: 2 }, { id: 3 }]
+    setLoggedIn(true)
+    renderNavWithLocation()
+    const panel = await openMePanel()
+
+    expect(within(panel).getByRole('group', { name: en['nav.me.language'] })).toBeInTheDocument()
+    expect(within(panel).getByRole('button', { name: en['nav.create_post'] })).toBeEnabled()
+    expect(within(panel).getByRole('button', { name: new RegExp(en['nav.settings']) })).toBeEnabled()
+    expect(within(panel).getByTestId('draft-count')).toHaveTextContent('3')
+    expect(within(panel).getByRole('button', { name: en['nav.logout_button'] })).toBeEnabled()
+
+    fireEvent.click(within(panel).getByRole('button', { name: en['nav.create_post'] }))
+    expect(screen.getByTestId('location')).toHaveTextContent('/create-post')
+  })
+
+  it('面板裡點設定換到設定頁', async () => {
+    setLoggedIn(true)
+    renderNavWithLocation()
+    const panel = await openMePanel()
+    fireEvent.click(within(panel).getByRole('button', { name: new RegExp(en['nav.settings']) }))
+    expect(screen.getByTestId('location')).toHaveTextContent('/settings')
+  })
+
+  it('面板裡點登出會登出', async () => {
+    setLoggedIn(true)
+    renderNav()
+    const panel = await openMePanel()
+    fireEvent.click(within(panel).getByRole('button', { name: en['nav.logout_button'] }))
+    await waitFor(() => expect(mockLogout).toHaveBeenCalledTimes(1))
+  })
+
+  it('未登入:照舊是語言切換與登入,沒有「我的」', () => {
+    setLoggedIn(false)
+    renderNav()
+    const account = screen.getByTestId('desktop-account')
+    expect(within(account).getByTestId('locale-dropdown')).toBeInTheDocument()
+    expect(within(account).getByText(en['nav.login_button'])).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: new RegExp(`^${en['nav.me']}`) })).toBeNull()
   })
 })
 

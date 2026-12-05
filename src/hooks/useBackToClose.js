@@ -7,6 +7,10 @@ import {useNavigate} from "react-router";
 // 不留下一筆多餘的上一頁。守它的是 src/Components/__tests__/BottomSheet.test.js。
 const SHEET_KEY = "__bottomSheet"
 
+// 目前開著的面板。關掉一個面板、同一下打開另一個時(「我的」面板裡按登入,票 37vsz),
+// 新面板看得出腳下那一筆屬於已經關掉的面板,就接手那一筆、不再多推一筆。
+const openSheetIds = new Set()
+
 export function isSheetHistoryEntry(state = window.history.state) {
     return Boolean(state && state[SHEET_KEY])
 }
@@ -16,15 +20,28 @@ export default function useBackToClose(open, onClose) {
     const onCloseRef = useRef(onClose)
     const activeRef = useRef(false)
     const poppedRef = useRef(false)
+    const unmountedRef = useRef(false)
 
     useEffect(() => {
         onCloseRef.current = onClose
     }, [onClose])
 
     useEffect(() => {
+        unmountedRef.current = false
+        return () => {
+            unmountedRef.current = true
+        }
+    }, [])
+
+    useEffect(() => {
         if (!open) return undefined
         activeRef.current = true
-        if (window.history.state?.[SHEET_KEY] !== id) {
+        openSheetIds.add(id)
+        const currentSheetId = window.history.state?.[SHEET_KEY]
+        if (currentSheetId && currentSheetId !== id && !openSheetIds.has(currentSheetId)) {
+            // 舊面板退那一筆的檢查(下面的 queueMicrotask)看到這一筆已換成新面板的,就不退
+            window.history.replaceState({...window.history.state, [SHEET_KEY]: id}, "")
+        } else if (currentSheetId !== id) {
             window.history.pushState({...(window.history.state ?? {}), [SHEET_KEY]: id}, "")
         }
         const handlePopState = (event) => {
@@ -37,10 +54,13 @@ export default function useBackToClose(open, onClose) {
         return () => {
             window.removeEventListener("popstate", handlePopState)
             activeRef.current = false
+            openSheetIds.delete(id)
             // 晚一拍再退:React 開發模式的 StrictMode 會把 effect 拆掉立刻重跑一次,
-            // 重跑時 activeRef 又是 true,這一筆紀錄要留著
+            // 重跑時 activeRef 又是 true,這一筆紀錄要留著。
+            // 面板連同元件整個被卸下時不退:history.back() 晚一點才送出 popstate,
+            // 那時若已有別的面板打開,會被這一次退回關掉(票 37vsz);留下的那一筆由下一個打開的面板接手。
             queueMicrotask(() => {
-                if (activeRef.current) return
+                if (activeRef.current || unmountedRef.current) return
                 if (window.history.state?.[SHEET_KEY] === id) window.history.back()
             })
         }
