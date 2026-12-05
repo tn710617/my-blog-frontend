@@ -5,23 +5,34 @@ import {useEffect, useState} from "react";
 // 版面上的 CSS 用 `lg:` 前綴,與這裡是同一條線。
 export const DESKTOP_QUERY = "(min-width: 1024px)"
 
-function matchesDesktop() {
+// 電腦寬裡再分一條 1280px(Tailwind 的 xl):1024~1279 管理者登入後,頁首右側收進「我的」(票 38vsz)。
+export const WIDE_DESKTOP_QUERY = "(min-width: 1280px)"
+
+function matches(query) {
     if (typeof window === "undefined" || typeof window.matchMedia !== "function") return false
-    return window.matchMedia(DESKTOP_QUERY).matches
+    return window.matchMedia(query).matches
 }
 
-// 瀏覽器沒有 matchMedia(例如測試用的 jsdom)時當成手機寬。
-export default function useIsDesktop() {
-    const [isDesktop, setIsDesktop] = useState(matchesDesktop)
+// 瀏覽器沒有 matchMedia(例如測試用的 jsdom)時當成不符合,也就是手機寬。
+function useMediaQuery(query) {
+    const [isMatch, setIsMatch] = useState(() => matches(query))
 
     useEffect(() => {
         if (typeof window.matchMedia !== "function") return undefined
-        const query = window.matchMedia(DESKTOP_QUERY)
-        const handleChange = (event) => setIsDesktop(event.matches)
-        setIsDesktop(query.matches)
-        query.addEventListener("change", handleChange)
-        return () => query.removeEventListener("change", handleChange)
-    }, [])
+        const mediaQuery = window.matchMedia(query)
+        const handleChange = (event) => setIsMatch(event.matches)
+        setIsMatch(mediaQuery.matches)
+        mediaQuery.addEventListener("change", handleChange)
+        return () => mediaQuery.removeEventListener("change", handleChange)
+    }, [query])
 
-    return isDesktop
+    return isMatch
+}
+
+export default function useIsDesktop() {
+    return useMediaQuery(DESKTOP_QUERY)
+}
+
+export function useIsWideDesktop() {
+    return useMediaQuery(WIDE_DESKTOP_QUERY)
 }

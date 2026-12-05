@@ -16,9 +16,10 @@ export const LOCALE_OPTIONS = [
 
 const ROW_CLASS = "flex min-h-[52px] w-full items-center gap-3 rounded-xl px-3 text-left text-base font-medium text-gray-800 transition-colors hover:bg-gray-100 active:bg-gray-200 select-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 disabled:opacity-60"
 
-// 手機版「我的」面板(決策 23vsz-1 第 5 點):讀者只看到語言切換與登入;
+// 「我的」面板(決策 23vsz-1 第 5 點):讀者只看到語言切換與登入;
 // 管理者登入後多出寫文章、設定(含 passkey 管理,有待審草稿時顯示篇數)與登出。
-// 電腦寬時同樣的東西排在上方導覽右側(Nav/index.jsx 的 DesktopAccount)。
+// 手機寬一律用它;電腦寬 1280 以上同樣的東西排在上方導覽右側(Nav/index.jsx 的 DesktopAccount),
+// 1024~1279 管理者登入後排不下,仍用這個面板(票 38vsz)。
 export default function MePanel({open, onClose}) {
     const intl = useIntl()
     const isLoggedIn = useAuthStore((state) => state.isLoggedIn)
