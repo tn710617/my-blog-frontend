@@ -1,5 +1,5 @@
 import React, {useState} from 'react'
-import {render, screen, fireEvent, waitFor} from '@testing-library/react'
+import {render, screen, fireEvent, waitFor, within} from '@testing-library/react'
 import {BrowserRouter, useLocation} from 'react-router'
 import {IntlProvider} from 'react-intl'
 import en from '../../locales/en.json'
@@ -112,6 +112,86 @@ describe('返回鍵只關面板:頁面在面板內退一步', () => {
 
         await waitFor(() => expect(screen.queryByTestId('bottom-sheet')).toBeNull())
         expect(window.location.pathname + window.location.search).toBe('/some-page?x=1')
+    })
+})
+
+// 票 37vsz:「我的」面板裡按登入,是關掉一個面板、同一下打開另一個
+function SwapHarness() {
+    const [which, setWhich] = useState(null)
+    return (
+        <>
+            <button type="button" onClick={() => setWhich('a')}>open a</button>
+            <BottomSheet open={which === 'a'} onClose={() => setWhich(null)} title="A" testId="sheet-a">
+                <button type="button" onClick={() => setWhich('b')}>swap to b</button>
+            </BottomSheet>
+            <BottomSheet open={which === 'b'} onClose={() => setWhich(null)} title="B" testId="sheet-b">
+                <p>b content</p>
+            </BottomSheet>
+        </>
+    )
+}
+
+describe('返回鍵只關面板:關掉一個面板、同一下打開另一個', () => {
+    beforeEach(() => mockViewport('mobile'))
+
+    const renderSwap = () => render(
+        <IntlProvider locale="en" messages={en}>
+            <BrowserRouter>
+                <SwapHarness/>
+            </BrowserRouter>
+        </IntlProvider>
+    )
+
+    // 回傳打開 A 之後的歷史筆數,讓測試比對換成 B 之後沒有多一筆
+    const swap = async () => {
+        fireEvent.click(screen.getByText('open a'))
+        const swapButton = await screen.findByText('swap to b')
+        const lengthWithA = window.history.length
+        fireEvent.click(swapButton)
+        await screen.findByTestId('sheet-b')
+        await waitFor(() => expect(screen.queryByTestId('sheet-a')).toBeNull())
+        return lengthWithA
+    }
+
+    it('新面板接手舊面板那一筆,用關閉鈕關掉後退回打開前那一筆', async () => {
+        renderSwap()
+        const lengthWithA = await swap()
+        expect(window.history.length).toBe(lengthWithA)
+
+        fireEvent.click(within(screen.getByTestId('sheet-b')).getByRole('button', {name: en['sheet.close']}))
+
+        await waitFor(() => expect(screen.queryByTestId('sheet-b')).toBeNull())
+        await waitFor(() => expect(isSheetHistoryEntry()).toBe(false))
+        expect(window.location.pathname + window.location.search).toBe('/some-page?x=1')
+    })
+
+    it('按一次返回就關掉新面板,而且已經回到打開前那一筆', async () => {
+        renderSwap()
+        await swap()
+
+        window.history.back()
+
+        await waitFor(() => expect(screen.queryByTestId('sheet-b')).toBeNull())
+        await waitFor(() => expect(isSheetHistoryEntry()).toBe(false))
+        expect(window.location.pathname + window.location.search).toBe('/some-page?x=1')
+    })
+})
+
+describe('返回鍵只關面板:面板開著時整個被卸下', () => {
+    beforeEach(() => mockViewport('mobile'))
+
+    it('不替它退那一筆,緊接著打開的面板不會被那一次退回關掉', async () => {
+        const first = renderHarness()
+        await openSheet()
+        first.unmount()
+        // 讓卸下時排的那一拍先跑完,再在 popstate 送到之前打開下一個面板
+        await Promise.resolve()
+        renderHarness()
+        fireEvent.click(screen.getByText('open sheet'))
+        await new Promise((resolve) => setTimeout(resolve, 50))
+
+        expect(screen.getByTestId('bottom-sheet')).toBeInTheDocument()
+        expect(isSheetHistoryEntry()).toBe(true)
     })
 })
 

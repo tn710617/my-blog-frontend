@@ -97,9 +97,9 @@ describe('SearchResultDropdown Component', () => {
       />
     )
 
-    const container = document.querySelector('.max-h-\\[80vh\\]')
-    expect(container).toBeInTheDocument()
-    expect(container.className).toContain('overflow-y-auto')
+    // 票 37vsz:清單不自己捲,捲動交給外框(共用底部面板的內容區)
+    expect(document.querySelector('.overflow-y-auto')).toBeNull()
+    expect(document.querySelector('.max-h-\\[80vh\\]')).toBeNull()
   })
 
   it('renders divider line', () => {

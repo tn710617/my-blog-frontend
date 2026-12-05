@@ -1,10 +1,10 @@
 import React from "react";
 import CategoryIcon from "../CategoryIcon";
-import {useNavigate} from "react-router";
+import {useSheetNavigate} from "../../hooks/useBackToClose";
 import removeMd from "remove-markdown";
 
 export default function SearchResult({searchedPosts, setShowSearchBoxComponent, selectedResultIndex}) {
-    const navigate = useNavigate()
+    const navigate = useSheetNavigate()
     const handleSearchedPostClick = (event) => {
         const postId = event.target.id
         navigate(`/single-post?post_id=${postId}`)
@@ -24,7 +24,7 @@ export default function SearchResult({searchedPosts, setShowSearchBoxComponent, 
                             return (
                                 <div
                                     key={id}
-                                    className={`px-1 group rounded m-0 cursor-pointer relative ${
+                                    className={`px-1 py-1 group rounded m-0 cursor-pointer relative select-none active:bg-gray-200 ${
                                         isSelected ? 'bg-gray-100' : 'hover:bg-gray-100'
                                     }`}
                                 >

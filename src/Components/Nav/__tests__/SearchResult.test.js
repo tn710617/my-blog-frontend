@@ -208,7 +208,7 @@ describe('SearchResult Component', () => {
     // Click on the first post
     fireEvent.click(clickableOverlays[0])
 
-    expect(mockNavigate).toHaveBeenCalledWith('/single-post?post_id=1')
+    expect(mockNavigate).toHaveBeenCalledWith('/single-post?post_id=1', { replace: false })
     expect(mockSetShowSearchBoxComponent).toHaveBeenCalledWith(false)
   })
 
@@ -224,11 +224,11 @@ describe('SearchResult Component', () => {
 
     // Click on second post
     fireEvent.click(clickableOverlays[1])
-    expect(mockNavigate).toHaveBeenCalledWith('/single-post?post_id=2')
+    expect(mockNavigate).toHaveBeenCalledWith('/single-post?post_id=2', { replace: false })
 
     // Click on third post
     fireEvent.click(clickableOverlays[2])
-    expect(mockNavigate).toHaveBeenCalledWith('/single-post?post_id=3')
+    expect(mockNavigate).toHaveBeenCalledWith('/single-post?post_id=3', { replace: false })
 
     expect(mockSetShowSearchBoxComponent).toHaveBeenCalledTimes(2)
   })
@@ -357,6 +357,6 @@ describe('SearchResult Component', () => {
     const clickableOverlay = document.querySelector('.after\\:absolute.after\\:inset-0')
     fireEvent.click(clickableOverlay)
     
-    expect(mockNavigate).toHaveBeenCalledWith('/single-post?post_id=42')
+    expect(mockNavigate).toHaveBeenCalledWith('/single-post?post_id=42', { replace: false })
   })
 })

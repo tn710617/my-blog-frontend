@@ -1,13 +1,21 @@
 import React, {useEffect, useState} from "react";
-import Modal from "./Modal";
+import {AiOutlineCheck} from "react-icons/ai";
+import BottomSheet from "./BottomSheet";
 import Spinner from "./Spinner";
 import {useLoginModalStore} from "../stores";
 import {useLoginWithMetaMask} from "../APIs/auth";
 import {usePasskeyLogin} from "../APIs/passkeys";
 import {useIntl} from "react-intl";
 
+const BUTTON_BASE_CLASS = "inline-flex min-h-[44px] w-full items-center justify-center rounded-lg px-3 text-sm transition-colors select-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+const PRIMARY_BUTTON_CLASS = `${BUTTON_BASE_CLASS} font-semibold text-white bg-indigo-600 shadow-sm hover:bg-indigo-500 active:bg-indigo-700 focus-visible:outline-indigo-600`
+const SECONDARY_BUTTON_CLASS = `${BUTTON_BASE_CLASS} font-semibold text-gray-700 bg-gray-100 shadow-sm hover:bg-gray-200 active:bg-gray-300 focus-visible:outline-indigo-500`
+const QUIET_BUTTON_CLASS = `${BUTTON_BASE_CLASS} font-medium text-gray-500 hover:text-gray-700 hover:bg-gray-50 active:bg-gray-100 focus-visible:outline-indigo-500`
+const LINK_BUTTON_CLASS = `${BUTTON_BASE_CLASS} text-gray-500 underline-offset-4 hover:text-indigo-600 hover:underline active:text-indigo-700 focus-visible:outline-indigo-500`
+
 // 登入小視窗(決策 15-1 第 3 點):主按鈕是 passkey;錢包登入(含手機 WalletConnect、切換帳號)收在
 // 「改用錢包登入」底下,點了才展開。passkey 取消或失敗時停在原畫面,不自動轉去錢包。
+// 外框是全站共用的底部面板(決策 23vsz-1 第 3 點②,票 37vsz):手機寬從底部滑上、電腦寬置中,返回鍵只關它。
 export default function LoginModal() {
     const loginWithPasskey = usePasskeyLogin()
     const loginWithMetaMask = useLoginWithMetaMask()
@@ -66,27 +74,36 @@ export default function LoginModal() {
     }
 
     return (
-        <Modal title={intl.formatMessage({id: "login_modal.title"})} open={showLoginModal}
-               handleGoBackButtonClick={handlePasskeyLogin}
-               goBackButtonText={intl.formatMessage({id: "login_modal.passkey_button"})} body={""}
-               isLoading={loginWithPasskey.isPending}
-               onHide={() => setShowLoginModal(false)}
-               type={"info"}
-        >
+        <BottomSheet title={intl.formatMessage({id: "login_modal.title"})} open={Boolean(showLoginModal)}
+                     onClose={() => setShowLoginModal(false)} testId="login-sheet">
+            <div className="flex flex-col items-center pt-2 pb-1 select-none">
+                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-green-100">
+                    <AiOutlineCheck className="h-6 w-6 text-green-600" aria-hidden="true"/>
+                </div>
+            </div>
+            <div className="mt-4">
+                <button
+                    type="button"
+                    className={PRIMARY_BUTTON_CLASS}
+                    onClick={handlePasskeyLogin}
+                >
+                    {loginWithPasskey.isPending ? <Spinner/> : intl.formatMessage({id: "login_modal.passkey_button"})}
+                </button>
+            </div>
             <div className="mt-4 border-t border-gray-100 pt-3">
                 {
                     showWalletOptions
                         ? <div className="space-y-2">
                             <button
                                 type="button"
-                                className="inline-flex w-full justify-center rounded-md px-3 py-2 text-sm font-semibold text-gray-700 bg-gray-100 shadow-sm hover:bg-gray-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+                                className={SECONDARY_BUTTON_CLASS}
                                 onClick={handleWalletLogin}
                             >
                                 {loginWithMetaMask.isPending ? <Spinner/> : intl.formatMessage({id: "login_modal.button_text"})}
                             </button>
                             <button
                                 type="button"
-                                className="inline-flex w-full justify-center rounded-md px-3 py-2 text-sm font-medium text-gray-500 hover:text-gray-700 hover:bg-gray-50"
+                                className={QUIET_BUTTON_CLASS}
                                 onClick={handleSwitchAccount}
                             >
                                 {intl.formatMessage({id: "login_modal.switch_account"})}
@@ -94,13 +111,13 @@ export default function LoginModal() {
                         </div>
                         : <button
                             type="button"
-                            className="w-full text-center text-sm text-gray-500 underline-offset-4 hover:text-indigo-600 hover:underline"
+                            className={LINK_BUTTON_CLASS}
                             onClick={() => setShowWalletOptions(true)}
                         >
                             {intl.formatMessage({id: "login_modal.use_wallet"})}
                         </button>
                 }
             </div>
-        </Modal>
+        </BottomSheet>
     )
 }
