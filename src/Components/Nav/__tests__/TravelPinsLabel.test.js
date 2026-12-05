@@ -4,10 +4,10 @@ import {IntlProvider} from 'react-intl'
 import {MemoryRouter} from 'react-router'
 import en from '../../../locales/en.json'
 import zhTW from '../../../locales/zh-TW.json'
-import TravelPinsButton from '../TravelPinsButton'
-import EnhancedMobileNav from '../EnhancedMobileNav'
+import MainNavLinks from '../MainNavLinks'
 
-// 票 13 驗收第 6 條:導覽列的旅遊地圖按鈕(電腦版 TravelPinsButton、手機版 EnhancedMobileNav)跟著語系。
+// 票 13 驗收第 6 條:導覽列的旅遊地圖入口跟著語系。票 31vsz 起手機、電腦是同一份主要導覽(MainNavLinks),
+// 手機排在底部、電腦排在上方。
 const messagesOf = {en, 'zh-TW': zhTW}
 
 const renderNav = (ui, locale) => render(
@@ -17,9 +17,9 @@ const renderNav = (ui, locale) => render(
 )
 
 describe.each([
-    ['電腦版', <TravelPinsButton/>],
-    ['手機版', <EnhancedMobileNav categories={[]}/>],
-])('導覽列的旅遊地圖按鈕(%s)', (_, ui) => {
+    ['電腦版', <MainNavLinks placement="top"/>],
+    ['手機版', <MainNavLinks placement="bottom"/>],
+])('導覽列的旅遊地圖入口(%s)', (_, ui) => {
     it('zh-TW 顯示「旅遊地圖」,沒有英文「Travel Pins」', () => {
         renderNav(ui, 'zh-TW')
         expect(screen.getByText('旅遊地圖')).toBeInTheDocument()

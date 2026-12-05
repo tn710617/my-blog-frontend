@@ -2,6 +2,25 @@
 @tailwind components;
 @tailwind utilities;
 
+/* 手機 App 體驗的全站基礎規則(決策 23vsz-1 第 3 點,票 31vsz):
+   點的時候不閃灰框、點下去不等三百毫秒;按鈕這類控制項長按不選字(內文照樣可選,所以不下在 body);
+   捲到頂或底時整頁不被拉動。懸停樣式只在有滑鼠的裝置生效,設定在 tailwind.config.js 的 hoverOnlyWhenSupported。 */
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: none;
+  }
+
+  a, button, input, select, textarea, label, summary, [role="button"] {
+    touch-action: manipulation;
+  }
+
+  button, [role="button"], [role="tab"] {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+}
+
 body {
   background-color: rgb(225, 227, 232);
   margin: 0;

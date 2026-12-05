@@ -115,14 +115,14 @@ export default function SearchBoxInput({
                     <button
                         type={"button"}
                         onClick={() => handleModeChange("fulltext")}
-                        className={`px-2 py-0.5 rounded ${searchMode === "fulltext" ? "bg-emerald-400 text-white" : "text-gray-500 hover:bg-gray-100"}`}
+                        className={`min-h-[44px] px-3 rounded active:scale-95 ${searchMode === "fulltext" ? "bg-emerald-400 text-white" : "text-gray-500 hover:bg-gray-100"}`}
                     >
                         {intl.formatMessage({id: "nav.search_box.mode.fulltext"})}
                     </button>
                     <button
                         type={"button"}
                         onClick={() => handleModeChange("semantic")}
-                        className={`px-2 py-0.5 rounded ${searchMode === "semantic" ? "bg-emerald-400 text-white" : "text-gray-500 hover:bg-gray-100"}`}
+                        className={`min-h-[44px] px-3 rounded active:scale-95 ${searchMode === "semantic" ? "bg-emerald-400 text-white" : "text-gray-500 hover:bg-gray-100"}`}
                     >
                         {intl.formatMessage({id: "nav.search_box.mode.semantic"})}
                     </button>
@@ -135,6 +135,8 @@ export default function SearchBoxInput({
                 <input
                     id={`${searchBoxInputIdPrefix}-search-box`}
                     type={'text'}
+                    inputMode={'search'}
+                    enterKeyHint={'search'}
                     ref={searchBoxInputRef}
                     placeholder={intl.formatMessage({id: isSemantic ? "nav.search_box.placeholder.semantic" : "nav.search_box.placeholder"})}
                     className={"border-0 outline-none w-full focus:text-black peer"}

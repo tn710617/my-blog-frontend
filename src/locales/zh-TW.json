@@ -364,5 +364,13 @@
   "about.weekly.card_body": "2022–2025 連續三年,讀官方英文版本公告,追 Laravel 9 到 12 的每一版並整理成筆記。",
   "about.weekly.card_link": "看全部週報",
   "about.evidence.docker_swarm_prune": "Docker Swarm 清理:正式環境的問題點",
-  "about.evidence.daily_assessment_employee_id": "日日考核作品集:員工編號"
+  "about.evidence.daily_assessment_employee_id": "日日考核作品集:員工編號",
+  "nav.tab.posts": "文章",
+  "nav.tab.timeline": "時間軸",
+  "nav.tab.about": "關於",
+  "nav.me": "我的",
+  "nav.me.language": "語言",
+  "nav.create_post": "寫文章",
+  "nav.settings.hint": "待審草稿、標籤、AI 鑰匙、passkey",
+  "sheet.close": "關閉"
 }

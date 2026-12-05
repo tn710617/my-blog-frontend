@@ -17,10 +17,12 @@ function PageLoading() {
     )
 }
 
+// 外殼高度用 100dvh:手機網址列伸縮時不被切到;手機寬底部留出底部五格導覽的高度(決策 23vsz-1 第 3 點,
+// 導覽在 Nav/MainNavLinks.jsx,1024px 起改排在上方、這段留白也拿掉)。
 export default function Layout() {
     return (
         <div
-            className={"h-screen relative flex flex-col justify-between selection:bg-green-300 selection:text-green-900"}>
+            className={"min-h-[100dvh] relative flex flex-col justify-between pb-[calc(56px+env(safe-area-inset-bottom))] lg:pb-0 selection:bg-green-300 selection:text-green-900"}>
             <div>
                 <Nav/>
                 <Suspense fallback={<PageLoading/>}>

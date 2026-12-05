@@ -28,7 +28,7 @@ export default function SearchBoxComponent({
 
     return (
         <div
-            className={`absolute left-0 top-0 w-screen h-screen backdrop-blur-sm z-10 ${showSearchBoxComponent || 'hidden'}`}
+            className={`fixed inset-0 overflow-y-auto overscroll-contain px-4 backdrop-blur-sm z-[60] ${showSearchBoxComponent || 'hidden'}`}
             onClick={handleComponentClick}
         >
             <SearchBoxInput showSearchResultDropdown={showSearchResultDropdown}
