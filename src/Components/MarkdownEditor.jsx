@@ -7,7 +7,7 @@ import * as CMVim from '@replit/codemirror-vim';
 import { EditorView, keymap } from '@codemirror/view';
 import { useCallback } from 'react';
 
-// 字級寫死 16px:手機點進編輯區時畫面才不會自己放大;不寫的話等寬字會被瀏覽器縮成 13px(票 36vsz)。
+// 字級寫死 16px:手機瀏覽器點進字級小於 16px 的輸入區會自己放大畫面;不寫的話等寬字型會套用瀏覽器的等寬預設字級,常見是 13px(票 36vsz)。
 // 編輯區自己捲到底時不帶動整頁。
 const editorTheme = EditorView.theme({
   '&': { fontSize: '16px' },
