@@ -13,7 +13,7 @@ const SHEET_TYPES = [MODAL_TYPES.DISPLAY, MODAL_TYPES.FORM, MODAL_TYPES.DELETE];
 // 旅遊地圖頁的彈出視窗:地圖點資訊、新增 / 編輯、刪除確認、離開前確認,共用一個底部面板
 // (決策 23vsz-1 第 3 點,票 32vsz;面板與返回鍵行為是票 31vsz 的 BottomSheet)。
 // 在這幾種之間切換時面板不關不開,瀏覽器歷史只多一筆;關閉鈕、Esc、點外面、往下滑、返回鍵都走 modalStore 的 stepBack,
-// 在面板內退一步,退到底才關。照片放大畫面不在這裡(OverlayRoot,票 33vsz 重做)。
+// 改過的表單先問要不要放棄、編輯退回地圖點資訊,其餘直接關。照片放大畫面不在這裡(OverlayRoot,票 33vsz 重做)。
 // 守它的是 __tests__/TravelPinsPageMobile.test.js。
 const PinSheet = () => {
     const intl = useIntl();

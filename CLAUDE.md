@@ -81,7 +81,7 @@ API 實際 base URL 在 `src/APIs/axios.js` 組成：`${VITE_API_URL}/${VITE_API
 ### 旅遊地圖頁(決策 23vsz-1 第 3、5 點,票 32vsz)
 - **版面**:`src/Pages/TravelPinsNew/index.jsx` 的地圖區塊(`data-testid="travel-pins-map-area"`)佔滿頁首與底部導覽之間,高度用 `100dvh` 扣掉頁首、手機寬的底部五格與安全區;頁首或底部導覽改高度時這裡的數字跟著改。浮動按鈕(定位、放地圖點、手機手勢切換)是 `absolute`、住在地圖區塊裡;區塊帶 `isolate`,`utils/zIndex.js` 那些大 z-index 只在區塊內比,不會蓋過頁首、底部導覽與底部面板。
 - **搜尋框**:`components/TravelPinsSearchBar.jsx`,浮在地圖上方(手機寬左右留邊、電腦寬靠左上),全站頁首沒有它;選了結果由 `hooks/useFlyToSearchResult.js` 把地圖飛過去。
-- **彈出視窗**:地圖點資訊、新增 / 編輯、刪除確認、離開前確認共用一個底部面板 `components/PinSheet.jsx`(全站的 `BottomSheet`)。在這幾種之間切換時面板不關不開;關閉鈕、Esc、點外面、往下滑、返回鍵都走 `stores/modalStore.ts` 的 `stepBack`:刪除確認退回地圖點資訊、改過內容的表單先問要不要放棄、離開前確認退回表單、沒改過的編輯退回地圖點資訊,其餘直接關,所以返回鍵不會離開地圖頁。照片放大畫面還在 `components/OverlayRoot.jsx`(票 33vsz 重做)。守它們的是 `src/Pages/TravelPinsNew/__tests__/TravelPinsPageMobile.test.js`。
+- **彈出視窗**:地圖點資訊、新增 / 編輯、刪除確認、離開前確認共用一個底部面板 `components/PinSheet.jsx`(全站的 `BottomSheet`)。在這幾種之間切換時面板不關不開;關閉鈕、Esc、點外面、往下滑、返回鍵都走 `stores/modalStore.ts` 的 `stepBack`:改過內容的表單先問要不要放棄、離開前確認退回表單、沒改過的編輯退回地圖點資訊,其餘(地圖點資訊、刪除確認、新增表單)直接關,所以返回鍵不會離開地圖頁;刪除確認的「取消」鈕另外退回地圖點資訊。照片放大畫面還在 `components/OverlayRoot.jsx`(票 33vsz 重做)。守它們的是 `src/Pages/TravelPinsNew/__tests__/TravelPinsPageMobile.test.js`。
 
 ### 目錄
 - `src/APIs/` —— 依 domain 分檔的 react-query hooks：`auth.js`、`passkeys.js`、`aiKeys.js`、`posts.js`、`categories.js`、`tags.js`、`travel-pins.js`、`motionAudios.js`；底層 `axios.js`（base URL、`withCredentials:true`、XSRF cookie 設定）與 `useAxios.js`（攔截器：401 開登入彈窗、403 導回首頁）。

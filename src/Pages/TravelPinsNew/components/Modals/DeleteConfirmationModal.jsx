@@ -10,7 +10,7 @@ const DeleteConfirmationModal = () => {
   const activeModal = useModalStore((s) => s.activeModal);
   const modalData = useModalStore((s) => s.modalData);
   const closeModal = useModalStore((s) => s.closeModal);
-  const stepBack = useModalStore((s) => s.stepBack);
+  const openModal = useModalStore((s) => s.openModal);
 
   const deletePinMutation = useDeleteTravelPin();
 
@@ -18,6 +18,9 @@ const DeleteConfirmationModal = () => {
 
   const pin = modalData.pin;
   const pinId = modalData.pinId || pin?.id;
+
+  // 取消:在同一個面板裡退回地圖點資訊(返回鍵、Esc、關閉鈕則是整個關掉,見 modalStore 的 stepBack)
+  const onCancel = () => openModal('display', { pin, pinId });
 
   const onConfirm = async () => {
     try {
@@ -61,7 +64,7 @@ const DeleteConfirmationModal = () => {
       </div>
 
       <div className={createModalClasses.actions()}>
-        <button type="button" onClick={stepBack} className={createModalClasses.button('secondary')}>
+        <button type="button" onClick={onCancel} className={createModalClasses.button('secondary')}>
           {t('travel_pins.delete_modal.cancel_button')}
         </button>
         <button type="button" onClick={onConfirm} disabled={deletePinMutation.isPending} className={createModalClasses.button('danger')}>

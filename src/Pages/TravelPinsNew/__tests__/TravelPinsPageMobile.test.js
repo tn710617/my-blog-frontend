@@ -135,7 +135,7 @@ describe('手機寬:彈出視窗是共用底部面板,返回鍵只關面板', ()
         expect(window.location.pathname).toBe('/travel-pins-new')
     })
 
-    it('刪除確認:按返回回到地圖點資訊,再按一次返回面板關掉、仍在地圖頁', async () => {
+    it('刪除確認:按一次返回整個面板關掉、仍在地圖頁', async () => {
         renderPage()
         const sheet = await openSheetAt('delete', {pin: PIN, pinId: PIN.id})
         expect(sheet).toHaveAttribute('data-variant', 'sheet')
@@ -143,15 +143,18 @@ describe('手機寬:彈出視窗是共用底部面板,返回鍵只關面板', ()
 
         act(() => window.history.back())
 
-        await waitFor(() => expect(screen.queryByText(en['travel_pins.delete_modal.delete_forever_button'])).toBeNull())
-        expect(within(screen.getByTestId('pin-sheet')).getByText(en['travel_pins.popup.edit_button'])).toBeInTheDocument()
-        // 返回鍵用掉的那一筆要補回來,否則下一次返回就離開地圖頁
-        await waitFor(() => expect(isSheetHistoryEntry()).toBe(true))
-
-        act(() => window.history.back())
-
         await waitFor(() => expect(screen.queryByTestId('pin-sheet')).toBeNull())
         expect(window.location.pathname).toBe('/travel-pins-new')
+    })
+
+    it('刪除確認按「取消」:在同一個面板裡退回地圖點資訊', async () => {
+        renderPage()
+        const sheet = await openSheetAt('delete', {pin: PIN, pinId: PIN.id})
+
+        fireEvent.click(within(sheet).getByText(en['travel_pins.delete_modal.cancel_button']))
+
+        expect(await within(screen.getByTestId('pin-sheet')).findByText(en['travel_pins.popup.edit_button'])).toBeInTheDocument()
+        expect(isSheetHistoryEntry()).toBe(true)
     })
 
     it('改了內容的編輯表單:按返回先問要不要放棄;再按返回回到表單,改過的內容還在', async () => {
@@ -201,14 +204,13 @@ describe('電腦寬:置中視窗,Esc 關閉', () => {
         await waitFor(() => expect(screen.queryByTestId('pin-sheet')).toBeNull())
     })
 
-    it('刪除確認按 Esc:回到地圖點資訊', async () => {
+    it('刪除確認按 Esc:整個面板關掉', async () => {
         renderPage()
         await openSheetAt('delete', {pin: PIN, pinId: PIN.id})
 
         fireEvent.keyDown(document.activeElement ?? document.body, {key: 'Escape'})
 
-        await waitFor(() => expect(screen.queryByText(en['travel_pins.delete_modal.delete_forever_button'])).toBeNull())
-        expect(within(screen.getByTestId('pin-sheet')).getByText(en['travel_pins.popup.edit_button'])).toBeInTheDocument()
+        await waitFor(() => expect(screen.queryByTestId('pin-sheet')).toBeNull())
     })
 })
 

@@ -138,7 +138,7 @@ const EditPinModal = () => {
               <div className="w-6 h-6 bg-gradient-to-br from-blue-400 to-blue-500 rounded-lg flex items-center justify-center text-white text-sm">📝</div>
               <h4 className="text-sm font-bold text-slate-700 uppercase tracking-wide">{t('travel_pins.form.title_label')}</h4>
             </div>
-            <input type="text" required value={title} onChange={(e) => setTitle(e.target.value)} className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" style={{ fontSize: '16px' }} placeholder={t('travel_pins.form.title_placeholder')} />
+            <input type="text" required value={title} onChange={(e) => setTitle(e.target.value)} className="w-full min-h-[44px] border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" style={{ fontSize: '16px' }} placeholder={t('travel_pins.form.title_placeholder')} />
           </div>
 
           <div className="space-y-3">
@@ -167,7 +167,7 @@ const EditPinModal = () => {
               <div className="w-6 h-6 bg-gradient-to-br from-green-400 to-emerald-500 rounded-lg flex items-center justify-center text-white text-sm">📅</div>
               <h4 className="text-sm font-bold text-slate-700 uppercase tracking-wide">{t('travel_pins.form.visit_date_label')}</h4>
             </div>
-            <input type="date" value={visitedAt} onChange={(e) => setVisitedAt(e.target.value)} className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-500" style={{ fontSize: '16px' }} />
+            <input type="date" value={visitedAt} onChange={(e) => setVisitedAt(e.target.value)} className="w-full min-h-[44px] border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-500" style={{ fontSize: '16px' }} />
           </div>
 
           <div className="space-y-3">
