@@ -226,8 +226,7 @@ describe('電腦寬(1280 以上):語言、登入與管理者入口排在上方�
   })
 })
 
-// 票 38vsz(決策 23vsz-1 第 6 點):1024~1279 寬登入後,右側整排放不下(英文介面 1024 寬量到超出畫面),
-// 語言與管理者入口收進「我的」面板;未登入與 1280 以上照舊。
+// 決策 23vsz-1 第 6 點:中間寬度只求不超出、不重疊。
 describe('電腦寬 1024~1279、管理者登入:收進「我的」', () => {
   beforeEach(() => mockViewport('laptop'))
 
@@ -257,7 +256,6 @@ describe('電腦寬 1024~1279、管理者登入:收進「我的」', () => {
     expect(within(account).queryByTestId('locale-dropdown')).toBeNull()
     expect(within(account).queryByRole('link')).toBeNull()
     expect(within(account).queryByText(en['nav.logout_button'])).toBeNull()
-    // 主要導覽五格照舊在上方
     expectFiveMainLinks(within(screen.getByTestId('site-header')).getByTestId('main-nav'))
   })
 

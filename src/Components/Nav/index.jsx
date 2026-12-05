@@ -23,7 +23,7 @@ const ICON_BUTTON_CLASS = "flex h-11 w-11 items-center justify-center rounded-fu
 // - 手機寬:頂端細頁首(左網站名稱、右「我的」),主要導覽是底部一排五格(MainNavLinks),
 //   「我的」打開共用底部面板(MePanel);
 // - 電腦寬:同樣五格排在上方導覽,語言、登入 / 管理者入口排在右側;
-//   1024~1279 管理者登入後右側排不下,語言與管理者入口收進「我的」(同一個 MePanel,電腦寬是置中視窗;票 38vsz)。
+//   1024~1279 管理者登入後語言與管理者入口收進「我的」,頁首才不超出畫面(決策 23vsz-1 第 6 點)。
 // 旅遊地圖的搜尋框住在地圖頁裡,頁首每一頁都一樣(決策 23vsz-1 第 5 點)。
 // 守它的是 Nav.test.js。
 export default function Nav() {
@@ -52,7 +52,6 @@ export default function Nav() {
         document.body.style.overflow = showSearchBoxComponent ? 'hidden' : 'unset'
     }, [showSearchBoxComponent])
 
-    // 拉寬到「我的」面板的內容已經排在上方導覽時,面板收掉
     useEffect(() => {
         if (!usesMePanel) setShowMePanel(false)
     }, [usesMePanel])
@@ -116,8 +115,6 @@ export default function Nav() {
     )
 }
 
-// 頁首的「我的」:手機寬一律用它;電腦寬 1024~1279 管理者登入後也用它,這時帶待審篇數,
-// 因為設定那一顆收進了面板(票 38vsz)。
 function MeButton({onClick, showDraftCount = false}) {
     const intl = useIntl()
     return (
@@ -134,12 +131,11 @@ function MeButton({onClick, showDraftCount = false}) {
     )
 }
 
-// 只在登入後掛上,才會去查待審篇數
 function MeDraftCount() {
     return <DraftCountBadge count={useDraftCount()}/>
 }
 
-// 電腦寬 1280 以上上方導覽右側(1024~1279 未登入時也是這一組):語言、登入;管理者登入後是寫文章、設定(含待審篇數)、登出。
+// 電腦寬上方導覽右側(1024~1279 管理者登入後改用「我的」,決策 23vsz-1 第 6 點):語言、登入;管理者登入後是寫文章、設定(含待審篇數)、登出。
 // 與「我的」面板(MePanel)是同一組東西。1024~1279px 語言只留國旗、搜尋只留圖示;
 // 管理者那三顆不到 1536px 只留圖示(名字在 aria-label 與 title),否則 1440 寬排不下一行。
 function DesktopAccount() {

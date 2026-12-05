@@ -5,7 +5,7 @@ import {useEffect, useState} from "react";
 // 版面上的 CSS 用 `lg:` 前綴,與這裡是同一條線。
 export const DESKTOP_QUERY = "(min-width: 1024px)"
 
-// 電腦寬裡再分一條 1280px(Tailwind 的 xl):1024~1279 管理者登入後,頁首右側收進「我的」(票 38vsz)。
+// 1280px(Tailwind 的 xl):1024~1279 管理者登入後頁首收進「我的」才不超出畫面(決策 23vsz-1 第 6 點)。
 export const WIDE_DESKTOP_QUERY = "(min-width: 1280px)"
 
 function matches(query) {

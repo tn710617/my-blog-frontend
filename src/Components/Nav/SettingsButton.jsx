@@ -4,7 +4,7 @@ import {useIntl} from "react-intl";
 import {MdSettings} from "react-icons/md";
 import {useDrafts} from "../../APIs/posts";
 
-// 待審草稿篇數(決策 18-1 第 5 點)。只在登入後掛上(電腦版上方導覽、「我的」面板,以及 1024~1279 寬登入後頁首的「我的」按鈕,票 38vsz),沒有草稿或還沒載到時不顯示數字。
+// 待審草稿篇數(決策 18-1 第 5 點)。只在登入後掛上,沒有草稿或還沒載到時不顯示數字。
 export function useDraftCount() {
     const drafts = useDrafts()
     return drafts.isSuccess ? drafts.data.length : 0

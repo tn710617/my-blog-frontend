@@ -18,8 +18,7 @@ const ROW_CLASS = "flex min-h-[52px] w-full items-center gap-3 rounded-xl px-3 t
 
 // 「我的」面板(決策 23vsz-1 第 5 點):讀者只看到語言切換與登入;
 // 管理者登入後多出寫文章、設定(含 passkey 管理,有待審草稿時顯示篇數)與登出。
-// 手機寬一律用它;電腦寬 1280 以上同樣的東西排在上方導覽右側(Nav/index.jsx 的 DesktopAccount),
-// 1024~1279 管理者登入後排不下,仍用這個面板(票 38vsz)。
+// 電腦寬 1024~1279 管理者登入後也用這個面板,頁首才不超出畫面(決策 23vsz-1 第 6 點)。
 export default function MePanel({open, onClose}) {
     const intl = useIntl()
     const isLoggedIn = useAuthStore((state) => state.isLoggedIn)
