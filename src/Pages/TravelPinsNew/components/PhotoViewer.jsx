@@ -34,6 +34,7 @@ const PhotoViewer = () => {
     const gestureRef = useRef(null);
     const lastTapRef = useRef(null);
     const suppressClickRef = useRef(false);
+    const pressedImageRef = useRef(false);
     const viewRef = useRef(view);
     viewRef.current = view;
 
@@ -75,6 +76,8 @@ const PhotoViewer = () => {
     };
 
     const onPointerDown = (event) => {
+        // 抓住指標之後 click 會改發在容器上,看不出點的是不是照片,所以在按下時記
+        pressedImageRef.current = event.target === imageRef.current;
         if (status !== 'loaded') return;
         containerRef.current?.setPointerCapture?.(event.pointerId);
         const point = {x: event.clientX, y: event.clientY};
@@ -151,8 +154,10 @@ const PhotoViewer = () => {
     // 點照片外的黑色區域關閉(電腦上用滑鼠點;手機上碰到黑色區域也一樣)
     const onBackgroundClick = (event) => {
         const suppressed = suppressClickRef.current;
+        const onImage = pressedImageRef.current || event.target === imageRef.current;
         suppressClickRef.current = false;
-        if (suppressed || event.target === imageRef.current) return;
+        pressedImageRef.current = false;
+        if (suppressed || onImage) return;
         stepBack();
     };
 

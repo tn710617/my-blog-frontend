@@ -304,6 +304,18 @@ describe('照片放大畫面(決策 23vsz-1 第 3、14 點)', () => {
             await waitFor(() => expect(screen.queryByTestId('photo-viewer')).toBeNull())
         })
 
+        it('在照片上按下、click 被指標捕捉改發到外框時,照樣不關', async () => {
+            renderPage()
+            await openPhoto()
+            fireEvent.load(viewerImage())
+
+            fireEvent.pointerDown(viewerImage(), {pointerId: 1, clientX: 10, clientY: 10})
+            fireEvent.pointerUp(screen.getByTestId('photo-viewer'), {pointerId: 1, clientX: 10, clientY: 10})
+            fireEvent.click(screen.getByTestId('photo-viewer'))
+
+            expect(screen.getByTestId('photo-viewer')).toBeInTheDocument()
+        })
+
         it('點兩下放大,再點兩下回原大小', async () => {
             renderPage()
             await openPhoto()
