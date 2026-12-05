@@ -4,12 +4,14 @@ import toast from "react-hot-toast";
 import {Combobox, ComboboxInput, ComboboxOption, ComboboxOptions} from "@headlessui/react";
 import {IoClose} from "react-icons/io5";
 import {conflictingTagName, useCreateTag} from "../APIs/tags";
+import {matchTags} from "./tagMatch";
 
 const normalize = (name) => (name ?? "").trim().toLowerCase()
 
 // 寫文章 / 改文章的標籤欄(決策 21vsz-1 第 6、7 點):Headless UI 的多選下拉,可多選、可打字篩選,
 // 打一個不存在的名字時多一個「建立」選項,當場建好並掛上。同名(去頭尾空白、不分大小寫)由後端擋,
-// 撞到時改掛那個既有的標籤並提示撞到哪一個。守它的是 src/Pages/CreatePost/__tests__/TagField.test.js。
+// 撞到時改掛那個既有的標籤並提示撞到哪一個。打字篩選與後台標籤管理共用 tagMatch.js 的比對規則(決策 22vsz-1 第 7 點,票 30vsz),
+// 這裡不顯示篇數、不加篩選。守它的是 src/Pages/CreatePost/__tests__/TagField.test.js。
 export default function TagMultiSelect({tags = [], selectedTagIds = [], onChange, placeholder}) {
     const intl = useIntl()
     const createTag = useCreateTag()
@@ -26,7 +28,7 @@ export default function TagMultiSelect({tags = [], selectedTagIds = [], onChange
     const selectedTags = (selectedTagIds ?? []).map(id => tagsById.get(id)).filter(Boolean)
 
     const typed = query.trim()
-    const filtered = typed === "" ? allTags : allTags.filter(tag => normalize(tag.tag_name).includes(normalize(typed)))
+    const filtered = matchTags(allTags, typed)
     const canCreate = typed !== "" && !allTags.some(tag => normalize(tag.tag_name) === normalize(typed))
 
     const emit = (ids) => onChange?.([...new Set(ids)])
