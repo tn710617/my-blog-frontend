@@ -6,15 +6,17 @@ import MapLoadingIndicator from './components/MapLoadingIndicator';
 import MobileGestureToggle from './components/MobileGestureToggle';
 import SymbolsManager from './components/SymbolsManager';
 import OverlayRoot from './components/OverlayRoot';
+import PinSheet from './components/PinSheet';
+import TravelPinsSearchBar from './components/TravelPinsSearchBar';
 import LocationButton from './components/LocationButton';
 import PlacePinButton from './components/PlacePinButton';
 import MapboxCooperativeGesturesOverlay from '../../Components/MapboxCooperativeGesturesOverlay';
 import {useKeyboardHandlers} from './hooks/useKeyboardHandlers';
-import {useLocationListener} from './hooks/useLocationListener';
+import {useFlyToSearchResult} from './hooks/useFlyToSearchResult';
 import {useGeolocation} from './hooks/useGeolocation';
 import {useResponsive} from './hooks/useResponsive';
 import {enableAll, disableAll} from './utils/mapInteractionController';
-import {ZOOM_LEVELS} from "./utils";
+import {ZOOM_LEVELS, Z_INDEX} from "./utils";
 import {useLoginModalStore, useAuthStore} from "../../stores";
 import {useIntl} from "react-intl";
 import usePageMeta from "../../hooks/usePageMeta";
@@ -32,11 +34,9 @@ const TravelPinsNew = () => {
     const isLoggedIn = useAuthStore((s) => s.isLoggedIn);
     const setShowLoginModal = useLoginModalStore((s) => s.setShowLoginModal);
 
-    // Centralized ESC handling (delete/photo/display)
     useKeyboardHandlers();
 
-    // Listen for location selection from navbar search
-    useLocationListener();
+    const flyToSearchResult = useFlyToSearchResult();
 
     // Geolocation hook for GPS positioning
     const {isLocating, locationError, getCurrentLocation, clearLocationError} = useGeolocation();
@@ -182,35 +182,52 @@ const TravelPinsNew = () => {
         }
     }, [isLoggedIn, mapInstance, setShowLoginModal]);
 
+    // 地圖佔滿頁首與底部導覽之間,用 100dvh 扣掉兩者的高度與安全區(決策 23vsz-1 第 3 點)。
     return (
-        <div className="h-screen">
-            <MapContainer/>
-            <MapLoadingIndicator/>
-            <MobileGestureToggle/>
+        <>
+            <div
+                data-testid="travel-pins-map-area"
+                className="relative isolate overflow-hidden h-[calc(100dvh-3.5rem-56px-env(safe-area-inset-top)-env(safe-area-inset-bottom))] lg:h-[calc(100dvh-4rem-env(safe-area-inset-top))]"
+            >
+                <MapContainer/>
+                <MapLoadingIndicator/>
 
-            {/* SymbolLayer-based pins (no backside flicker) */}
-            <SymbolsManager/>
-            <OverlayRoot/>
+                {/* 搜尋框浮在地圖上方、不在全站頁首(決策 23vsz-1 第 5 點) */}
+                <div
+                    className="absolute top-3 inset-x-3 pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] lg:inset-x-auto lg:left-6 lg:top-4 lg:w-96"
+                    style={{zIndex: Z_INDEX.SEARCH}}
+                >
+                    <TravelPinsSearchBar onLocationSelect={flyToSearchResult}/>
+                </div>
 
-            {isLoggedIn && (
-                <PlacePinButton
-                    onPlacePin={handlePlacePinAtCenter}
-                    disabled={!mapInstance}
+                <MobileGestureToggle/>
+
+                {/* SymbolLayer-based pins (no backside flicker) */}
+                <SymbolsManager/>
+
+                {isLoggedIn && (
+                    <PlacePinButton
+                        onPlacePin={handlePlacePinAtCenter}
+                        disabled={!mapInstance}
+                    />
+                )}
+                <LocationButton
+                    isLocating={isLocating}
+                    locationError={locationError}
+                    onGetCurrentLocation={handleGetCurrentLocation}
+                    onClearLocationError={clearLocationError}
                 />
-            )}
-            <LocationButton
-                isLocating={isLocating}
-                locationError={locationError}
-                onGetCurrentLocation={handleGetCurrentLocation}
-                onClearLocationError={clearLocationError}
-            />
 
-            <MapboxCooperativeGesturesOverlay
-                show={showCooperativeOverlay}
-                onDismiss={() => setShowCooperativeOverlay(false)}
-                containerEl={mapRootEl}
-            />
-        </div>
+                <MapboxCooperativeGesturesOverlay
+                    show={showCooperativeOverlay}
+                    onDismiss={() => setShowCooperativeOverlay(false)}
+                    containerEl={mapRootEl}
+                />
+            </div>
+
+            <PinSheet/>
+            <OverlayRoot/>
+        </>
     );
 };
 

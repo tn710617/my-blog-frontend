@@ -53,7 +53,7 @@ const MobileGestureToggle = () => {
     <button
       onClick={toggleMobileGestureMode}
       className={`
-        fixed bottom-6 left-6 w-16 h-16 rounded-2xl 
+        absolute bottom-6 left-4 w-16 h-16 rounded-2xl select-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500
         backdrop-blur-sm border transition-all duration-300 ease-out
         hover:scale-105 hover:shadow-lg hover:-translate-y-0.5
         active:scale-95 active:translate-y-0 z-[${zIndex}]

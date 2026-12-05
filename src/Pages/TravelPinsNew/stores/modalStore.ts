@@ -32,6 +32,11 @@ export interface Pin {
 export interface ModalData {
   pin?: Pin;
   pinId?: string | number;
+  draft?: Record<string, unknown>;
+  dirty?: boolean;
+  confirmOpen?: boolean;
+  url?: string;
+  title?: string;
 }
 
 /**
@@ -46,6 +51,7 @@ export interface ModalStore {
   openModal: (modalType: ModalType, data?: ModalData | null) => void;
   closeModal: () => void;
   closePhotoAndBackToDisplay: () => void;
+  stepBack: () => void;
   updateModalData: (updates: Partial<ModalData>) => void;
   isModalOpen: (modalType: ModalType) => boolean;
   hasAnyModalOpen: () => boolean;
@@ -93,6 +99,32 @@ export const useModalStore = create<ModalStore>((set, get) => ({
         }
       }, 0);
     }
+  },
+
+  // 面板的每一種關法都走這裡,返回鍵只動面板、不離開地圖頁(決策 23vsz-1 第 3 點)。
+  stepBack: () => {
+    const { activeModal, modalData } = get();
+    const pinId = modalData?.pinId ?? modalData?.pin?.id;
+    const backToDisplay = () => set({
+      activeModal: MODAL_TYPES.DISPLAY,
+      modalData: { pin: modalData?.pin, pinId },
+    });
+
+    if (activeModal === MODAL_TYPES.FORM) {
+      if (modalData?.confirmOpen) {
+        set({ modalData: { ...modalData, confirmOpen: false } });
+        return;
+      }
+      if (modalData?.dirty) {
+        set({ modalData: { ...modalData, confirmOpen: true } });
+        return;
+      }
+      if (modalData?.pin) {
+        backToDisplay();
+        return;
+      }
+    }
+    set({ activeModal: null, modalData: null });
   },
 
   updateModalData: (updates: Partial<ModalData>) => {

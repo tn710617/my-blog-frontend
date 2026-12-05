@@ -13,7 +13,7 @@ const MapLoadingIndicator = () => {
   if (mapError) {
     return (
       <div className="absolute inset-0 bg-gray-100 flex items-center justify-center">
-        <div className="text-center p-6">
+        <div className="text-center p-6 max-w-md break-words">
           <div className="w-16 h-16 mx-auto mb-4 bg-red-100 rounded-full flex items-center justify-center">
             <svg 
               className="w-8 h-8 text-red-600" 
@@ -37,7 +37,7 @@ const MapLoadingIndicator = () => {
           </p>
           <button
             onClick={() => window.location.reload()}
-            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+            className="min-h-[44px] px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 active:bg-blue-800 transition-colors select-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500"
           >
             Reload Page
           </button>
