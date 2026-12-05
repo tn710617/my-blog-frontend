@@ -44,3 +44,15 @@ code {
 .markdown > :is(h2, h3, h4, h5, h6) {
   scroll-margin-top: 5rem;
 }
+/* 文章內直接寫的圖、影片、內嵌框不比畫面寬(票 34vsz);同樣要寫在 all: revert 之後。 */
+.markdown :is(img, video, iframe) {
+  max-width: 100%;
+}
+.markdown :is(img, video) {
+  height: auto;
+}
+/* 一行一個連結的清單(目錄):每一條上下各留 10px,行距湊到 44px,
+   連結的 44px 點擊區(AComponent.jsx)上下兩條才不疊在一起。 */
+.markdown li:has(> a:first-child) {
+  padding-block: 10px;
+}

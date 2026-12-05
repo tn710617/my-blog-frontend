@@ -361,7 +361,7 @@ describe('PopularTags Component - Working Tests', () => {
 
     await waitFor(() => {
       const tagsContainer = container.firstChild
-      expect(tagsContainer).toHaveClass('flex', 'flex-wrap', 'gap-2')
+      expect(tagsContainer).toHaveClass('flex', 'flex-wrap', 'gap-x-2', 'gap-y-4')
     })
   })
 })

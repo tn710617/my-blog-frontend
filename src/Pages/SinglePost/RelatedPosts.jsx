@@ -25,7 +25,7 @@ export default function RelatedPosts({post}) {
                     data.map(({id, post_title, created_at}) => (
                         <li key={id}>
                             <Link to={`/single-post?post_id=${id}`}
-                                  className={"block rounded-xl bg-white shadow p-4 hover:shadow-lg transition-shadow duration-300 group"}>
+                                  className={"block rounded-xl bg-white shadow p-4 hover:shadow-lg active:bg-gray-100 transition duration-300 group focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500"}>
                                 <span className={"block font-bold text-lg border-0 border-b-2 border-b-transparent group-hover:border-blue-400 w-fit"}>
                                     {post_title}
                                 </span>

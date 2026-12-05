@@ -2,7 +2,7 @@ import {AiFillTags} from "react-icons/ai";
 import {BsFillPenFill} from "react-icons/bs";
 
 import Pagination from "../../Components/Pagination";
-import PostCard, {PostCardSkeletons} from "./PostCard";
+import PostCard, {PostCardSkeletons, POST_LIST_GRID_CLASS} from "./PostCard";
 import PopularTags from "./PopularTags";
 import PostsInfo from "./PostsInfo";
 
@@ -52,16 +52,17 @@ export default function Posts() {
         queryClient.invalidateQueries(indexPosts.queryKey)
     }, [indexPosts.queryKey, isLogIn, queryClient])
 
+    // 版面(決策 23vsz-1 第 2、6 點,票 34vsz):手機寬一欄,側欄(座右銘、熱門標籤)排在列表後面;
+    // md 起文章卡片兩欄;lg 起側欄移到右邊、跟著捲動,列表回一欄;xl 起列表再變兩欄。整頁最寬 max-w-7xl 置中。
     return (
-        <div
-            className={"flex mx-3 flex-col items-center lg:flex-row lg:items-start lg:justify-center mt-8 gap-6 mb-12"}>
-            <div className={"w-full md:w-[700px]"}>
-                <div className={"flex flex-col-reverse gap-4 md:flex-row md:gap-0 justify-between"}>
+        <div className={"mx-auto flex w-full max-w-7xl flex-col gap-6 px-3 pt-6 pb-12 lg:flex-row lg:items-start lg:px-6 lg:pt-8"}>
+            <div className={"min-w-0 flex-1"}>
+                <div className={"flex flex-col-reverse gap-4 md:flex-row md:items-center md:justify-between"}>
                     <PostsInfo setSort={setSort} sort={sort}/>
                     {
                         currentCategory &&
                         <div
-                            className={"flex flex-row gap-1 justify-end items-center border-0 border-black border-b-2 pl-8 mb-1"}>
+                            className={"flex min-w-0 flex-row flex-wrap gap-1 items-center border-0 border-black border-b-2 pb-1 md:justify-end md:pl-8"}>
                             <div className={"font-bold capitalize"}>
                                 {currentCategory.category_name}:
                             </div>
@@ -70,19 +71,22 @@ export default function Posts() {
                         </div>
                     }
                 </div>
-                <div>
+                <div className={"mt-6"}>
                     {
                         indexPosts.isPending && <PostCardSkeletons/>
                     }
                     {
                         indexPosts.isSuccess &&
-                        indexPosts.data.data.map(post => {
-                            return <PostCard post={post} key={post.id}/>
-                        })
+                        <div className={POST_LIST_GRID_CLASS} data-testid={"post-list"}>
+                            {
+                                indexPosts.data.data.map(post => {
+                                    return <PostCard post={post} key={post.id}/>
+                                })
+                            }
+                        </div>
                     }
-
                 </div>
-                <div className={"mt-4"}>
+                <div className={"mt-6"}>
                     {
                         indexPosts.isSuccess &&
                         <Pagination currentPage={currentPage} totalPages={indexPostsMeta.last_page}
@@ -91,41 +95,36 @@ export default function Posts() {
                     }
                 </div>
             </div>
-            <div className={"relative md:w-[700px]] lg:w-[300px]"}>
-                <div className={"lg:fixed lg:top-30"}>
+            <aside className={"flex w-full shrink-0 flex-col gap-5 lg:sticky lg:top-20 lg:w-72 xl:w-80"}>
+                <div className={"border-2 rounded-xl border-green-500 p-4 bg-white shadow-lg"}>
+                    <h1 className={"text-center font-semibold text-lg pb-2 border-black border-0 border-b-2 capitalize"}>
+                        learn or die
+                    </h1>
+                    <p className={"mt-4"}>
+                        {intl.formatMessage({id: "index_posts.motto"})}
+                    </p>
+                    {
+                        isLogIn &&
+                        <Link to={"create-post"}
+                              className={"mt-6 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-emerald-500 px-2 text-lg font-semibold text-gray-100 select-none transition-colors duration-300 hover:bg-blue-500 active:bg-emerald-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500"}>
+                            <BsFillPenFill/>
+                            {intl.formatMessage({id: "index_posts.store_post_button"})}
+                        </Link>
+                    }
+                </div>
+                <div className={"rounded-xl p-4 bg-white shadow-lg lg:max-h-[calc(100dvh-20rem)] lg:overflow-y-auto lg:overscroll-contain lg:no-scrollbar"}>
                     <div
-                        className={"md:w-[700px] lg:w-[300px] border-2 rounded-xl border-green-500 p-4 bg-white shadow-lg"}>
-                        <h1 className={"text-center font-semibold text-lg pb-2 border-black border-0 border-b-2 capitalize"}>
-                            learn or die
+                        className={"flex justify-center border-black border-0 border-b-2 pb-2 items-center gap-1"}>
+                        <AiFillTags className={"text-xl"}/>
+                        <h1 className={"font-semibold text-lg capitalize"}>
+                            {intl.formatMessage({id: "index_posts.popular_tags"})}
                         </h1>
-                        <p className={"mt-4"}>
-                            {intl.formatMessage({id: "index_posts.motto"})}
-                        </p>
-                        {
-                            isLogIn &&
-                            <button
-                                className={"flex cursor-pointer border bg-emerald-500 w-full py-2 px-2 rounded-lg mt-6 items-center justify-center gap-2 text-gray-100 hover:bg-blue-500 transition-colors duration-500 relative"}>
-                                <BsFillPenFill/>
-                                <Link to={"create-post"}
-                                      className={"font-semibold text-lg after:absolute after:inset-0"}>{intl.formatMessage({id: "index_posts.store_post_button"})}</Link>
-                            </button>
-                        }
                     </div>
-                    <div
-                        className={"md:w-[700px] lg:w-[300px] rounded-xl p-4 bg-white mt-5 shadow-lg lg:max-h-[585px] lg:overflow-y-auto lg:no-scrollbar"}>
-                        <div
-                            className={"flex justify-center border-black border-0 border-b-2 pb-2 items-center gap-1"}>
-                            <AiFillTags className={"text-xl"}/>
-                            <h1 className={"font-semibold text-lg capitalize"}>
-                                {intl.formatMessage({id: "index_posts.popular_tags"})}
-                            </h1>
-                        </div>
-                        <div className={"mt-4"}>
-                            <PopularTags tags={tags} setTags={setTags}/>
-                        </div>
+                    <div className={"mt-4"}>
+                        <PopularTags tags={tags} setTags={setTags}/>
                     </div>
                 </div>
-            </div>
+            </aside>
         </div>
     )
 }

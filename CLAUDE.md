@@ -62,6 +62,11 @@ API 實際 base URL 在 `src/APIs/axios.js` 組成：`${VITE_API_URL}/${VITE_API
 
 分頁標題與頁面說明由各頁呼叫 `src/hooks/usePageMeta.js` 設(票 13),離開那一頁還原成 `index.html` 寫的全站預設;文章頁沒帶文章編號、文章不存在(API 回 404),都顯示找不到頁;訪客開不公開的文章時,後端回 403(不帶內容),`useAxios` 把人導回首頁,不顯示找不到頁(需求方接受,票 13 / 票 17)。守它的是 `src/__tests__/PageMeta.test.js`。
 
+文章列表(`/`,`src/Pages/Posts/`)與單篇文章(`/single-post`,`src/Pages/SinglePost/`)在兩種寬度的版面(決策 23vsz-1 第 2、3、6 點,票 34vsz):
+- **文章列表**:整頁最寬 `max-w-7xl` 置中。手機寬一欄,座右銘與熱門標籤排在列表與分頁後面;md 起文章卡片兩欄;lg(1024px)起座右銘與熱門標籤移到右側一欄、跟著捲動(`sticky`),列表回一欄;xl 起列表再變兩欄。欄數只寫在 `PostCard.jsx` 的 `POST_LIST_GRID_CLASS`,載入中的佔位外框用同一份。整張卡片可點,滑鼠移上陰影加深、按下縮一點、Tab 到標題時整張卡片有焦點框。熱門標籤維持小膠囊的外觀,點擊區靠 `after:` 上下外擴湊滿 44px。文章分類列不在這一頁裡,在全站頁首底下(見〈全站骨架〉)。
+- **單篇文章**:文章外框最寬 `max-w-3xl` 置中,寬螢幕上內文一行不會橫跨整個畫面。表格(`TableComponent.jsx`)與 mermaid 圖比畫面寬時,在自己的外框裡左右捲;文章裡的圖、影片、內嵌框最寬到畫面寬(`src/index.css`)。這幾處外框用 `style` 不用 class,因為 `.markdown > *` 的 `all: revert` 會蓋掉 class。發布、編輯、刪除三顆的外觀共用 `postActionClass.js`。
+- **刪除確認**:`DeleteConfirmationSheet.jsx` 用 `BottomSheet`(手機寬從底部滑上、電腦寬置中,Esc 與返回鍵只關它)。刪除成功回首頁時用 `useSheetNavigate()`,首頁會取代面板那一筆歷史紀錄。測試是 `src/Pages/SinglePost/__tests__/DeleteSheet.test.js`。
+
 文章頁最後的「相關文章」(票 15)在 `src/Pages/SinglePost/RelatedPosts.jsx`,資料來自 `src/APIs/posts.js` 的 `useRelatedPosts`(首頁同一支 `posts?tag_ids[]=…`,後端對多個標籤是「有一個就算」),**照本篇的語系查、不照介面語系**(票 15 拷問拍板:本篇的另一語系譯本因此不會被列進來);只畫在文章頁正常畫面那一支裡。挑法與「不出現」的條件由 `src/Pages/SinglePost/__tests__/RelatedPosts.test.js` 守。
 
 文章內程式碼上色(票 20,決策 19-1 第 9 點)**只載公開文章用得到的語言**,不是整包:清單、怎麼數的、新語言怎麼加,寫在 `src/Pages/SinglePost/syntaxHighlighter.js` 檔頭;清單外的語言照原樣顯示、不上色。`src/Pages/SinglePost/__tests__/PostBodyCode.test.js` 用全語言版產生的快照守「顏色沒變」,並守 src 底下只 import 輕量版與個別語言。文章內的圖帶 `loading="lazy"`(決策 19-1 第 10 點),由 `PostBodyImages.test.js` 守。
@@ -121,12 +126,13 @@ API 實際 base URL 在 `src/APIs/axios.js` 組成：`${VITE_API_URL}/${VITE_API
 - **要真實文章內容才看得出來的頁**（「關於我」、文章頁）：本機後端讀不到資料時（2026-11-12 票 10 時本機 `posts` 回 500），可以把要用的公開讀取 API 回應先存成 JSON 檔（`curl -H 'Accept: application/json' https://blog-api.learn-or-die.com/api/v1/posts/<id>` 這類只讀公開資料的 GET），放進 scratchpad 用 `python3 -m http.server <port> --bind 127.0.0.1` 開出來，再用 Playwright 的 `context.route(/\/undefined\//, …)` 把請求轉給它（`route.fetch({url})` + `route.fulfill({response})`）。截完把那個 http.server 關掉。
 - **票 18 新增的頁(後台設定、年表頁、草稿文章頁、編輯頁的狀態選單)**:正式站的後端還沒有這幾支新 API(`posts/drafts`、`ai-keys`、`grouped-posts?category_id=`、`posts/{id}/publish`),所以截圖時一律在 `context.route(/\/undefined\//, …)` 裡假造回應;`grouped-posts` 可以先把公開文章列表(`posts?locale=…&page=…`)抓下來,在本機照分類分組成同樣形狀的 JSON,再用 `python3 -m http.server` 開出來轉給它。Playwright MCP 的 `browser_run_code_unsafe` 裡直接 `page.screenshot({path: '<票根>/screenshots/…'})` 寫得到 repo 外面,不必繞 `.playwright-mcp/`;但它在 route handler 外面設的 `globalThis` 變數,handler 裡讀不到(票 18 量到),要改狀態就整個 `unrouteAll` 後重設。
 - **動作偵測頁 `/motion-detector`**(票 28vsz):要登入(照上一條寫 localStorage、`is-logged-in` 回 204),音檔清單 `motion-audios` 在 route 裡假造(要紅字就回 500)。開發模式下音檔清單載入完,上方才多出「播放等級」那一排,啟用鈕會往下移 —— 等那一排出現再量按鈕位置,否則滑鼠按在鈕外。按住 3 秒用 `page.mouse.down()` → 等 3.2 秒 → `mouse.up()`;2026-11-19 量到:桌機寬 1280 時在按住中呼叫 `page.screenshot` 會讓按住被取消(截下來已是放開的畫面),手機寬 390 沒有這個問題,所以「按滿 3 秒」那張用手機寬拍。
+- **文章列表與文章頁**(票 34vsz):照上面「要真實文章內容」那一條把 `posts?…`、`posts/<id>`、`categories`、`tags` 存成 JSON 轉給它;要看刪除確認就照「要登入」那一條寫 localStorage、`is-logged-in` 回 204。開發模式右下角那顆圓形圖示是 TanStack Query 的開發工具(只在 dev 出現),手機寬時會蓋住底部導覽的「關於」;截圖前用 `addInitScript` 注入一段 CSS 把 `.tsqd-open-btn-container` 藏起來。
 - **旅遊地圖頁 `/travel-pins-new`**(票 32vsz):worktree 沒有 `VITE_MAPBOX_TOKEN`,地圖底圖出不來,地圖區塊顯示「Map Load Error」,但版面、搜尋框、浮動按鈕、彈出視窗都照常;2026-12-05 量到。搜尋結果把 `api.mapbox.com/geocoding` 用 `context.route` 假造。地圖沒載入就點不到地圖點,要拍底部面板就在 dev 模式下從頁面裡 `await import('/src/Pages/TravelPinsNew/stores/modalStore.ts')`、呼叫 `useModalStore.getState().openModal('display' | 'form' | 'delete', {pin, pinId})`(Vite dev 給的是同一個模組實體);返回鍵用 `page.goBack()`。放地圖點鈕要登入(照上面寫 localStorage)。
 - **幾個踩過的坑**（票 10）：
   - **改了程式要重啟自己的 dev 容器**：2026-11-12 票 10 在 macOS 上量到 bind mount 沒把檔案異動事件送進容器，Vite 與 Tailwind 都拿不到新內容（新寫的 class 沒出現在 CSS 裡、舊的程式還在跑），`docker restart <自己的容器>` 之後才準。HMR 的 websocket 也連不上（它找 `:3000`，對外是別的連接埠），不影響截圖。
   - **只差 `#錨點` 的 `page.goto` 沒有重新載入頁面**（票 10 量到：瀏覽器當成同頁跳錨點）：要量「帶錨點進來」先 `goto('about:blank')` 再 goto。
   - **Playwright MCP 的截圖只能存在 repo 底下**（它的允許路徑是工作目錄與 `.playwright-mcp/`）：存進 `.playwright-mcp/` 再搬出 repo，收尾前刪掉那個目錄，它沒有被 `.gitignore` 擋。
-- 樣式：Tailwind 3（`tailwind.config.js`），共用元件在 `src/Components/`（`Modal.jsx` 是 Headless UI 的對話框，登入小視窗與確認刪除都用它），導覽列按鈕在 `src/Components/Nav/`;彈出視窗新做的一律用 `BottomSheet.jsx`(見〈全站骨架〉)。
+- 樣式：Tailwind 3（`tailwind.config.js`），共用元件在 `src/Components/`（`Modal.jsx` 是 Headless UI 的對話框，登入小視窗與後台的確認刪除用它；文章頁的刪除確認改用 `BottomSheet.jsx`，票 34vsz），導覽列按鈕在 `src/Components/Nav/`;彈出視窗新做的一律用 `BottomSheet.jsx`(見〈全站骨架〉)。
 
 ## 測試
 Vitest 設定在 `vite.config.js` 的 `test` 區塊（`globals:true`、`environment:'jsdom'`、`setupFiles:['./src/setupTests.js']`）。`setupTests.js` 載入 `@testing-library/jest-dom` matchers，並以 MSW 啟動 mock server（`beforeAll listen` / `afterEach resetHandlers` / `afterAll close`）。mock handler 在 `src/mocks/handlers.js`。

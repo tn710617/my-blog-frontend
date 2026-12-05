@@ -25,5 +25,6 @@ export default function MermaidComponent({children}) {
         renderMermaid(children)
     }, [children, renderMermaid])
 
-    return <div dangerouslySetInnerHTML={{__html: transformCode}}/>
+    // 圖比畫面寬時在自己的外框裡左右捲(票 34vsz)
+    return <div style={{overflowX: "auto", maxWidth: "100%"}} dangerouslySetInnerHTML={{__html: transformCode}}/>
 }

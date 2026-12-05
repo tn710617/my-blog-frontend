@@ -31,6 +31,8 @@
   "show_post.delete_post_confirm_modal.title": "Delete the Article",
   "show_post.delete_post_confirm_modal.body": "Are you sure you want to delete this article?",
   "show_post.delete_post_confirm_modal.confirm": "Confirm",
+  "show_post.delete_post_confirm_modal.cancel": "Cancel",
+  "show_post.copy_code": "Copy code",
   "nav.login_button": "Login",
   "nav.logout_button": "Logout",
   "nav.search_button": "Search",
