@@ -34,7 +34,7 @@ export default function Categories({categories}) {
                             onClick={handleCategoryOnClick}
                             className={`flex min-h-[44px] shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-medium capitalize transition-colors select-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 ${
                                 isCurrent
-                                    ? "border-indigo-600 bg-indigo-600 text-white"
+                                    ? "border-indigo-600 bg-indigo-600 text-white active:bg-indigo-700"
                                     : "border-gray-200 bg-white text-gray-600 hover:border-indigo-300 hover:text-indigo-600 active:bg-gray-100"
                             }`}
                         >

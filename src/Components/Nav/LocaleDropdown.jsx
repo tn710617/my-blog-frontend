@@ -89,7 +89,7 @@ const LocaleDropdown = () => {
                             <button
                                 key={displayLocale.value}
                                 onClick={() => handleLocaleChange(displayLocale)}
-                                className={`flex items-center w-full px-4 py-3 text-sm transition-all duration-200 focus:outline-none ${
+                                className={`flex min-h-[44px] items-center w-full px-4 py-3 text-sm transition-all duration-200 focus:outline-none active:bg-amber-100 ${
                                     displayLocale.value === locale
                                         ? 'bg-gradient-to-r from-amber-100 to-orange-200 text-amber-800 font-medium'
                                         : 'text-gray-700 hover:bg-gradient-to-r hover:from-amber-50 hover:to-orange-100 hover:text-amber-700'
