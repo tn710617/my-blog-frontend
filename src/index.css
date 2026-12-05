@@ -51,3 +51,8 @@ code {
 .markdown :is(img, video) {
   height: auto;
 }
+/* 一行一個連結的清單(目錄):每一條上下各留 10px,行距湊到 44px,
+   連結的 44px 點擊區(AComponent.jsx)上下兩條才不疊在一起。 */
+.markdown li:has(> a:first-child) {
+  padding-block: 10px;
+}
