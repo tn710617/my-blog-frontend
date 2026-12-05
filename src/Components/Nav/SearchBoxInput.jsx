@@ -4,7 +4,7 @@ import SearchResultDropdown from "./SearchResultDropdown";
 import {useDebounce} from "../../hooks/useDebounce";
 import {useInfinitePosts, useSemanticSearchPosts} from "../../APIs/posts";
 import {useIntl} from "react-intl";
-import {useNavigate} from "react-router";
+import {useSheetNavigate} from "../../hooks/useBackToClose";
 import {useAuthStore} from "../../stores";
 import Spinner from "../Spinner";
 
@@ -15,7 +15,7 @@ export default function SearchBoxInput({
                                        }) {
     const searchBoxInputIdPrefix = React.useId()
     const intl = useIntl()
-    const navigate = useNavigate()
+    const navigate = useSheetNavigate()
     const isLoggedIn = useAuthStore((state) => state.isLoggedIn)
 
     const [searchTerm, setSearchTerm] = React.useState("")
@@ -34,11 +34,6 @@ export default function SearchBoxInput({
 
     const activeResult = isSemantic ? semanticPosts : infinitePosts
     const activeTerm = isSemantic ? submittedQuery : debouncedSearchTerm
-
-    // click event would bubble up to the parent element, so we need to stop it, otherwise the input would be closed immediately
-    const handleSearchBoxComponentInternallyClicked = (event) => {
-        event.stopPropagation()
-    }
 
     const handleSearchBoxInputChanged = (event) => {
         const value = event.target.value
@@ -106,29 +101,27 @@ export default function SearchBoxInput({
     })
 
     return (
-        <div
-            className={"relative top-20 m-auto w-80 sm:w-7/12 lg:w-1/2 xl:w-1/3 bg-white gap-2 items-center border-4 rounded-xl px-4 py-2 text-xl text-gray-400 focus-within:border-indigo-200"}
-            onClick={handleSearchBoxComponentInternallyClicked}>
+        <div className={"text-gray-400"}>
             {
                 isLoggedIn &&
                 <div className={"flex items-center gap-1 mb-2 text-sm"}>
                     <button
                         type={"button"}
                         onClick={() => handleModeChange("fulltext")}
-                        className={`min-h-[44px] px-3 rounded active:scale-95 ${searchMode === "fulltext" ? "bg-emerald-400 text-white" : "text-gray-500 hover:bg-gray-100"}`}
+                        className={`min-h-[44px] px-3 rounded select-none active:scale-95 ${searchMode === "fulltext" ? "bg-emerald-400 text-white" : "text-gray-500 hover:bg-gray-100"}`}
                     >
                         {intl.formatMessage({id: "nav.search_box.mode.fulltext"})}
                     </button>
                     <button
                         type={"button"}
                         onClick={() => handleModeChange("semantic")}
-                        className={`min-h-[44px] px-3 rounded active:scale-95 ${searchMode === "semantic" ? "bg-emerald-400 text-white" : "text-gray-500 hover:bg-gray-100"}`}
+                        className={`min-h-[44px] px-3 rounded select-none active:scale-95 ${searchMode === "semantic" ? "bg-emerald-400 text-white" : "text-gray-500 hover:bg-gray-100"}`}
                     >
                         {intl.formatMessage({id: "nav.search_box.mode.semantic"})}
                     </button>
                 </div>
             }
-            <div className={"flex items-center justify-start gap-2"}>
+            <div className={"flex min-h-[48px] items-center justify-start gap-2 rounded-xl border-2 border-gray-200 bg-white px-3 text-base focus-within:border-indigo-300"}>
                 <label htmlFor={`${searchBoxInputIdPrefix}-search-box`}>
                     <BsSearch/>
                 </label>
@@ -139,7 +132,7 @@ export default function SearchBoxInput({
                     enterKeyHint={'search'}
                     ref={searchBoxInputRef}
                     placeholder={intl.formatMessage({id: isSemantic ? "nav.search_box.placeholder.semantic" : "nav.search_box.placeholder"})}
-                    className={"border-0 outline-none w-full focus:text-black peer"}
+                    className={"border-0 outline-none w-full bg-transparent text-base text-gray-900 placeholder:text-gray-400 peer"}
                     onChange={handleSearchBoxInputChanged}
                     onKeyDown={handleKeyDown}
                 />

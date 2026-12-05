@@ -21,7 +21,7 @@ const ICON_BUTTON_CLASS = "flex h-11 w-11 items-center justify-center rounded-fu
 
 // 全站唯一一份導覽(決策 23vsz-1 第 2、3、5 點):
 // - 手機寬:頂端細頁首(左網站名稱、右「我的」),主要導覽是底部一排五格(MainNavLinks),
-//   「我的」打開共用底部面板(MePanel);
+//   「我的」打開共用底部面板(MePanel);頁首放大鏡打開的文章搜尋也是這個面板(SearchBoxComponent,票 37vsz);
 // - 電腦寬:同樣五格排在上方導覽,語言、登入 / 管理者入口排在右側;
 //   1024~1279 管理者登入後語言與管理者入口收進「我的」,頁首才不超出畫面(決策 23vsz-1 第 6 點)。
 // 旅遊地圖的搜尋框住在地圖頁裡,頁首每一頁都一樣(決策 23vsz-1 第 5 點)。
@@ -44,13 +44,9 @@ export default function Nav() {
     const isOnPostList = location.pathname === '/'
 
     const handleSearchBoxButtonClick = () => {
-        setShowSearchBoxComponent(!showSearchBoxComponent)
+        setShowSearchBoxComponent(true)
         setShowSearchResultDropdown(true)
     }
-
-    useEffect(() => {
-        document.body.style.overflow = showSearchBoxComponent ? 'hidden' : 'unset'
-    }, [showSearchBoxComponent])
 
     useEffect(() => {
         if (!usesMePanel) setShowMePanel(false)
@@ -78,6 +74,7 @@ export default function Nav() {
                         <button
                             type="button"
                             onClick={handleSearchBoxButtonClick}
+                            aria-haspopup="dialog"
                             aria-label={intl.formatMessage({id: "nav.search_button"})}
                             className={isDesktop
                                 ? "flex min-h-[44px] items-center gap-2 rounded-xl px-3 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-200/70 hover:text-gray-900 active:bg-gray-300/70 select-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500"

@@ -7,7 +7,7 @@ export default function LoadMorePageComponent({
                                               }) {
     return (
         <button
-            className="mt-2 text-emerald-400 w-40 border-2 border-emerald-400 rounded-lg cursor-pointer hover:bg-emerald-400 hover:text-white disabled:opacity-50 disabled:cursor-not-allowed"
+            className="mt-2 min-h-[44px] text-emerald-500 w-40 border-2 border-emerald-400 rounded-lg cursor-pointer select-none hover:bg-emerald-400 hover:text-white active:bg-emerald-500 active:text-white disabled:opacity-50 disabled:cursor-not-allowed"
             ref={reference}
             style={{borderColor: "#00C889", borderStyle: "solid"}}
             disabled={!pagination.hasNextPage}
