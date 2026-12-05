@@ -23,7 +23,6 @@ vi.mock('../Pages/About/PostsTimeline', () => ({default: () => null}))
 vi.mock('../Pages/About/Portfolio', () => ({default: () => null}))
 vi.mock('../Pages/TravelPinsNew/components/MapContainer', () => ({default: () => <div>map</div>}))
 vi.mock('../Pages/TravelPinsNew/components/SymbolsManager', () => ({default: () => null}))
-vi.mock('../Pages/TravelPinsNew/components/OverlayRoot', () => ({default: () => null}))
 vi.mock('../Pages/TravelPinsNew/components/MapLoadingIndicator', () => ({default: () => null}))
 
 import App from '../App'

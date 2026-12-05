@@ -1,5 +1,4 @@
 import { create } from 'zustand';
-import { openDisplayPopup } from '../utils/displayPopupController';
 
 /**
  * Modal type constants - single source of truth
@@ -50,7 +49,6 @@ export interface ModalStore {
   // Actions
   openModal: (modalType: ModalType, data?: ModalData | null) => void;
   closeModal: () => void;
-  closePhotoAndBackToDisplay: () => void;
   stepBack: () => void;
   updateModalData: (updates: Partial<ModalData>) => void;
   isModalOpen: (modalType: ModalType) => boolean;
@@ -82,25 +80,6 @@ export const useModalStore = create<ModalStore>((set, get) => ({
     });
   },
 
-  closePhotoAndBackToDisplay: () => {
-    const { activeModal, modalData} = get();
-    if (activeModal !== MODAL_TYPES.PHOTO) return;
-
-    const pinId = modalData?.pinId ?? modalData?.pin?.id;
-    set({ activeModal: null, modalData: null });
-
-    if (pinId != null) {
-      // Defer to next tick to avoid interfering with current event stack
-      setTimeout(() => {
-        try {
-          openDisplayPopup(pinId);
-        } catch {
-          // Silently handle errors
-        }
-      }, 0);
-    }
-  },
-
   // 面板的每一種關法都走這裡,返回鍵只動面板、不離開地圖頁(決策 23vsz-1 第 3 點)。
   stepBack: () => {
     const { activeModal, modalData } = get();
@@ -110,6 +89,10 @@ export const useModalStore = create<ModalStore>((set, get) => ({
       modalData: { pin: modalData?.pin, pinId },
     });
 
+    if (activeModal === MODAL_TYPES.PHOTO && pinId != null) {
+      backToDisplay();
+      return;
+    }
     if (activeModal === MODAL_TYPES.FORM) {
       if (modalData?.confirmOpen) {
         set({ modalData: { ...modalData, confirmOpen: false } });

@@ -7,10 +7,12 @@ import DisplayPopup from './Popups/DisplayPopup';
 import EditPinModal from './Modals/EditPinModal';
 import EscConfirmModal from './Modals/EscConfirmModal';
 import DeleteConfirmationModal from './Modals/DeleteConfirmationModal';
+import PhotoViewer from './PhotoViewer';
 
-const SHEET_TYPES = [MODAL_TYPES.DISPLAY, MODAL_TYPES.FORM, MODAL_TYPES.DELETE];
+const SHEET_TYPES = [MODAL_TYPES.DISPLAY, MODAL_TYPES.FORM, MODAL_TYPES.DELETE, MODAL_TYPES.PHOTO];
 
-// 地圖點的彈出視窗共用一個底部面板,返回鍵只動面板、不離開地圖頁(決策 23vsz-1 第 3 點)。
+// 地圖點的彈出視窗共用一個底部面板,返回鍵只動面板、不離開地圖頁(決策 23vsz-1 第 3 點);
+// 照片放大畫面是同一個面板的全螢幕樣子,所以從地圖點資訊點開照片、再返回,歷史紀錄裡始終只有面板那一筆。
 const PinSheet = () => {
     const intl = useIntl();
     const activeModal = useModalStore((s) => s.activeModal);
@@ -28,6 +30,7 @@ const PinSheet = () => {
         [MODAL_TYPES.DISPLAY]: pinTitle,
         [MODAL_TYPES.FORM]: t(modalData?.pin ? 'travel_pins.form.edit_title' : 'travel_pins.form.add_title'),
         [MODAL_TYPES.DELETE]: t('travel_pins.delete_modal.title'),
+        [MODAL_TYPES.PHOTO]: modalData?.title || pinTitle,
         confirm: t('travel_pins.unsaved_modal.title'),
     };
 
@@ -35,11 +38,13 @@ const PinSheet = () => {
     if (phase) lastTitleRef.current = titleOf[phase];
 
     return (
-        <BottomSheet open={isOpen} onClose={stepBack} title={lastTitleRef.current} testId="pin-sheet">
+        <BottomSheet open={isOpen} onClose={stepBack} title={lastTitleRef.current} testId="pin-sheet"
+                     fullScreen={phase === MODAL_TYPES.PHOTO}>
             {phase === MODAL_TYPES.DISPLAY && <DisplayPopup/>}
             {phase === MODAL_TYPES.FORM && <EditPinModal/>}
             {phase === 'confirm' && <EscConfirmModal/>}
             {phase === MODAL_TYPES.DELETE && <DeleteConfirmationModal/>}
+            {phase === MODAL_TYPES.PHOTO && <PhotoViewer/>}
         </BottomSheet>
     );
 };

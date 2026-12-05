@@ -28,15 +28,30 @@ const transformPinFromAPI = (apiPin) => {
 };
 
 // Helper function to transform frontend data to API format
+// 照片欄位只在呼叫的人帶了才送:photo_url 一送(含 null)後端就把原本上傳的照片檔刪掉(決策 23vsz-1 第 12 點)。
 const transformPinToAPI = (frontendPin) => {
     return {
         title: frontendPin.title,
         note: frontendPin.note || null,
         visited_at: frontendPin.visited_at || null,
-        photo_url: frontendPin.photo_url || null,
+        ...('photo_url' in frontendPin ? {photo_url: frontendPin.photo_url || null} : {}),
         latitude: frontendPin.coordinates ? frontendPin.coordinates[1] : null, // Frontend: [lng, lat], API: separate fields
         longitude: frontendPin.coordinates ? frontendPin.coordinates[0] : null,
     };
+};
+
+const MULTIPART = {headers: {'Content-Type': 'multipart/form-data'}};
+
+// 帶照片檔時整張表單改用 multipart 送;修改用 POST + _method=PUT,因為 PHP 只在 POST 解析 multipart
+// (後端 TRAVEL_PINS_FRONTEND_API_GUIDE.md〈Photo〉)。
+const toPhotoForm = (frontendPin, {isUpdate = false} = {}) => {
+    const form = new FormData();
+    Object.entries(transformPinToAPI(frontendPin)).forEach(([key, value]) => {
+        form.append(key, value ?? '');
+    });
+    form.append('photo', frontendPin.photo, frontendPin.photo.name || 'photo.jpg');
+    if (isUpdate) form.append('_method', 'PUT');
+    return form;
 };
 
 // Get All Travel Pins (Public)
@@ -85,8 +100,9 @@ export function useCreateTravelPin() {
                 throw new Error('Authentication required');
             }
 
-            const apiData = transformPinToAPI(pinData);
-            const response = await axios.post('travel-pins', apiData);
+            const response = pinData.photo
+                ? await axios.post('travel-pins', toPhotoForm(pinData), MULTIPART)
+                : await axios.post('travel-pins', transformPinToAPI(pinData));
             return transformPinFromAPI(response.data.data);
         },
         onSuccess: (newPin) => {
@@ -135,8 +151,9 @@ export function useUpdateTravelPin() {
                 throw new Error('Authentication required');
             }
 
-            const apiData = transformPinToAPI(pinData);
-            const response = await axios.put(`travel-pins/${id}`, apiData);
+            const response = pinData.photo
+                ? await axios.post(`travel-pins/${id}`, toPhotoForm(pinData, {isUpdate: true}), MULTIPART)
+                : await axios.put(`travel-pins/${id}`, transformPinToAPI(pinData));
             return transformPinFromAPI(response.data.data);
         },
         onSuccess: (updatedPin) => {
