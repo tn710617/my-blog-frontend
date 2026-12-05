@@ -63,7 +63,7 @@ export const HEADER_SUBTITLE = "text-sm opacity-90 mt-1";
 /**
  * Modal body container
  */
-export const MODAL_BODY = "p-6 space-y-5";
+export const MODAL_BODY = "pt-2 space-y-5";
 
 /**
  * Content section with gradient background
@@ -118,18 +118,21 @@ export const MODAL_ACTIONS = "flex gap-3 pt-2";
 /**
  * Button variants
  */
+// 底部面板裡的按鈕:至少 44px 高、按下有變化、長按不選字、Tab 焦點看得見(手機 App 體驗標準第 4、5、8 條,票 32vsz)
+const BUTTON_BASE = "flex-1 min-h-[44px] py-3 px-4 rounded-xl transition-all duration-200 text-sm uppercase tracking-wide select-none active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500";
+
 export const BUTTONS = {
   // Primary action button (save, confirm, etc.)
-  primary: "flex-1 bg-gradient-to-r from-indigo-500 via-purple-500 to-blue-500 hover:from-indigo-600 hover:via-purple-600 hover:to-blue-600 text-white font-bold py-3 px-4 rounded-xl transition-all duration-300 shadow-lg hover:shadow-xl hover:-translate-y-0.5 text-sm uppercase tracking-wide",
-  
+  primary: `${BUTTON_BASE} bg-gradient-to-r from-indigo-500 via-purple-500 to-blue-500 hover:from-indigo-600 hover:via-purple-600 hover:to-blue-600 active:from-indigo-700 active:to-blue-700 text-white font-bold shadow-lg hover:shadow-xl`,
+
   // Secondary action button (cancel, back, etc.)
-  secondary: "flex-1 bg-gradient-to-r from-gray-100 to-gray-200 hover:from-gray-200 hover:to-gray-300 text-gray-700 font-medium py-3 px-4 rounded-xl transition-all duration-300 text-sm uppercase tracking-wide",
-  
+  secondary: `${BUTTON_BASE} bg-gradient-to-r from-gray-100 to-gray-200 hover:from-gray-200 hover:to-gray-300 active:from-gray-300 active:to-gray-300 text-gray-700 font-medium`,
+
   // Danger action button (delete, discard, etc.)
-  danger: "flex-1 bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white font-bold py-3 px-4 rounded-xl transition-all duration-300 shadow-lg hover:shadow-xl hover:-translate-y-0.5 text-sm uppercase tracking-wide",
-  
+  danger: `${BUTTON_BASE} bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 active:from-red-700 active:to-red-700 text-white font-bold shadow-lg hover:shadow-xl`,
+
   // Continue/positive action button
-  continue: "flex-1 bg-gradient-to-r from-blue-500 to-indigo-500 hover:from-blue-600 hover:to-indigo-600 text-white font-bold py-3 px-4 rounded-xl transition-all duration-300 shadow-lg hover:shadow-xl hover:-translate-y-0.5 text-sm uppercase tracking-wide"
+  continue: `${BUTTON_BASE} bg-gradient-to-r from-blue-500 to-indigo-500 hover:from-blue-600 hover:to-indigo-600 active:from-blue-700 active:to-indigo-700 text-white font-bold shadow-lg hover:shadow-xl`
 };
 
 /**

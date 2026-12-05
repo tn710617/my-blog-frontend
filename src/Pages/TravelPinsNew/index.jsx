@@ -6,15 +6,17 @@ import MapLoadingIndicator from './components/MapLoadingIndicator';
 import MobileGestureToggle from './components/MobileGestureToggle';
 import SymbolsManager from './components/SymbolsManager';
 import OverlayRoot from './components/OverlayRoot';
+import PinSheet from './components/PinSheet';
+import TravelPinsSearchBar from './components/TravelPinsSearchBar';
 import LocationButton from './components/LocationButton';
 import PlacePinButton from './components/PlacePinButton';
 import MapboxCooperativeGesturesOverlay from '../../Components/MapboxCooperativeGesturesOverlay';
 import {useKeyboardHandlers} from './hooks/useKeyboardHandlers';
-import {useLocationListener} from './hooks/useLocationListener';
+import {useFlyToSearchResult} from './hooks/useFlyToSearchResult';
 import {useGeolocation} from './hooks/useGeolocation';
 import {useResponsive} from './hooks/useResponsive';
 import {enableAll, disableAll} from './utils/mapInteractionController';
-import {ZOOM_LEVELS} from "./utils";
+import {ZOOM_LEVELS, Z_INDEX} from "./utils";
 import {useLoginModalStore, useAuthStore} from "../../stores";
 import {useIntl} from "react-intl";
 import usePageMeta from "../../hooks/usePageMeta";
@@ -32,11 +34,11 @@ const TravelPinsNew = () => {
     const isLoggedIn = useAuthStore((s) => s.isLoggedIn);
     const setShowLoginModal = useLoginModalStore((s) => s.setShowLoginModal);
 
-    // Centralized ESC handling (delete/photo/display)
+    // 照片放大畫面的 Esc(其餘彈出視窗在 PinSheet,Esc 由底部面板自己處理)
     useKeyboardHandlers();
 
-    // Listen for location selection from navbar search
-    useLocationListener();
+    // 地圖頁搜尋框選了結果,地圖飛過去
+    const flyToSearchResult = useFlyToSearchResult();
 
     // Geolocation hook for GPS positioning
     const {isLocating, locationError, getCurrentLocation, clearLocationError} = useGeolocation();
@@ -182,35 +184,55 @@ const TravelPinsNew = () => {
         }
     }, [isLoggedIn, mapInstance, setShowLoginModal]);
 
+    // 地圖區塊佔滿頁首與底部導覽之間(決策 23vsz-1 第 3 點,票 32vsz):
+    // 手機寬扣掉細頁首(h-14)與底部五格(56px),電腦寬只扣上方導覽(lg:h-16);兩邊都再扣瀏海 / 底部橫條的安全區。
+    // 用 100dvh,網址列伸縮時跟著變,底部的浮動按鈕不被吃掉。數字跟著 Nav/index.jsx 與 Nav/MainNavLinks.jsx 的高度走。
+    // isolate 讓裡面那些很大的 z-index(utils/zIndex.js)只在地圖區塊內比,不會蓋過頁首、底部導覽與底部面板。
     return (
-        <div className="h-screen">
-            <MapContainer/>
-            <MapLoadingIndicator/>
-            <MobileGestureToggle/>
+        <>
+            <div
+                data-testid="travel-pins-map-area"
+                className="relative isolate overflow-hidden h-[calc(100dvh-3.5rem-56px-env(safe-area-inset-top)-env(safe-area-inset-bottom))] lg:h-[calc(100dvh-4rem-env(safe-area-inset-top))]"
+            >
+                <MapContainer/>
+                <MapLoadingIndicator/>
 
-            {/* SymbolLayer-based pins (no backside flicker) */}
-            <SymbolsManager/>
-            <OverlayRoot/>
+                {/* 搜尋框浮在地圖上方(決策 23vsz-1 第 5 點):手機寬左右各留一點、電腦寬靠左上固定寬度 */}
+                <div
+                    className="absolute top-3 inset-x-3 pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] lg:inset-x-auto lg:left-6 lg:top-4 lg:w-96"
+                    style={{zIndex: Z_INDEX.SEARCH}}
+                >
+                    <TravelPinsSearchBar onLocationSelect={flyToSearchResult}/>
+                </div>
 
-            {isLoggedIn && (
-                <PlacePinButton
-                    onPlacePin={handlePlacePinAtCenter}
-                    disabled={!mapInstance}
+                <MobileGestureToggle/>
+
+                {/* SymbolLayer-based pins (no backside flicker) */}
+                <SymbolsManager/>
+
+                {isLoggedIn && (
+                    <PlacePinButton
+                        onPlacePin={handlePlacePinAtCenter}
+                        disabled={!mapInstance}
+                    />
+                )}
+                <LocationButton
+                    isLocating={isLocating}
+                    locationError={locationError}
+                    onGetCurrentLocation={handleGetCurrentLocation}
+                    onClearLocationError={clearLocationError}
                 />
-            )}
-            <LocationButton
-                isLocating={isLocating}
-                locationError={locationError}
-                onGetCurrentLocation={handleGetCurrentLocation}
-                onClearLocationError={clearLocationError}
-            />
 
-            <MapboxCooperativeGesturesOverlay
-                show={showCooperativeOverlay}
-                onDismiss={() => setShowCooperativeOverlay(false)}
-                containerEl={mapRootEl}
-            />
-        </div>
+                <MapboxCooperativeGesturesOverlay
+                    show={showCooperativeOverlay}
+                    onDismiss={() => setShowCooperativeOverlay(false)}
+                    containerEl={mapRootEl}
+                />
+            </div>
+
+            <PinSheet/>
+            <OverlayRoot/>
+        </>
     );
 };
 

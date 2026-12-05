@@ -32,6 +32,11 @@ export interface Pin {
 export interface ModalData {
   pin?: Pin;
   pinId?: string | number;
+  draft?: Record<string, unknown>;
+  dirty?: boolean;
+  confirmOpen?: boolean;
+  url?: string;
+  title?: string;
 }
 
 /**
@@ -46,6 +51,7 @@ export interface ModalStore {
   openModal: (modalType: ModalType, data?: ModalData | null) => void;
   closeModal: () => void;
   closePhotoAndBackToDisplay: () => void;
+  stepBack: () => void;
   updateModalData: (updates: Partial<ModalData>) => void;
   isModalOpen: (modalType: ModalType) => boolean;
   hasAnyModalOpen: () => boolean;
@@ -93,6 +99,38 @@ export const useModalStore = create<ModalStore>((set, get) => ({
         }
       }, 0);
     }
+  },
+
+  // 地圖點面板(PinSheet)的關閉鈕、Esc、點外面、往下滑、返回鍵都走這一支:在面板內退一步,退到底才關。
+  // 刪除確認 → 地圖點資訊;改過內容的表單 → 先問要不要放棄;離開前確認 → 回到表單;
+  // 沒改過的編輯表單 → 地圖點資訊;其餘直接關。
+  stepBack: () => {
+    const { activeModal, modalData } = get();
+    const pinId = modalData?.pinId ?? modalData?.pin?.id;
+    const backToDisplay = () => set({
+      activeModal: MODAL_TYPES.DISPLAY,
+      modalData: { pin: modalData?.pin, pinId },
+    });
+
+    if (activeModal === MODAL_TYPES.DELETE && pinId != null) {
+      backToDisplay();
+      return;
+    }
+    if (activeModal === MODAL_TYPES.FORM) {
+      if (modalData?.confirmOpen) {
+        set({ modalData: { ...modalData, confirmOpen: false } });
+        return;
+      }
+      if (modalData?.dirty) {
+        set({ modalData: { ...modalData, confirmOpen: true } });
+        return;
+      }
+      if (modalData?.pin) {
+        backToDisplay();
+        return;
+      }
+    }
+    set({ activeModal: null, modalData: null });
   },
 
   updateModalData: (updates: Partial<ModalData>) => {

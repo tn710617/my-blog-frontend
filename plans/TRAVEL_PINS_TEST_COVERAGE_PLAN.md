@@ -141,7 +141,7 @@ Notes:
 
 ### 5) Navigation Affordances (light integration)
 Targets: `src/Components/Nav/index.jsx`, `src/Components/Nav/MainNavLinks.jsx`(票 31vsz 起手機、電腦同一份主要導覽,取代原本的手機選單元件與旅遊地圖按鈕元件)
-- When route is `/travel-pins`, Travel Pins search bar renders
+- 票 32vsz 起旅遊地圖的搜尋框不在導覽列,改在地圖頁裡(`src/Pages/TravelPinsNew/components/TravelPinsSearchBar.jsx`,測試在 `src/Pages/TravelPinsNew/__tests__/TravelPinsPageMobile.test.js`)
 - Travel Pins button navigates to `/travel-pins` and shows active state when on that route
 
 Approach: Render with MemoryRouter at `/travel-pins` and at a non-matching route to assert conditional UI.
@@ -331,7 +331,7 @@ These targeted tests will close remaining gaps in Travel Pins page coverage. Sug
   - `recolorMarkers`: updates marker element `dataset` and inner HTML via `buildFootprintHTML` only when assignment changes.
 
 - Navbar integration
-  - Dispatch `travelPinsLocationSelect` event → calls `flyTo` with provided `center` and updates `searchHistory` (size ≤ 5, dedup by name).
+  - 票 32vsz 起搜尋框在地圖頁裡,選了結果直接呼叫 `useFlyToSearchResult`(不再經 `travelPinsLocationSelect` 事件)→ calls `flyTo` with provided `center`.
   - When search input focused (`#location-search-input`), ESC handlers are ignored.
 
 - Geolocation flows

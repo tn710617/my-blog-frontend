@@ -72,11 +72,16 @@ API 實際 base URL 在 `src/APIs/axios.js` 組成：`${VITE_API_URL}/${VITE_API
 
 ### 全站骨架:導覽、頁首、底部面板、加到主畫面(決策 23vsz,票 31vsz)
 - **一份導覽、兩種排法**(決策 23vsz-1 第 2、3、5 點):分界是寬度 1024px(Tailwind `lg`,JS 那一側是 `src/hooks/useIsDesktop.js`)。主要導覽五格(文章、時間軸、旅遊地圖、動作偵測、關於)只寫在 `src/Components/Nav/MainNavLinks.jsx`:手機寬排在底部一排(`fixed bottom-0`,`Layout` 底部留出它的高度),電腦寬排在上方導覽。動作偵測未登入也列,點了由 `ProtectedRoute` 開登入小視窗。原本手機專用、右上角展開的那一份導覽已拿掉。
-- **頁首**(`Nav/index.jsx`):手機寬是細頁首,左網站名稱、右文章搜尋鈕與「我的」;按「我的」從底部滑出 `Nav/MePanel.jsx` —— 未登入只有語言切換與登入,登入後多寫文章、設定(含 passkey 管理、待審篇數)、登出。電腦寬同樣的東西排在上方導覽右側(`DesktopAccount`)。旅遊地圖頁的頁首照舊帶地圖搜尋(32vsz 才搬進地圖頁)。文章分類只在首頁、排在頁首底下一列,放不下時左右滑。
+- **頁首**(`Nav/index.jsx`):手機寬是細頁首,左網站名稱、右文章搜尋鈕與「我的」;按「我的」從底部滑出 `Nav/MePanel.jsx` —— 未登入只有語言切換與登入,登入後多寫文章、設定(含 passkey 管理、待審篇數)、登出。電腦寬同樣的東西排在上方導覽右側(`DesktopAccount`)。頁首每一頁都一樣,旅遊地圖的搜尋框不在這裡(見下面〈旅遊地圖頁〉)。文章分類只在首頁、排在頁首底下一列,放不下時左右滑。
 - **共用底部面板 `src/Components/BottomSheet.jsx`**(決策 23vsz-1 第 3 點②,32vsz~36vsz 照它接):任何頁面要開彈出視窗都用它,`<BottomSheet open onClose title>內容</BottomSheet>`。手機寬貼底滑上、拖把手或標題列往下拉超過 80px 就關、內容區 `overscroll-contain`;電腦寬是置中視窗;Esc、點外面、右上角關閉鈕都會關。
-- **返回鍵只關面板**(決策 23vsz-1 第 3 點①):`src/hooks/useBackToClose.js`,`BottomSheet` 已經帶著。面板打開時多推一筆同網址的歷史紀錄,返回鍵 / 返回手勢 / 瀏覽器上一頁退掉的是那一筆;用關閉鈕關時替使用者退掉,不留多餘的上一頁。面板裡的連結換頁用同檔的 `useSheetNavigate()`(取代面板那一筆,換頁後上一頁直接回到開面板前那一頁)。守它們的是 `src/Components/__tests__/BottomSheet.test.js` 與 `src/Components/Nav/Nav.test.js`;測試裡切手機 / 電腦寬用 `src/testUtils/mockViewport.js`。
+- **返回鍵只關面板**(決策 23vsz-1 第 3 點①):`src/hooks/useBackToClose.js`,`BottomSheet` 已經帶著。面板打開時多推一筆同網址的歷史紀錄,返回鍵 / 返回手勢 / 瀏覽器上一頁退掉的是那一筆;用關閉鈕關時替使用者退掉,不留多餘的上一頁。頁面在 `onClose` 裡沒關面板、而是在面板內退一步時(旅遊地圖頁的 `stepBack`),返回鍵用掉的那一筆會補回來。面板裡的連結換頁用同檔的 `useSheetNavigate()`(取代面板那一筆,換頁後上一頁直接回到開面板前那一頁)。守它們的是 `src/Components/__tests__/BottomSheet.test.js` 與 `src/Components/Nav/Nav.test.js`;測試裡切手機 / 電腦寬用 `src/testUtils/mockViewport.js`。
 - **加到主畫面**(決策 23vsz-1 第 4 點):`public/manifest.webmanifest`(名稱、192 / 512 圖示、`display: standalone` = 沒有網址列)與 `public/apple-touch-icon.png`(180),`index.html` 指向兩者。圖示由 `public/favicon-2.png` 縮出來(macOS `sips -s format png -z <尺寸> <尺寸> public/favicon-2.png --out public/icon-<尺寸>.png`),換網站圖示時一起重產。不做離線可開與推播。守它的是 `src/__tests__/HomeScreen.test.js`。
 - **手機 App 體驗的全站設定**:`index.html` 的 viewport 帶 `viewport-fit=cover`(貼邊的頁首、底部導覽、底部面板各自用 `env(safe-area-inset-*)` 留內距)、`theme-color` 亮暗兩行與頁首 `bg-gray-50` 同色;`src/index.css` 的 `@layer base` 放點擊不閃灰框、`touch-action: manipulation`、按鈕長按不選字(不下在 body)、整頁不被拉動;`tailwind.config.js` 開 `future.hoverOnlyWhenSupported`,Tailwind 產生的 `hover:` 樣式因此包在 `@media (hover: hover) and (pointer: fine)` 裡,只在有滑鼠的裝置生效。
+
+### 旅遊地圖頁(決策 23vsz-1 第 3、5 點,票 32vsz)
+- **版面**:`src/Pages/TravelPinsNew/index.jsx` 的地圖區塊(`data-testid="travel-pins-map-area"`)佔滿頁首與底部導覽之間,高度用 `100dvh` 扣掉頁首、手機寬的底部五格與安全區;頁首或底部導覽改高度時這裡的數字跟著改。浮動按鈕(定位、放地圖點、手機手勢切換)是 `absolute`、住在地圖區塊裡;區塊帶 `isolate`,`utils/zIndex.js` 那些大 z-index 只在區塊內比,不會蓋過頁首、底部導覽與底部面板。
+- **搜尋框**:`components/TravelPinsSearchBar.jsx`,浮在地圖上方(手機寬左右留邊、電腦寬靠左上),全站頁首沒有它;選了結果由 `hooks/useFlyToSearchResult.js` 把地圖飛過去。
+- **彈出視窗**:地圖點資訊、新增 / 編輯、刪除確認、離開前確認共用一個底部面板 `components/PinSheet.jsx`(全站的 `BottomSheet`)。在這幾種之間切換時面板不關不開;關閉鈕、Esc、點外面、往下滑、返回鍵都走 `stores/modalStore.ts` 的 `stepBack`:刪除確認退回地圖點資訊、改過內容的表單先問要不要放棄、離開前確認退回表單、沒改過的編輯退回地圖點資訊,其餘直接關,所以返回鍵不會離開地圖頁。照片放大畫面還在 `components/OverlayRoot.jsx`(票 33vsz 重做)。守它們的是 `src/Pages/TravelPinsNew/__tests__/TravelPinsPageMobile.test.js`。
 
 ### 目錄
 - `src/APIs/` —— 依 domain 分檔的 react-query hooks：`auth.js`、`passkeys.js`、`aiKeys.js`、`posts.js`、`categories.js`、`tags.js`、`travel-pins.js`、`motionAudios.js`；底層 `axios.js`（base URL、`withCredentials:true`、XSRF cookie 設定）與 `useAxios.js`（攔截器：401 開登入彈窗、403 導回首頁）。

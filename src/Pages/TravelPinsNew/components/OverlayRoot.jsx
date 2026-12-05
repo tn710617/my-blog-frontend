@@ -1,142 +1,57 @@
 import React, {useEffect} from 'react';
 import {MODAL_TYPES, useModalStore} from '../stores/modalStore';
 import {useMapStore} from '../stores/mapStore';
-import {closeDisplayPopup, openDisplayPopup} from '../utils/displayPopupController';
 import {Z_INDEX} from '../utils/zIndex';
-import DisplayPopup from './Popups/DisplayPopup';
-import DeleteConfirmationModal from './Modals/DeleteConfirmationModal';
 import PhotoModal from './Modals/PhotoModal';
-import EditPinModal from './Modals/EditPinModal';
-import EscConfirmModal from './Modals/EscConfirmModal';
 import {disableAll, enableAll} from '../utils/mapInteractionController'
 
-// Unified Overlay Root: single backdrop + scroll container
+// 照片放大畫面的外框(黑底、點外面回到地圖點資訊)。
+// 地圖點資訊、新增 / 編輯、刪除確認、離開前確認改在共用底部面板 PinSheet 裡(票 32vsz);
+// 照片放大畫面由票 33vsz 重做,在那之前留在這裡。
 const OverlayRoot = () => {
-    const modalStore = useModalStore();
-    const hasAnyModalOpen = modalStore.hasAnyModalOpen()
-    const activeModal = modalStore.activeModal;
-    const modalData = modalStore.modalData;
-    const closeModal = modalStore.closeModal;
-    const updateModalData = modalStore.updateModalData
-
+    const activeModal = useModalStore((s) => s.activeModal);
+    const closePhotoAndBackToDisplay = useModalStore((s) => s.closePhotoAndBackToDisplay);
     const mapInstance = useMapStore((s) => s.mapInstance);
+    const isOpen = activeModal === MODAL_TYPES.PHOTO;
 
-    const handleBackdropClick = () => {
-        // Unify overlay click behavior (kept from previous logic)
-        if ([MODAL_TYPES.PHOTO, MODAL_TYPES.DELETE].includes(activeModal) && (modalData?.pin || modalData?.pinId)) {
-            closeModal();
-            setTimeout(() => {
-                try {
-                    openDisplayPopup(modalData?.pinId || modalData?.pin?.id);
-                } catch {
-                }
-            }, 0);
-            return;
-        }
-        if (activeModal === MODAL_TYPES.FORM && modalData?.confirmOpen) {
-            updateModalData({confirmOpen: false});
-            return;
-        }
-        // default (includes 'display')
-        closeModal();
-        closeDisplayPopup();
-    };
-
-    // Scroll lock + disable map interactions while any modal is open
+    // 開著時鎖住頁面捲動、停掉地圖操作
     useEffect(() => {
-        if (!hasAnyModalOpen) return;
-        const m = mapInstance;
+        if (!isOpen) return;
         const prevOverflow = document.body.style.overflow;
-
-        const lock = () => {
-            document.body.style.overflow = 'hidden';
-            try {
-                disableAll(m);
-            } catch {
-            }
-
+        document.body.style.overflow = 'hidden';
+        try {
+            disableAll(mapInstance);
+        } catch {
         }
-
-        const unlock = () => {
+        return () => {
             document.body.style.overflow = prevOverflow;
             try {
-                enableAll(m);
+                enableAll(mapInstance);
             } catch {
             }
-        }
-
-        lock();
-
-        return () => {
-            unlock();
         };
-    }, [hasAnyModalOpen, mapInstance]);
+    }, [isOpen, mapInstance]);
 
-    if (!hasAnyModalOpen) return null;
+    if (!isOpen) return null;
 
     return (
         <div style={{position: 'fixed', inset: 0, zIndex: Z_INDEX.OVERLAY}}>
-            {/* Backdrop (shared) */}
             <div
                 role="presentation"
-                onClick={handleBackdropClick}
-                style={{
-                    position: 'absolute', inset: 0,
-                    background: 'rgba(0,0,0,0.5)'
-                }}
+                onClick={closePhotoAndBackToDisplay}
+                style={{position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.5)'}}
             />
-
-            {/* Scroll container and content surface (shared) */}
             <div
                 className="fixed inset-0 flex justify-center p-4 overflow-y-auto"
-                onClick={handleBackdropClick}
+                onClick={closePhotoAndBackToDisplay}
             >
-                {/* Each child enables pointer events to remain interactive */}
-                {activeModal === 'display' && (
-                    <div
-                        className="my-4 self-start"
-                        style={{zIndex: Z_INDEX.POPUP, pointerEvents: 'auto'}}
-                        onClick={(e) => e.stopPropagation()}
-                    >
-                        <DisplayPopup withinOverlay/>
-                    </div>
-                )}
-                {activeModal === 'delete' && (
-                    <div
-                        className="my-4 self-start"
-                        style={{zIndex: Z_INDEX.MODAL, pointerEvents: 'auto'}}
-                        onClick={(e) => e.stopPropagation()}
-                    >
-                        <DeleteConfirmationModal withinOverlay/>
-                    </div>
-                )}
-                {activeModal === 'form' && !modalData?.confirmOpen && (
-                    <div
-                        className="my-4 self-start"
-                        style={{zIndex: Z_INDEX.MODAL, pointerEvents: 'auto'}}
-                        onClick={(e) => e.stopPropagation()}
-                    >
-                        <EditPinModal withinOverlay/>
-                    </div>
-                )}
-                {activeModal === 'form' && modalData?.confirmOpen && (
-                    <div
-                        className="my-4 self-start"
-                        style={{zIndex: Z_INDEX.MODAL, pointerEvents: 'auto'}}
-                        onClick={(e) => e.stopPropagation()}
-                    >
-                        <EscConfirmModal withinOverlay/>
-                    </div>
-                )}
-                {activeModal === 'photo' && (
-                    <div
-                        className="my-4 self-center w-full"
-                        style={{zIndex: Z_INDEX.MODAL, pointerEvents: 'auto'}}
-                        onClick={(e) => e.stopPropagation()}
-                    >
-                        <PhotoModal withinOverlay/>
-                    </div>
-                )}
+                <div
+                    className="my-4 self-center w-full"
+                    style={{zIndex: Z_INDEX.MODAL, pointerEvents: 'auto'}}
+                    onClick={(e) => e.stopPropagation()}
+                >
+                    <PhotoModal withinOverlay/>
+                </div>
             </div>
         </div>
     );

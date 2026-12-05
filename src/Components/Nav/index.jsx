@@ -1,5 +1,5 @@
 import logo from "../../Images/favicon-2.png"
-import {lazy, Suspense, useEffect, useState} from "react";
+import {useEffect, useState} from "react";
 import {Link, useLocation} from "react-router";
 import {useIntl} from "react-intl";
 import {MdOutlineEdit, MdOutlinePersonOutline, MdSearch} from "react-icons/md";
@@ -17,21 +17,13 @@ import MePanel from "./MePanel";
 import useScrollDirection from "../../hooks/useScrollDirection";
 import useIsDesktop from "../../hooks/useIsDesktop";
 
-// 旅遊地圖的搜尋框用到地圖套件,只在旅遊地圖頁出現 ⇒ 到那一頁才載入(票 12)
-const TravelPinsSearchBar = lazy(() => import("./TravelPinsSearchBar"))
-const TravelPinsMobileSearchModal = lazy(() => import("./TravelPinsMobileSearchModal"))
-
 const ICON_BUTTON_CLASS = "flex h-11 w-11 items-center justify-center rounded-full text-gray-700 transition-colors hover:bg-gray-200/70 active:bg-gray-300/70 select-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500"
-
-const dispatchTravelPinsLocation = (location) => {
-    // 與旅遊地圖頁溝通:頁面聽這個事件把地圖移過去
-    window.dispatchEvent(new CustomEvent('travelPinsLocationSelect', {detail: location}))
-}
 
 // 全站唯一一份導覽(決策 23vsz-1 第 2、3、5 點):
 // - 手機寬:頂端細頁首(左網站名稱、右「我的」),主要導覽是底部一排五格(MainNavLinks),
 //   「我的」打開共用底部面板(MePanel);
 // - 電腦寬:同樣五格排在上方導覽,語言、登入 / 管理者入口排在右側。
+// 旅遊地圖的搜尋框住在地圖頁裡(決策 23vsz-1 第 5 點,票 32vsz),頁首每一頁都一樣。
 // 守它的是 Nav.test.js。
 export default function Nav() {
     const intl = useIntl()
@@ -39,13 +31,11 @@ export default function Nav() {
     const [showMePanel, setShowMePanel] = useState(false)
     const [showSearchBoxComponent, setShowSearchBoxComponent] = useState(false)
     const [showSearchResultDropdown, setShowSearchResultDropdown] = useState(false)
-    const [showMobileSearchModal, setShowMobileSearchModal] = useState(false)
 
     const location = useLocation()
     const scrollDirection = useScrollDirection()
     const indexCategories = useCategories()
 
-    const isOnTravelPinsPage = location.pathname === '/travel-pins' || location.pathname === '/travel-pins-new'
     // 文章分類只跟文章列表有關,只在首頁那一列出現
     const isOnPostList = location.pathname === '/'
 
@@ -82,36 +72,17 @@ export default function Nav() {
                     {isDesktop && <MainNavLinks placement="top"/>}
 
                     <div className={"flex items-center gap-1 lg:gap-3"}>
-                        {isOnTravelPinsPage && (isDesktop ? (
-                            <div className="w-72 xl:w-80">
-                                <Suspense fallback={null}>
-                                    <TravelPinsSearchBar onLocationSelect={dispatchTravelPinsLocation}/>
-                                </Suspense>
-                            </div>
-                        ) : (
-                            <button
-                                type="button"
-                                onClick={() => setShowMobileSearchModal(true)}
-                                aria-label={intl.formatMessage({id: "nav.search_button"})}
-                                className={ICON_BUTTON_CLASS}
-                            >
-                                <MdSearch className="h-6 w-6" aria-hidden="true"/>
-                            </button>
-                        ))}
-
-                        {!isOnTravelPinsPage && (
-                            <button
-                                type="button"
-                                onClick={handleSearchBoxButtonClick}
-                                aria-label={intl.formatMessage({id: "nav.search_button"})}
-                                className={isDesktop
-                                    ? "flex min-h-[44px] items-center gap-2 rounded-xl px-3 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-200/70 hover:text-gray-900 active:bg-gray-300/70 select-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500"
-                                    : ICON_BUTTON_CLASS}
-                            >
-                                <MdSearch className={isDesktop ? "h-5 w-5" : "h-6 w-6"} aria-hidden="true"/>
-                                {isDesktop && <span className="hidden whitespace-nowrap xl:inline">{intl.formatMessage({id: "nav.search_button"})}</span>}
-                            </button>
-                        )}
+                        <button
+                            type="button"
+                            onClick={handleSearchBoxButtonClick}
+                            aria-label={intl.formatMessage({id: "nav.search_button"})}
+                            className={isDesktop
+                                ? "flex min-h-[44px] items-center gap-2 rounded-xl px-3 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-200/70 hover:text-gray-900 active:bg-gray-300/70 select-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500"
+                                : ICON_BUTTON_CLASS}
+                        >
+                            <MdSearch className={isDesktop ? "h-5 w-5" : "h-6 w-6"} aria-hidden="true"/>
+                            {isDesktop && <span className="hidden whitespace-nowrap xl:inline">{intl.formatMessage({id: "nav.search_button"})}</span>}
+                        </button>
 
                         {isDesktop ? <DesktopAccount/> : (
                             <button
@@ -142,15 +113,6 @@ export default function Nav() {
                                 showSearchResultDropdown={showSearchResultDropdown}
                                 setShowSearchResultDropdown={setShowSearchResultDropdown}/>
 
-            {isOnTravelPinsPage && !isDesktop && (
-                <Suspense fallback={null}>
-                    <TravelPinsMobileSearchModal
-                        isOpen={showMobileSearchModal}
-                        onClose={() => setShowMobileSearchModal(false)}
-                        onLocationSelect={dispatchTravelPinsLocation}
-                    />
-                </Suspense>
-            )}
         </>
     )
 }

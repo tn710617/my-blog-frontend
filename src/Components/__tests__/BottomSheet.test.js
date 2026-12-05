@@ -75,6 +75,48 @@ describe('返回鍵只關面板', () => {
     })
 })
 
+// 票 32vsz:頁面在 onClose 裡不關面板、而是在面板內退一步(例如刪除確認退回地圖點資訊)時,
+// 返回鍵用掉的那一筆要補回來,否則下一次返回就離開頁面
+function StepBackHarness() {
+    const [step, setStep] = useState(0)
+    const location = useLocation()
+    return (
+        <>
+            <div data-testid="location">{location.pathname + location.search}</div>
+            <button type="button" onClick={() => setStep(2)}>open two steps</button>
+            <BottomSheet open={step > 0} onClose={() => setStep((s) => s - 1)} title="Steps">
+                <p>{`step ${step}`}</p>
+            </BottomSheet>
+        </>
+    )
+}
+
+describe('返回鍵只關面板:頁面在面板內退一步', () => {
+    beforeEach(() => mockViewport('mobile'))
+
+    it('第一次返回退一步、面板還開著且那一筆補回來;第二次返回才關面板,網址不變', async () => {
+        render(
+            <IntlProvider locale="en" messages={en}>
+                <BrowserRouter>
+                    <StepBackHarness/>
+                </BrowserRouter>
+            </IntlProvider>
+        )
+        fireEvent.click(screen.getByText('open two steps'))
+        await screen.findByText('step 2')
+
+        window.history.back()
+
+        expect(await screen.findByText('step 1')).toBeInTheDocument()
+        await waitFor(() => expect(isSheetHistoryEntry()).toBe(true))
+
+        window.history.back()
+
+        await waitFor(() => expect(screen.queryByTestId('bottom-sheet')).toBeNull())
+        expect(window.location.pathname + window.location.search).toBe('/some-page?x=1')
+    })
+})
+
 describe('手機寬:貼底、往下滑關閉', () => {
     beforeEach(() => mockViewport('mobile'))
 
