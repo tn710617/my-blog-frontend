@@ -117,4 +117,25 @@ describe('Tag field on the create-post page', () => {
         expect(usePostFormStore.getState().form.tag_ids).toEqual([])
         expect(createdNames).toEqual([])
     })
+
+    // 票 30vsz(決策 22vsz-1 第 7 點):與標籤管理同一條比對規則;不帶篇數、不帶篩選
+    it('finds a tag by letters typed in order and still offers to create a brand-new name', async () => {
+        tags = tags.map(tag => ({...tag, post_count: 118}))
+        const user = userEvent.setup()
+        renderCreatePost()
+
+        await user.click(tagInput())
+        await user.type(tagInput(), 'lrvl')
+        const listbox = await screen.findByRole('listbox')
+        expect(within(listbox).getByRole('option', {name: /Laravel/})).toBeInTheDocument()
+        expect(within(listbox).queryByRole('option', {name: /React/})).toBeNull()
+        expect(within(listbox).getByRole('option', {name: en['tags.create_option'].replace('{name}', 'lrvl')})).toBeInTheDocument()
+        expect(within(listbox).queryByText(/118/)).toBeNull()
+        expect(screen.queryByText(en['settings.tags.filter.unused'])).toBeNull()
+
+        await user.clear(tagInput())
+        await user.type(tagInput(), 'Kubernetes')
+        expect(await screen.findByRole('option', {name: en['tags.create_option'].replace('{name}', 'Kubernetes')})).toBeInTheDocument()
+        expect(screen.queryByRole('option', {name: /^(React|Laravel|Docker)/})).toBeNull()
+    })
 })

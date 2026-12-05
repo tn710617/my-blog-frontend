@@ -5,12 +5,22 @@ import {AiOutlineTags} from "react-icons/ai";
 import Modal from "../../Components/Modal";
 import Spinner from "../../Components/Spinner";
 import {conflictingTagName, useCreateTag, useDeleteTag, useTagPostCount, useTags, useUpdateTag} from "../../APIs/tags";
+import {matchTags} from "../../Components/tagMatch";
 
 const buttonClass = "rounded-md px-3 py-1.5 text-sm font-semibold"
 
+// 三選一篩選(決策 22vsz-1 第 6 點):「沒有文章」看後端給管理者的 post_count,含草稿與不公開都是 0 才列入
+const FILTERS = {
+    all: () => true,
+    private: (tag) => tag.is_private,
+    unused: (tag) => tag.post_count === 0,
+}
+
 // 標籤管理(決策 21vsz-1 第 2、3、5、6 點):新增、改名、切換私人、刪除。
 // 登入後的標籤清單含私人與沒有文章的(後端 GET v1/tags 對管理者全部列出);
-// 刪除前當場數掛著它的文章(含草稿)並要確認;同名被擋時說出撞到哪一個。守它的是 __tests__/TagManagement.test.js。
+// 刪除前當場數掛著它的文章(含草稿)並要確認;同名被擋時說出撞到哪一個。
+// 決策 22vsz-1 第 2~6 點(票 30vsz):清單在限高、框內捲動的區塊裡,上方是模糊搜尋(比對規則與標籤欄共用 tagMatch.js)
+// 與「全部 / 私人 / 沒有文章」三選一,每一列顯示掛著幾篇。守它的是 __tests__/TagManagement.test.js。
 export default function TagManagement() {
     const intl = useIntl()
     const tags = useTags()
@@ -22,8 +32,11 @@ export default function TagManagement() {
     const [editing, setEditing] = useState(null) // {id, name, error}
     const [pendingDelete, setPendingDelete] = useState(null)
     const postCount = useTagPostCount(pendingDelete?.id ?? null)
+    const [search, setSearch] = useState("")
+    const [filter, setFilter] = useState("all")
 
     const list = tags.data ?? []
+    const shown = matchTags(list.filter(FILTERS[filter]), search)
 
     const errorMessage = (error) => {
         const name = conflictingTagName(error)
@@ -102,9 +115,30 @@ export default function TagManagement() {
             {tags.isSuccess && list.length === 0 &&
                 <p className="mt-6 rounded-lg bg-gray-50 p-4 text-center text-gray-500">{intl.formatMessage({id: "settings.tags.empty"})}</p>}
 
-            {list.length > 0 &&
-                <ul className="mt-6 divide-y divide-gray-100">
-                    {list.map((tag) => (
+            {list.length > 0 && <>
+                <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
+                    <label className="sr-only" htmlFor="tag-search">{intl.formatMessage({id: "settings.tags.search_label"})}</label>
+                    <input id="tag-search" type="search" value={search}
+                           onChange={(e) => setSearch(e.target.value)}
+                           placeholder={intl.formatMessage({id: "settings.tags.search_placeholder"})}
+                           className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none sm:max-w-xs"/>
+                    <fieldset className="flex shrink-0 overflow-hidden rounded-md border border-gray-300 text-sm">
+                        <legend className="sr-only">{intl.formatMessage({id: "settings.tags.filter_label"})}</legend>
+                        {Object.keys(FILTERS).map((key) => (
+                            <label key={key}
+                                   className="cursor-pointer border-l border-gray-300 px-3 py-2 first-of-type:border-l-0 has-[:checked]:bg-indigo-600 has-[:checked]:text-white has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-indigo-300">
+                                <input type="radio" name="tag-filter" value={key} checked={filter === key}
+                                       onChange={() => setFilter(key)} className="sr-only"/>
+                                {intl.formatMessage({id: `settings.tags.filter.${key}`})}
+                            </label>
+                        ))}
+                    </fieldset>
+                </div>
+                <div data-testid="tag-list-scroll" className="mt-3 max-h-[60vh] overflow-y-auto overscroll-contain rounded-lg border border-gray-100">
+                {shown.length === 0 &&
+                    <p className="p-4 text-center text-sm text-gray-500">{intl.formatMessage({id: "settings.tags.no_match"})}</p>}
+                <ul className="divide-y divide-gray-100 px-3">
+                    {shown.map((tag) => (
                         <li key={tag.id} data-testid="tag-row" className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
                             {editing?.id === tag.id
                                 ? <form onSubmit={handleRename} className="flex min-w-0 flex-1 flex-col gap-2">
@@ -128,7 +162,11 @@ export default function TagManagement() {
                                 </form>
                                 : <>
                                     <div className="flex min-w-0 flex-1 items-center gap-2">
-                                        <span className="break-all font-medium text-gray-900">{tag.tag_name}</span>
+                                        <span data-testid="tag-name" className="break-all font-medium text-gray-900">{tag.tag_name}</span>
+                                        {tag.post_count !== undefined &&
+                                            <span data-testid="tag-post-count" className="shrink-0 text-xs text-gray-500">
+                                                {intl.formatMessage({id: "settings.tags.post_count"}, {count: tag.post_count})}
+                                            </span>}
                                         {tag.is_private &&
                                             <span className="rounded bg-gray-200 px-2 py-0.5 text-xs text-gray-700">{intl.formatMessage({id: "settings.tags.private_badge"})}</span>}
                                     </div>
@@ -152,7 +190,9 @@ export default function TagManagement() {
                                 </>}
                         </li>
                     ))}
-                </ul>}
+                </ul>
+                </div>
+            </>}
 
             <Modal
                 open={pendingDelete !== null}
