@@ -3,7 +3,8 @@ import dayjs from "dayjs";
 import {useIntl} from "react-intl";
 import toast from "react-hot-toast";
 import {RiRobot2Line} from "react-icons/ri";
-import Modal from "../../Components/Modal";
+import ConfirmSheet from "../../Components/ConfirmSheet";
+import {BUTTON, INPUT} from "./controlClass";
 import Spinner from "../../Components/Spinner";
 import {useAiKeys, useCreateAiKey, useRevokeAiKey} from "../../APIs/aiKeys";
 
@@ -66,9 +67,9 @@ export default function AiKeys() {
                 <label className="sr-only" htmlFor="ai-key-name">{intl.formatMessage({id: 'settings.ai_keys.name_label'})}</label>
                 <input id="ai-key-name" value={name} maxLength={100} onChange={(e) => setName(e.target.value)}
                        placeholder={intl.formatMessage({id: 'settings.ai_keys.name_placeholder'})}
-                       className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none sm:max-w-xs"/>
+                       className={INPUT}/>
                 <button type="submit" disabled={createAiKey.isPending}
-                        className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-500 px-4 py-2 font-semibold text-gray-100 transition-colors duration-500 hover:bg-blue-500 disabled:opacity-70">
+                        className={BUTTON.create}>
                     {createAiKey.isPending ? <Spinner/> : intl.formatMessage({id: 'settings.ai_keys.create_button'})}
                 </button>
             </form>
@@ -83,11 +84,11 @@ export default function AiKeys() {
                         </code>
                         <div className="flex gap-2">
                             <button type="button" onClick={handleCopy}
-                                    className="rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-indigo-500">
+                                    className={BUTTON.primary}>
                                 {intl.formatMessage({id: 'settings.ai_keys.copy_button'})}
                             </button>
                             <button type="button" onClick={() => setCreated(null)}
-                                    className="rounded-md bg-gray-100 px-3 py-1.5 text-sm font-semibold text-gray-700 hover:bg-gray-200">
+                                    className={BUTTON.secondary}>
                                 {intl.formatMessage({id: 'settings.ai_keys.dismiss_button'})}
                             </button>
                         </div>
@@ -113,24 +114,21 @@ export default function AiKeys() {
                                 </dl>
                             </div>
                             <button type="button" onClick={() => setPendingRevoke(key)} disabled={revokeAiKey.isPending}
-                                    className="self-start rounded-md bg-red-50 px-3 py-1.5 text-sm font-semibold text-red-700 hover:bg-red-100 sm:self-auto">
+                                    className={`${BUTTON.danger} self-start sm:self-auto`}>
                                 {intl.formatMessage({id: 'settings.ai_keys.revoke_button'})}
                             </button>
                         </li>
                     ))}
                 </ul>}
 
-            <Modal
+            <ConfirmSheet
                 open={pendingRevoke !== null}
-                type="danger"
+                onClose={() => setPendingRevoke(null)}
                 title={intl.formatMessage({id: 'settings.ai_keys.confirm_revoke.title'})}
                 body={intl.formatMessage({id: 'settings.ai_keys.confirm_revoke.body'}, {name: pendingRevoke?.name ?? ''})}
-                goBackButtonText={intl.formatMessage({id: 'settings.ai_keys.revoke_button'})}
-                handleGoBackButtonClick={() => reallyRevoke(pendingRevoke)}
+                confirmText={intl.formatMessage({id: 'settings.ai_keys.revoke_button'})}
+                onConfirm={() => reallyRevoke(pendingRevoke)}
                 isLoading={revokeAiKey.isPending}
-                secondaryButtonText={intl.formatMessage({id: 'passkeys.cancel_button'})}
-                onSecondaryClick={() => setPendingRevoke(null)}
-                onHide={() => setPendingRevoke(null)}
             />
         </section>
     )

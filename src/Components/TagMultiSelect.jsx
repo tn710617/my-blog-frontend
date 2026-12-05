@@ -67,7 +67,7 @@ export default function TagMultiSelect({tags = [], selectedTagIds = [], onChange
                             {tag.tag_name}
                             <button type={"button"} onClick={() => removeTag(tag.id)}
                                     aria-label={intl.formatMessage({id: "tags.remove_from_post"}, {name: tag.tag_name})}
-                                    className={"text-gray-500 hover:text-gray-900"}>
+                                    className={"relative rounded-full text-gray-500 select-none hover:text-gray-900 active:text-black focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 after:absolute after:-inset-3.5 after:content-['']"}>
                                 <IoClose aria-hidden={"true"}/>
                             </button>
                         </span>
@@ -82,15 +82,15 @@ export default function TagMultiSelect({tags = [], selectedTagIds = [], onChange
                     />
                 </div>
                 <ComboboxOptions
-                    className={"absolute z-20 mt-1 max-h-60 w-full overflow-auto rounded-md bg-white py-1 shadow-lg ring-1 ring-black/5 empty:invisible"}>
+                    className={"absolute z-20 mt-1 max-h-60 w-full overflow-auto overscroll-contain rounded-md bg-white py-1 shadow-lg ring-1 ring-black/5 empty:invisible"}>
                     {canCreate &&
                         <ComboboxOption value={{id: null, tag_name: typed, isNew: true}}
-                                        className={"cursor-pointer px-4 py-2 text-indigo-700 data-[focus]:bg-indigo-50"}>
+                                        className={"flex min-h-11 cursor-pointer select-none items-center px-4 py-2 text-indigo-700 data-[focus]:bg-indigo-50 active:bg-indigo-100"}>
                             {intl.formatMessage({id: "tags.create_option"}, {name: typed})}
                         </ComboboxOption>}
                     {filtered.map(tag => (
                         <ComboboxOption key={tag.id} value={tag}
-                                        className={"group flex cursor-pointer items-center justify-between px-4 py-2 data-[focus]:bg-indigo-50"}>
+                                        className={"group flex min-h-11 cursor-pointer select-none items-center justify-between px-4 py-2 data-[focus]:bg-indigo-50 active:bg-indigo-100"}>
                             <span>{tag.tag_name}</span>
                             <span className={"invisible text-indigo-600 group-data-[selected]:visible"} aria-hidden={"true"}>✓</span>
                         </ComboboxOption>

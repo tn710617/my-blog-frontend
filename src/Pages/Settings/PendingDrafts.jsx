@@ -27,11 +27,11 @@ export default function PendingDrafts() {
                 <p className="mt-6 rounded-lg bg-gray-50 p-4 text-center text-gray-500">{intl.formatMessage({id: 'settings.drafts.empty'})}</p>}
 
             {list.length > 0 &&
-                <ul className="mt-6 divide-y divide-gray-100">
+                <ul className="-mx-2 mt-6 divide-y divide-gray-100">
                     {list.map((post) => (
                         <li key={post.id}>
                             <Link to={`/single-post?post_id=${post.id}`}
-                                  className="flex flex-col gap-1 rounded py-3 hover:bg-slate-50 sm:flex-row sm:items-baseline sm:gap-4">
+                                  className="flex min-h-11 flex-col gap-1 rounded px-2 py-3 transition-colors hover:bg-slate-50 active:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 sm:flex-row sm:items-baseline sm:gap-4">
                                 <span className="shrink-0 text-sm tabular-nums text-gray-400">{dayjs(post.created_at).format('YYYY-MM-DD')}</span>
                                 <span className="font-semibold text-gray-900 break-words">{post.post_title}</span>
                                 <span className="shrink-0 text-xs text-gray-500">{post.locale}</span>
