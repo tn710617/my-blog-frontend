@@ -122,7 +122,7 @@ export default function TagManagement() {
                            onChange={(e) => setSearch(e.target.value)}
                            placeholder={intl.formatMessage({id: "settings.tags.search_placeholder"})}
                            className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none sm:max-w-xs"/>
-                    <fieldset className="flex shrink-0 overflow-hidden rounded-md border border-gray-300 text-sm">
+                    <fieldset className="flex shrink-0 self-start overflow-hidden rounded-md border border-gray-300 text-sm sm:self-auto">
                         <legend className="sr-only">{intl.formatMessage({id: "settings.tags.filter_label"})}</legend>
                         {Object.keys(FILTERS).map((key) => (
                             <label key={key}
