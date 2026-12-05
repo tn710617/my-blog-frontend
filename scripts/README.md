@@ -64,10 +64,10 @@ tar -czf build.tar.gz ./build ─────────────▶  ├─
 ```bash
 grep -l 'blog-api.learn-or-die.com' build/static/js/*.js   # 預期印出至少一個檔
 grep -l 'localhost/api' build/static/js/*.js               # 預期什麼都不印
-grep -o 'gtag/js?id=[^"]*' build/index.html                # 預期 id= 後面有 GA 編號（與 .env.production 的 VITE_GA_ID 相同），不是空的
+grep -oh 'G-[A-Z0-9]\{6,\}' build/static/js/index.*.js    # 預期印出 GA 編號（與 .env.production 的 VITE_GA_ID 相同），不是空的
 ```
 
-第三道抓的是〈5〉第 2 條那種「開發值蓋過正式值」：`index.html` 的 `%VITE_GA_ID%` 由 Vite 代換，正式值沒進來，這裡就會印 `gtag/js?id=`（後面空白）—— 2026-11-10 線上首頁就是這個樣子。第 3 步已先清掉容器的 `VITE_*`，所以這裡印空的，先查 `.env.production` 裡有沒有 `VITE_GA_ID`、第 3 步是不是照上表那一行跑的。
+第三道抓的是〈5〉第 2 條那種「開發值蓋過正式值」：GA 編號是打包時由 Vite 把 `src/main.jsx` 的 `import.meta.env.VITE_GA_ID` 換成字串寫進 bundle（票 05 起；在那之前寫在 `index.html` 的 `%VITE_GA_ID%`），正式值沒進來，這裡就什麼都不印 —— 2026-11-10 線上首頁就是 GA 編號空白的樣子。第 3 步已先清掉容器的 `VITE_*`，所以這裡印空的，先查 `.env.production` 裡有沒有 `VITE_GA_ID`、第 3 步是不是照上表那一行跑的。
 
 2026-11-11 用票 07 的 worktree（真的 `.env.development` / `.env.production`、同一份 `docker-compose.yml`，容器另外刻意帶著 `VITE_API_URL=http://localhost/api`）照腳本跑到第 3 步：第一道印 1 個檔、第二道 0 個、第三道 `id=` 後面是 `.env.production` 的那個編號。改腳本之前，同一個 worktree 用舊腳本的寫法（不清 `VITE_*`）build 一次，第三道印的是空的 `gtag/js?id=`。
 
@@ -85,7 +85,7 @@ rm -rf "$REPO/build"
 docker compose exec app sh -c 'for v in $(env | grep -o "^VITE_[A-Za-z0-9_]*"); do unset "$v"; done; exec yarn run build-production'
 grep -l 'blog-api.learn-or-die.com' build/static/js/*.js   # 要有命中（見〈build 出來的東西對不對〉）
 grep -l 'localhost/api' build/static/js/*.js               # 要沒有命中
-grep -o 'gtag/js?id=[^"]*' build/index.html                # id= 後面要有 GA 編號
+grep -oh 'G-[A-Z0-9]\{6,\}' build/static/js/index.*.js    # 要印出 GA 編號
 tar -czf build.tar.gz ./build
 scp "$REPO/build.tar.gz" linode-blog:"$SRV"
 ssh linode-blog "mkdir -p $SRV/build_temp"
@@ -108,7 +108,7 @@ curl -s "https://blog.learn-or-die.com$JS" | grep -c 'blog-api.learn-or-die.com'
 curl -s "https://blog.learn-or-die.com$JS" | grep -c 'localhost/api'               # 預期 0
 
 # 3. 線上的 GA 編號不是空的
-curl -s https://blog.learn-or-die.com/ | grep -o 'gtag/js?id=[^"]*'                # 預期 id= 後面有編號；2026-11-10 之前線上印的是空的
+curl -s "https://blog.learn-or-die.com$JS" | grep -o 'G-[A-Z0-9]\{6,\}'              # 預期印出編號；2026-11-10 之前線上的 GA 編號是空的
 ```
 
 第 2、3 項是〈build 出來的東西對不對〉那三道的線上版：上線前那一道沒跑，這裡是最後一次機會看到；但到這裡才發現，站已經是壞的，要走〈4. 回滾〉。

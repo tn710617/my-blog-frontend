@@ -7,6 +7,9 @@ import {BrowserRouter} from "react-router";
 import {QueryClient, QueryClientProvider} from "@tanstack/react-query";
 import {ReactQueryDevtools} from "@tanstack/react-query-devtools";
 import SetLocale from "./Components/SetLocale";
+import {startGoogleAnalytics} from "./googleAnalytics";
+
+startGoogleAnalytics(import.meta.env.VITE_GA_ID);
 
 const queryClient = new QueryClient({
     defaultOptions: {

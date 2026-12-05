@@ -111,7 +111,7 @@ API 實際 base URL 在 `src/APIs/axios.js` 組成：`${VITE_API_URL}/${VITE_API
 - 導覽列的登入按鈕只打開登入小視窗，不直接叫錢包。
 
 ## 前端主機 nginx
-版控正本是 `deployment/nginx/blog.learn-or-die.com.conf`(決策 11-1;套用到伺服器由需求方親手做,套用前比對的指令在檔頭)。除了 SPA 本身,它還把抓預覽的機器人打文章頁、以及 `/sitemap.xml` 轉給後端(票 16,決策 17-1 第 6 點;兩個入口的契約在後端 `CLAUDE.md`〈Bot-only entry points〉)。機器人名單寫在檔內那個 `map`;改名單或轉送規則後跑 `deployment/nginx/test-preview-routing.sh [nginx 版本]`(要 docker,起兩個暫用容器、跑完收掉)。沒有圖的文章,卡片用 `public/og-default.png`(1200×630)。
+版控正本是 `deployment/nginx/blog.learn-or-die.com.conf`(決策 11-1;套用到伺服器由需求方親手做,套用前比對的指令在檔頭)。除了 SPA 本身,它還把抓預覽的機器人打文章頁、以及 `/sitemap.xml` 轉給後端(票 16,決策 17-1 第 6 點;兩個入口的契約在後端 `CLAUDE.md`〈Bot-only entry points〉)。機器人名單寫在檔內那個 `map`;改名單或轉送規則後跑 `deployment/nginx/test-preview-routing.sh [nginx 版本]`(要 docker,起兩個暫用容器、跑完收掉)。沒有圖的文章,卡片用 `public/og-default.png`(1200×630)。CSP 是真的擋的(票 05):新接一個外部服務(腳本、API、iframe、音檔來源)要在同檔的 `$csp_*` 變數補來源,否則正式站會被瀏覽器擋下;`index.html` 不放內嵌 script(GA 由 `src/googleAnalytics.js` 載入)。標頭的形狀由 `src/__tests__/cspHeader.test.js` 守,違規報告在後端主機的 `storage/logs/csp-YYYY-MM-DD.log`。
 
 ## 怎麼跑起來截圖
 

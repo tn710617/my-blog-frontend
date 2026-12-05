@@ -75,11 +75,12 @@ expect 'API /api/v1/sitemap.xml' 'Mozilla/5.0' '/sitemap.xml'
 # 新開的 location 沒有自己的 add_header,所以 server 層的安全標頭照樣送出(讀者與機器人都看)。
 expect_headers() { # expect_headers <User-Agent> <路徑>
     HEADERS=$(docker run --rm --label "$LABEL" --network "$NET" curlimages/curl -sk -D - -o /dev/null -A "$1" "https://$FE$2")
-    for name in Strict-Transport-Security Content-Security-Policy-Report-Only X-Content-Type-Options; do
+    for name in Strict-Transport-Security Content-Security-Policy X-Content-Type-Options; do
         if echo "$HEADERS" | grep -qi "^$name:"; then echo "ok   $2  [$1] 帶 $name"; else echo "FAIL $2  [$1] 少了 $name"; FAILED=1; fi
     done
 }
 expect_headers 'Mozilla/5.0 (Macintosh) Chrome/130.0' '/single-post?post_id=12'
 expect_headers 'Twitterbot/1.0' '/single-post?post_id=12'
+expect_headers 'Mozilla/5.0' '/sitemap.xml'
 
 exit $FAILED
