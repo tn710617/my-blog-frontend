@@ -25,9 +25,9 @@ const PLACEMENT_CLASSES = {
     },
     top: {
         nav: "",
-        list: "flex items-center gap-1",
+        list: "flex items-center gap-0.5 xl:gap-1",
         item: "",
-        link: "flex min-h-[44px] items-center gap-2 rounded-xl px-3 text-sm font-medium transition-colors hover:bg-gray-200/70 hover:text-gray-900 active:bg-gray-300/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500",
+        link: "flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-xl px-2.5 xl:px-3 text-sm font-medium transition-colors hover:bg-gray-200/70 hover:text-gray-900 active:bg-gray-300/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500",
         active: "bg-white text-indigo-600 shadow-sm",
         idle: "text-gray-600",
         icon: "h-5 w-5",

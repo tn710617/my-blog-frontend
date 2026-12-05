@@ -53,7 +53,7 @@ const LocaleDropdown = () => {
             <button
                 type="button"
                 onClick={() => setIsOpen(!isOpen)}
-                className="group flex min-h-[44px] items-center gap-2 px-4 py-2 rounded-xl select-none active:scale-95 bg-gradient-to-r from-amber-50 to-orange-100 hover:from-amber-100 hover:to-orange-200 border border-amber-200 hover:border-amber-300 transition-all duration-300 shadow-sm hover:shadow-md hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-amber-300 focus:ring-opacity-50"
+                className="group flex min-h-[44px] items-center gap-2 px-3 xl:px-4 py-2 rounded-xl select-none active:scale-95 bg-gradient-to-r from-amber-50 to-orange-100 hover:from-amber-100 hover:to-orange-200 border border-amber-200 hover:border-amber-300 transition-all duration-300 shadow-sm hover:shadow-md hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-amber-300 focus:ring-opacity-50"
             >
                 <div className="flex items-center gap-2">
                     <div className="w-5 h-5 rounded-full overflow-hidden border border-amber-300 shadow-sm">
@@ -63,7 +63,7 @@ const LocaleDropdown = () => {
                             className="w-full h-full object-cover"
                         />
                     </div>
-                    <span className="text-sm font-medium text-amber-700 group-hover:text-amber-800 transition-colors duration-300">
+                    <span className="hidden xl:inline whitespace-nowrap text-sm font-medium text-amber-700 group-hover:text-amber-800 transition-colors duration-300">
                         {getDisplayLocale().label}
                     </span>
                 </div>

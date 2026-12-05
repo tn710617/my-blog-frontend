@@ -76,7 +76,7 @@ export default function Nav() {
                         className={"flex min-h-[44px] shrink-0 items-center gap-2 rounded-xl pr-2 select-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500"}
                     >
                         <img alt={""} src={logo} className={"w-8 rounded lg:w-10"}/>
-                        <span className={"text-lg font-black lg:text-2xl"}>Learn or Die</span>
+                        <span className={"whitespace-nowrap text-lg font-black lg:text-xl xl:text-2xl"}>Learn or Die</span>
                     </Link>
 
                     {isDesktop && <MainNavLinks placement="top"/>}
@@ -109,7 +109,7 @@ export default function Nav() {
                                     : ICON_BUTTON_CLASS}
                             >
                                 <MdSearch className={isDesktop ? "h-5 w-5" : "h-6 w-6"} aria-hidden="true"/>
-                                {isDesktop && <span>{intl.formatMessage({id: "nav.search_button"})}</span>}
+                                {isDesktop && <span className="hidden whitespace-nowrap xl:inline">{intl.formatMessage({id: "nav.search_button"})}</span>}
                             </button>
                         )}
 
@@ -156,7 +156,8 @@ export default function Nav() {
 }
 
 // 電腦寬上方導覽右側:語言、登入;管理者登入後是寫文章、設定(含待審篇數)、登出。
-// 與手機版「我的」面板(MePanel)是同一組東西。
+// 與手機版「我的」面板(MePanel)是同一組東西。1024~1279px 語言只留國旗、搜尋只留圖示;
+// 管理者那三顆不到 1536px 只留圖示(名字在 aria-label 與 title),否則 1440 寬排不下一行。
 function DesktopAccount() {
     const intl = useIntl()
     // 登入一律先開登入小視窗,主按鈕是 passkey(決策 15-1 第 3 點);不在這裡直接叫錢包
@@ -171,10 +172,12 @@ function DesktopAccount() {
                 <>
                     <Link
                         to={"/create-post"}
+                        aria-label={intl.formatMessage({id: "nav.create_post"})}
+                        title={intl.formatMessage({id: "nav.create_post"})}
                         className={"flex min-h-[44px] items-center gap-2 rounded-xl px-3 text-sm font-medium text-indigo-700 transition-colors hover:bg-indigo-50 active:bg-indigo-100 select-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500"}
                     >
                         <MdOutlineEdit className="h-5 w-5" aria-hidden="true"/>
-                        {intl.formatMessage({id: "nav.create_post"})}
+                        <span className="hidden whitespace-nowrap 2xl:inline">{intl.formatMessage({id: "nav.create_post"})}</span>
                     </Link>
                     <SettingsButton/>
                     <LogoutButton onClick={async () => await logout.mutateAsync()} isLoading={logout.isPending}/>

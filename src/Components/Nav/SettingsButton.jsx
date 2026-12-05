@@ -26,14 +26,18 @@ export function DraftCountBadge({count}) {
 export default function SettingsButton() {
     const intl = useIntl()
     const count = useDraftCount()
+    const label = intl.formatMessage({id: "nav.settings"})
+    // 寬度不到 1536px 時只留圖示與篇數,名字放在 aria-label 與 title
     return (
         <Link
             to={"/settings"}
-            className="group flex min-h-[44px] items-center gap-2 px-4 py-2 rounded-xl select-none active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-500 bg-gradient-to-r from-amber-50 to-yellow-100 hover:from-amber-100 hover:to-yellow-200 border border-amber-200 hover:border-amber-300 transition-all duration-300 shadow-sm hover:shadow-md hover:-translate-y-0.5"
+            aria-label={label}
+            title={label}
+            className="group flex min-h-[44px] items-center gap-2 px-3 py-2 rounded-xl select-none active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-500 bg-gradient-to-r from-amber-50 to-yellow-100 hover:from-amber-100 hover:to-yellow-200 border border-amber-200 hover:border-amber-300 transition-all duration-300 shadow-sm hover:shadow-md hover:-translate-y-0.5"
         >
             <MdSettings className="text-[18px] text-amber-600 group-hover:text-amber-700" aria-hidden="true"/>
-            <span className="text-sm font-medium text-amber-700 group-hover:text-amber-800">
-                {intl.formatMessage({id: "nav.settings"})}
+            <span className="hidden 2xl:inline whitespace-nowrap text-sm font-medium text-amber-700 group-hover:text-amber-800">
+                {label}
             </span>
             <DraftCountBadge count={count}/>
         </Link>
