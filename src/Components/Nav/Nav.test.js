@@ -62,6 +62,8 @@ const MAIN_LINKS = [
 const expectFiveMainLinks = (nav) => {
   const links = within(nav).getAllByRole('link')
   expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual(MAIN_LINKS)
+  // 手機 App 體驗標準第 8 條:長按導覽連結不選字(全站規則只涵蓋 button,連結要自己帶)
+  links.forEach((link) => expect(link.className).toContain('select-none'))
 }
 
 afterEach(() => {
