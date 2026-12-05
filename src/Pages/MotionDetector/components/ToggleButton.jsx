@@ -39,7 +39,10 @@ const ToggleButton = ({
   };
 
   // 深色底(票 28vsz):啟用綠、停用紅,不用純白字以免暗房刺眼
-  const bgColor = isEnabled ? 'bg-red-600 active:bg-red-700' : 'bg-emerald-600 active:bg-emerald-700';
+  // 滑鼠移上亮一階(只在有滑鼠的裝置生效,tailwind.config.js);停用時(disabled:)不變色
+  const bgColor = isEnabled
+    ? 'bg-red-600 hover:bg-red-500 active:bg-red-700 disabled:hover:bg-red-600'
+    : 'bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 disabled:hover:bg-emerald-600';
   const textColor = isEnabled ? 'text-red-400' : 'text-emerald-400';
 
   return (
@@ -64,6 +67,7 @@ const ToggleButton = ({
           ${isPressed ? 'scale-95 shadow-lg' : 'shadow-md'}
           ${disabled ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer active:scale-95'}
           select-none
+          focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gray-200
         `}
       >
         {isEnabled ? '停用' : '啟用'}

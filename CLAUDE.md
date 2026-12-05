@@ -89,6 +89,13 @@ API 實際 base URL 在 `src/APIs/axios.js` 組成：`${VITE_API_URL}/${VITE_API
 - **設定頁**:手機寬四區一欄;lg 起整頁最寬 `max-w-6xl`、左右兩欄(左:待審草稿、標籤管理;右:AI 鑰匙、passkey)。各區的按鈕與輸入框共用 `src/Pages/Settings/controlClass.js`(44px 點擊區、按下狀態、Tab 焦點框、輸入框 16px)。
 - **確認**:刪標籤、撤銷 AI 鑰匙、刪 passkey 用 `src/Components/ConfirmSheet.jsx`(確定 / 取消兩顆,放在 `BottomSheet` 裡):手機寬從底部滑上、電腦寬置中,返回鍵、Esc、取消都只關它、不離開設定頁。守它的是 `src/Pages/Settings/__tests__/SettingsSheets.test.js`。
 
+### 時間軸、關於、動作偵測(決策 23vsz-1 第 1、2、6 點,票 35vsz)
+- **時間軸**(`src/Pages/Timeline/index.jsx`):手機寬一欄 —— 標題、年份跳轉(黏在上方、一排左右滑,不折成好幾排)、週報小卡、各年;lg(1024px)起整頁最寬 `max-w-6xl` 置中,左邊一欄放年份跳轉(折行)與週報小卡、跟著捲動(`sticky`),右邊是各年列表。兩種排法由 `useIsDesktop` 擇一畫,頁上只有一份年份跳轉。每篇一列整列可點(標題連結的 `after:` 墊層鋪滿那一列)。
+- **關於**(`src/Pages/About/`):手機寬一欄;電腦寬整頁最寬 `max-w-6xl` 置中,自我介紹與技能兩欄、作品集 lg 起三欄、經歷 xl 起兩欄、最近 5 篇與週報小卡 lg 起並排(小卡不顯示時最近 5 篇佔滿)。「回頂端」鈕手機寬浮在底部五格導覽上方、lg 起回到右下角。可點元素的共用外觀在 `aboutClass.js`(時間軸也用)。
+- **動作偵測**:兩種寬度同一個深色全螢幕畫面,內容一欄最寬 `max-w-md` 置中;外殼 `fixed inset-0 z-[60]` 蓋在底部導覽(z-50)與頁首之上是刻意的(「←」是頁內唯一出口),改這頁時保留。按住 3 秒放開才啟動、點一下允許感測器的行為不動(票 26vsz、27vsz)。
+- 2026-12-06 量到三頁沒有彈出視窗(會多出東西的都是原地展開;需求方 grill-35vsz 拍板不硬造),所以沒有接 `BottomSheet`;以後加彈出視窗照〈全站骨架〉用它。
+- 三頁每個連結與按鈕都要有按下狀態、滑鼠移上回饋、Tab 焦點框與 44px 點擊區,由 `src/testUtils/clickableFeel.js` 的 `clickablesMissingAppFeel` 在 `Timeline.test.js`、`About.test.js`、`MotionDetectorPage.test.js` 各量一次(jsdom 量不到尺寸,44px 看 class)。
+
 ### 旅遊地圖頁(決策 23vsz-1 第 3、5 點,票 32vsz)
 - **版面**:`src/Pages/TravelPinsNew/index.jsx` 的地圖區塊(`data-testid="travel-pins-map-area"`)佔滿頁首與底部導覽之間,高度用 `100dvh` 扣掉頁首、手機寬的底部五格與安全區;頁首或底部導覽改高度時這裡的數字跟著改。浮動按鈕(定位、放地圖點、手機手勢切換)是 `absolute`、住在地圖區塊裡;區塊帶 `isolate`,`utils/zIndex.js` 那些大 z-index 只在區塊內比,不會蓋過頁首、底部導覽與底部面板。
 - **搜尋框**:`components/TravelPinsSearchBar.jsx`,浮在地圖上方(手機寬左右留邊、電腦寬靠左上),全站頁首沒有它;選了結果由 `hooks/useFlyToSearchResult.js` 把地圖飛過去。

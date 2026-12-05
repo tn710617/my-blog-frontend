@@ -27,6 +27,7 @@ vi.mock('../aboutData', async (importOriginal) => {
 })
 
 import About from '..'
+import {clickablesMissingAppFeel} from '../../../testUtils/clickableFeel'
 
 // 文章年表:程式技術兩年、共 7 篇,中英混在一起;每年的 article_count 加總就是頁上的篇數
 const groupedPosts = {
@@ -427,5 +428,44 @@ describe('About page', () => {
         ;['about.intro.section_title', 'about.work_experience_title', 'about.portfolio', 'about.skill', 'about.posts_history']
             .forEach(id => expect(within(document.body).getAllByText(zhTW[id]).length).toBeGreaterThan(0))
         expect(document.body.textContent).not.toMatch(/show (more|less) tags/i)
+    })
+})
+
+// 票 35vsz(決策 23vsz-1 第 2、6 點):手機與電腦兩種寬度都正式做好
+describe('About page: phone and desktop layout', () => {
+    it('every link and button has a press state, hover, a visible Tab focus and a 44px tap area', async () => {
+        const {container} = renderAbout('en')
+        await within(section('posts')).findByText('Newest post')
+        await within(section('skills')).findByRole('link', {name: 'Laravel'})
+        // 原地展開的那兩處也打開,裡面的連結一起量
+        fireEvent.click(within(section('skills')).getByRole('button', {name: en['about.skills.all_tags']}))
+        within(section('experience')).getAllByRole('button', {name: en['about.experience.show_details']})
+            .forEach(button => fireEvent.click(button))
+
+        expect(clickablesMissingAppFeel(container)).toEqual([])
+    })
+
+    it('content stops growing on wide screens and is centred', () => {
+        renderAbout('en')
+        const card = section('intro').parentElement
+        expect(card).toHaveClass('mx-auto', 'max-w-6xl')
+    })
+
+    it('wide screens use the space: experiences go two per row from xl', () => {
+        renderAbout('en')
+        const list = section('experience').querySelector('article').parentElement
+        expect(list).toHaveClass('xl:grid-cols-2')
+    })
+
+    // 手機寬底部有五格導覽(fixed bottom-0、56px 高 + 安全區):回頂端鈕要浮在它上面,不疊在一起
+    it('back-to-top floats above the phone bottom nav, and back at the corner on desktop', () => {
+        renderAbout('en')
+        Object.defineProperty(window, 'scrollY', {configurable: true, value: window.innerHeight + 1})
+        fireEvent.scroll(window)
+        const button = screen.getByRole('button', {name: en['about.back_to_top']})
+        expect(button.className).toContain('bottom-[calc(56px+env(safe-area-inset-bottom)+16px)]')
+        expect(button).toHaveClass('lg:bottom-6')
+        expect(clickablesMissingAppFeel(button.parentElement)).toEqual([])
+        delete window.scrollY
     })
 })

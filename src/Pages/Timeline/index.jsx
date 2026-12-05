@@ -4,7 +4,9 @@ import {Link} from "react-router";
 import {CODING_CATEGORY_ID, useIndexGroupsPosts} from "../../APIs/posts";
 import {useAuthStore} from "../../stores";
 import usePageMeta from "../../hooks/usePageMeta";
+import useIsDesktop from "../../hooks/useIsDesktop";
 import LaravelWeeklyCard from "../About/LaravelWeeklyCard";
+import {PILL_CLASS} from "../About/aboutClass";
 
 // 把 年 → 月 → 文章 的分組整理成「一年一段」:年新到舊,每年裡依月、日新到舊。
 export function toYearSections(groupedPosts) {
@@ -28,6 +30,7 @@ export default function Timeline() {
     const intl = useIntl()
     usePageMeta(intl.formatMessage({id: "timeline.title"}))
     const isLoggedIn = useAuthStore((state) => state.isLoggedIn)
+    const isDesktop = useIsDesktop()
     const [includeLife, setIncludeLife] = useState(false)
 
     useEffect(() => {
@@ -42,40 +45,56 @@ export default function Timeline() {
     const maxCount = Math.max(1, ...sections.map(section => section.count))
     const total = sections.reduce((sum, section) => sum + section.count, 0)
 
+    // 年份跳轉:手機寬黏在列表上方、一排左右滑,不會折成好幾排一起黏在上方吃掉畫面;
+    // lg 起搬到左側欄、折行排(側欄整個跟著捲動)
+    const yearNav = sections.length > 0 &&
+        <nav aria-label={intl.formatMessage({id: "timeline.year_nav"})}
+             className={isDesktop ? "" : "sticky top-0 z-10 -mx-4 px-4 sm:-mx-8 sm:px-8 bg-gray-50/90 backdrop-blur-sm"}>
+            <ul className={`flex gap-2 py-1 ${isDesktop ? "flex-wrap" : "overflow-x-auto no-scrollbar"}`}>
+                {sections.map(section => (
+                    <li key={section.year} className={"shrink-0"}>
+                        <a href={`#year-${section.year}`}
+                           className={`${PILL_CLASS} border-2 border-blue-400 bg-slate-200 hover:bg-slate-400 active:bg-slate-500`}>
+                            {section.year}
+                        </a>
+                    </li>
+                ))}
+            </ul>
+        </nav>
+
+    // 手機寬一欄:標題、年份跳轉、週報小卡、各年;lg 起整頁最寬 max-w-6xl 置中,
+    // 左邊一欄放年份跳轉與週報小卡、跟著捲動(sticky),右邊是各年列表(票 35vsz,決策 23vsz-1 第 2、6 點)。
+    // 兩種排法由 useIsDesktop 擇一畫,頁上只有一份年份跳轉
     return (
-        <div className={"m-4 flex justify-center"}>
-            <div className={"flex flex-col w-full min-w-0 max-w-4xl gap-6 rounded-xl px-4 sm:px-8 py-7 shadow-xl bg-gray-50"}>
+        <div className={"mx-auto flex w-full max-w-6xl flex-col gap-6 px-3 pt-4 pb-12 lg:flex-row lg:items-start lg:px-6 lg:pt-8"}>
+            {isDesktop &&
+                <aside className={"lg:sticky lg:top-24 flex flex-col gap-4 lg:w-72 lg:shrink-0"}>
+                    {yearNav}
+                    <LaravelWeeklyCard/>
+                </aside>}
+            <div className={"flex flex-col w-full min-w-0 flex-1 gap-6 rounded-xl px-4 sm:px-8 py-7 shadow-xl bg-gray-50"}>
                 <header className={"flex flex-col gap-2"}>
                     <h1 className={"font-bold text-3xl"}>{intl.formatMessage({id: "timeline.title"})}</h1>
                     {groupedPosts.isSuccess &&
                         <p className={"text-gray-500"}>{intl.formatMessage({id: "about.posts.total"}, {count: total})}</p>}
                     {isLoggedIn &&
-                        <label className={"flex items-center gap-2 text-sm text-gray-700 cursor-pointer"}>
+                        <label className={"flex min-h-11 w-fit items-center gap-2 text-sm text-gray-700 cursor-pointer select-none"}>
                             <input type={"checkbox"} checked={includeLife}
-                                   onChange={(event) => setIncludeLife(event.target.checked)}/>
+                                   onChange={(event) => setIncludeLife(event.target.checked)}
+                                   className={"h-5 w-5"}/>
                             {intl.formatMessage({id: "timeline.include_life"})}
                         </label>}
                 </header>
 
-                {sections.length > 0 &&
-                    <nav aria-label={intl.formatMessage({id: "timeline.year_nav"})}
-                         className={"flex flex-wrap gap-2 sticky top-16 z-10 bg-gray-50/90 backdrop-blur-sm py-2"}>
-                        {sections.map(section => (
-                            <a key={section.year} href={`#year-${section.year}`}
-                               className={"py-1 px-3 border-2 border-blue-400 rounded-2xl text-sm font-semibold bg-slate-200 hover:bg-slate-400 transition-colors"}>
-                                {section.year}
-                            </a>
-                        ))}
-                    </nav>}
-
-                <LaravelWeeklyCard/>
+                {!isDesktop && yearNav}
+                {!isDesktop && <LaravelWeeklyCard/>}
 
                 {groupedPosts.isError &&
                     <p className={"text-red-600"}>{intl.formatMessage({id: "timeline.load_failed"})}</p>}
 
                 {sections.map(section => (
                     <section key={section.year} id={`year-${section.year}`} aria-labelledby={`year-${section.year}-title`}
-                             className={"flex flex-col gap-3 scroll-mt-32"}>
+                             className={"flex flex-col gap-3 scroll-mt-20 lg:scroll-mt-24"}>
                         <div className={"flex flex-col gap-1"}>
                             <div className={"flex items-baseline justify-between gap-4"}>
                                 <h2 id={`year-${section.year}-title`} className={"font-bold text-2xl"}>{section.year}</h2>
@@ -88,12 +107,14 @@ export default function Timeline() {
                                      style={{width: `${Math.round(section.count / maxCount * 100)}%`}}/>
                             </div>
                         </div>
-                        <ul className={"flex flex-col divide-y rounded-xl border bg-white px-3 shadow-sm"}>
+                        <ul className={"flex flex-col divide-y rounded-xl border bg-white shadow-sm"}>
                             {section.posts.map(post => (
-                                <li key={post.id} className={"flex flex-wrap items-baseline gap-x-4 gap-y-1 py-2"}>
+                                // 整列可點:標題連結的 after: 墊層鋪滿這一列(同首頁文章卡片的做法,票 34vsz)
+                                <li key={post.id}
+                                    className={"group relative flex min-h-11 flex-wrap items-baseline gap-x-4 gap-y-1 px-3 py-2.5 transition-colors hover:bg-slate-50 active:bg-slate-100 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-indigo-500"}>
                                     <span className={"text-sm text-gray-400 shrink-0 tabular-nums"}>{post.displayDate}</span>
                                     <Link to={`/single-post?post_id=${post.id}`}
-                                          className={"min-w-0 flex-1 font-semibold break-words hover:text-blue-600 hover:underline"}>
+                                          className={"min-w-0 flex-1 font-semibold break-words select-none hover:text-blue-600 group-hover:text-blue-600 active:text-blue-800 after:absolute after:inset-0 after:content-[''] focus-visible:outline-none"}>
                                         {post.post_title}
                                     </Link>
                                     <span className={"text-xs text-gray-500 shrink-0"}>{post.locale}</span>

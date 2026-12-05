@@ -1,6 +1,7 @@
 import {useIntl} from "react-intl";
 import portfolioData from "./portfolioData.json";
 import AboutSection from "./AboutSection";
+import {CARD_LINK_CLASS} from "./aboutClass";
 
 // 作品集卡片:圖、名稱、一句話介紹、技術標籤;完整介紹交給文章(決策 16-1 第 3 點)。
 export default function Portfolio() {
@@ -14,7 +15,7 @@ export default function Portfolio() {
                     <a key={portfolio.post_id}
                        href={`/single-post?post_id=${portfolio.post_id}`}
                        target={"_blank"} rel={"noreferrer"}
-                       className={"flex flex-col gap-3 border rounded-xl shadow-xl bg-white overflow-hidden hover:shadow-2xl transition-shadow duration-300"}>
+                       className={`flex flex-col gap-3 border rounded-xl shadow-xl bg-white overflow-hidden hover:shadow-2xl ${CARD_LINK_CLASS}`}>
                         <img src={portfolio.imageUrl} alt={portfolio.title}
                              className={"w-full aspect-video object-cover"}/>
                         <div className={"flex flex-col gap-2 px-3 pb-3 grow"}>

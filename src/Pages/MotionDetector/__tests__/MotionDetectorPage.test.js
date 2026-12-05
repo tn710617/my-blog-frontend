@@ -40,6 +40,7 @@ vi.mock('../utils/deviceVibration', () => ({
 
 import MotionDetector from '..'
 import zhTW from '../../../locales/zh-TW.json'
+import {clickablesMissingAppFeel} from '../../../testUtils/clickableFeel'
 
 const toggle = () => screen.getByRole('button', {name: /^(啟用|停用)$/})
 const slider = () => screen.getByRole('slider', {name: '靈敏度'})
@@ -290,5 +291,24 @@ describe('motion detector page: sensitivity is remembered on this phone', () => 
 
         fireEvent.change(slider(), {target: {value: '2'}})
         expect(screen.getByText('200%')).toBeInTheDocument()
+    })
+})
+
+// 票 35vsz(決策 23vsz-1 第 2、6 點):手機與電腦兩種寬度都正式做好
+describe('motion detector page: phone and desktop layout', () => {
+    it('every link and button has a press state, hover, a visible Tab focus and a 44px tap area', () => {
+        motion.needsUserGesture = true
+        const {container} = render(<MotionDetector/>)
+        expect(screen.getByRole('button', {name: '點一下允許感測器'})).toBeInTheDocument()
+        expect(clickablesMissingAppFeel(container)).toEqual([])
+        expect(slider()).toHaveClass('h-11')
+    })
+
+    // 31vsz 交辦:全螢幕外殼蓋在底部導覽(z-50)與頁首之上,「←」是頁內唯一的出口
+    it('keeps the full-screen shell above the bottom nav and the header, with the content column capped', () => {
+        const {container} = render(<MotionDetector/>)
+        const shell = container.firstChild
+        expect(shell).toHaveClass('fixed', 'inset-0', 'z-[60]')
+        expect(shell.firstChild).toHaveClass('mx-auto', 'max-w-md')
     })
 })

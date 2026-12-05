@@ -6,6 +6,7 @@ import {getWorkExperiencesZhTw} from "./WorkExperiencesZhTw";
 import portfolioData from "./portfolioData.json";
 import {Link} from "react-router";
 import {CODING_CATEGORY_ID, useIndexGroupsPosts} from "../../APIs/posts";
+import {FOCUS_RING, PILL_CLASS} from "./aboutClass";
 import {isLaravelWeeklyLinked, laravelWeeklyHref, useLaravelWeeklyTagExists} from "./aboutData";
 
 // 文章年表的資料(各年 article_count)加總成篇數、取最早的一年;數字跟著實際公開文章走,不寫死。
@@ -45,7 +46,8 @@ export default function Title() {
     if (weeklyTagExists === true) stats.push({
         key: "weekly",
         content: isLaravelWeeklyLinked(intl.locale)
-            ? <Link to={laravelWeeklyHref} className={"text-blue-600 hover:underline"}>{weeklyText}</Link>
+            ? <Link to={laravelWeeklyHref}
+                    className={`relative rounded text-blue-600 hover:underline active:text-blue-800 after:absolute after:inset-x-0 after:-inset-y-3 after:content-[''] ${FOCUS_RING}`}>{weeklyText}</Link>
             : <span className={"inline-flex flex-wrap gap-x-1"}>
                 <span>{weeklyText}</span>
                 <span className={"text-gray-400"}>{intl.formatMessage({id: "about.weekly.written_in_chinese"})}</span>
@@ -63,7 +65,7 @@ export default function Title() {
                 <div className={"flex flex-wrap justify-center md:justify-start gap-2"}>
                     {contactLinks.map(({key, href, icon}) => (
                         <a key={key} href={href} target={key === "email" ? undefined : "_blank"} rel={"noreferrer"}
-                           className={"flex items-center gap-2 py-1 px-3 border-2 border-blue-400 rounded-2xl text-sm font-semibold bg-slate-200 transition-colors duration-300 hover:bg-slate-400"}>
+                           className={`${PILL_CLASS} border-2 border-blue-400 bg-slate-200 hover:bg-slate-400 active:bg-slate-500`}>
                             {icon}
                             <span>{intl.formatMessage({id: `about.contact.${key}`})}</span>
                         </a>

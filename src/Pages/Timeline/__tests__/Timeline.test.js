@@ -9,6 +9,8 @@ import en from '../../../locales/en.json'
 import zhTW from '../../../locales/zh-TW.json'
 import Timeline from '..'
 import {useAuthStore} from '../../../stores'
+import {clickablesMissingAppFeel} from '../../../testUtils/clickableFeel'
+import {mockViewport, resetViewport} from '../../../testUtils/mockViewport'
 
 // 票 18(決策 18-1 第 4、10 點):年表頁
 const coding = {
@@ -153,5 +155,63 @@ describe('Timeline page', () => {
         await new Promise(resolve => setTimeout(resolve, 50))
         expect(screen.queryByTestId('laravel-weekly-card')).toBeNull()
         expect(document.querySelector('a[href="/?tags=174"]')).toBeNull()
+    })
+})
+
+// 票 35vsz(決策 23vsz-1 第 2、6 點):手機與電腦兩種寬度都正式做好
+describe('Timeline page: phone and desktop layout', () => {
+    afterEach(() => resetViewport())
+
+    it('every link and button has a press state, hover, a visible Tab focus and a 44px tap area', async () => {
+        useAuthStore.setState({isLoggedIn: true})
+        const {container} = renderTimeline('zh-TW')
+        await screen.findByText('Newest coding')
+        await screen.findByTestId('laravel-weekly-card')
+
+        expect(clickablesMissingAppFeel(container)).toEqual([])
+        // 「含生活文」勾選框:整個 label 是點擊區
+        const label = screen.getByRole('checkbox', {name: zhTW['timeline.include_life']}).closest('label')
+        expect(label).toHaveClass('min-h-11')
+    })
+
+    it('a whole post line is the tap area, not only the title text', async () => {
+        useAuthStore.setState({isLoggedIn: false})
+        renderTimeline()
+        const link = await screen.findByRole('link', {name: 'Newest coding'})
+        expect(link).toHaveClass('after:absolute', 'after:inset-0')
+        expect(link.closest('li')).toHaveClass('relative', 'min-h-11')
+    })
+
+    it('phone: the year jump is one row that scrolls sideways instead of wrapping into several sticky rows', async () => {
+        useAuthStore.setState({isLoggedIn: false})
+        renderTimeline()
+        await screen.findByText('Newest coding')
+        const nav = screen.getByRole('navigation', {name: en['timeline.year_nav']})
+        const list = nav.querySelector('ul')
+        expect(list).toHaveClass('overflow-x-auto')
+        expect(list).not.toHaveClass('flex-wrap')
+    })
+
+    it('desktop: content is capped and centred, with the year jump and weekly card in a sticky side column', async () => {
+        mockViewport('desktop')
+        useAuthStore.setState({isLoggedIn: false})
+        renderTimeline('zh-TW')
+        await screen.findByText('Newest coding')
+        const nav = screen.getByRole('navigation', {name: zhTW['timeline.year_nav']})
+        const aside = nav.closest('aside')
+        expect(aside).not.toBeNull()
+        expect(aside).toHaveClass('lg:sticky')
+        expect(within(aside).getByTestId('laravel-weekly-card')).toBeInTheDocument()
+        expect(aside.parentElement).toHaveClass('mx-auto', 'max-w-6xl', 'lg:flex-row')
+        expect(screen.getAllByRole('navigation', {name: zhTW['timeline.year_nav']})).toHaveLength(1)
+    })
+
+    it('desktop: links still get the app feel in the side column', async () => {
+        mockViewport('desktop')
+        useAuthStore.setState({isLoggedIn: false})
+        const {container} = renderTimeline('zh-TW')
+        await screen.findByText('Newest coding')
+        await screen.findByTestId('laravel-weekly-card')
+        expect(clickablesMissingAppFeel(container)).toEqual([])
     })
 })

@@ -21,10 +21,10 @@ export default function About() {
 
     return (
         <>
-            <div className={"m-4 flex justify-between"}>
-                <div className={"lg:block hidden lg:w-1/12 xl:w-1/6"}/>
+            {/* 手機寬左右各留一點邊;電腦寬最寬 max-w-6xl 置中,寬螢幕不再無限拉寬(票 35vsz,決策 23vsz-1 第 6 點②) */}
+            <div className={"px-3 py-4 lg:px-6 lg:py-8"}>
                 <div
-                    className={"flex flex-col w-full min-w-0 gap-10 rounded-xl px-4 sm:px-8 lg:px-12 lg:w-10/12 shadow-xl bg-gray-50 py-7"}>
+                    className={"mx-auto flex flex-col w-full max-w-6xl min-w-0 gap-10 rounded-xl px-4 sm:px-8 lg:px-12 shadow-xl bg-gray-50 py-7"}>
                     <Title/>
                     <SectionNav/>
                     <Introduction/>
@@ -33,7 +33,6 @@ export default function About() {
                     <SkillSection/>
                     <PostsTimeline/>
                 </div>
-                <div className={"lg:block hidden lg:w-1/12 xl:w-1/6"}/>
             </div>
             <BackToTop/>
         </>
