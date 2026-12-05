@@ -249,7 +249,8 @@ const MotionDetector = () => {
             step={SENSITIVITY_STEP}
             value={sensitivity}
             onChange={(event) => setSensitivity(event.target.value)}
-            className="w-full h-11 accent-emerald-500 cursor-pointer"
+            // 拉桿的顏色(accent)滑鼠移上亮一階、按住再亮一階,看得出手正在拉它
+            className={`w-full h-11 rounded accent-emerald-500 cursor-pointer hover:accent-emerald-400 active:accent-emerald-300 ${FOCUS_RING}`}
           />
         </div>
 

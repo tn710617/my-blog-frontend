@@ -78,10 +78,10 @@ export default function Timeline() {
                     {groupedPosts.isSuccess &&
                         <p className={"text-gray-500"}>{intl.formatMessage({id: "about.posts.total"}, {count: total})}</p>}
                     {isLoggedIn &&
-                        <label className={"flex min-h-11 w-fit items-center gap-2 text-sm text-gray-700 cursor-pointer select-none"}>
+                        <label className={"-mx-2 flex min-h-11 w-fit items-center gap-2 rounded-lg px-2 text-sm text-gray-700 cursor-pointer select-none transition-colors hover:bg-slate-200 active:bg-slate-300 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-indigo-500"}>
                             <input type={"checkbox"} checked={includeLife}
                                    onChange={(event) => setIncludeLife(event.target.checked)}
-                                   className={"h-5 w-5"}/>
+                                   className={"h-5 w-5 cursor-pointer focus-visible:outline-none"}/>
                             {intl.formatMessage({id: "timeline.include_life"})}
                         </label>}
                 </header>
