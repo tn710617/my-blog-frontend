@@ -6,8 +6,8 @@ export const FOCUS_RING = "focus-visible:outline focus-visible:outline-2 focus-v
 // 膠囊鈕(聯絡方式、區塊導覽、年份跳轉):外觀照舊,高度補到 44px
 export const PILL_CLASS = `flex min-h-11 shrink-0 items-center gap-2 px-3 rounded-2xl text-sm font-semibold select-none transition-colors duration-300 ${FOCUS_RING}`
 
-// 文字連結(證據、看全部文章):整行 44px 高,底線照舊
-export const TEXT_LINK_CLASS = `inline-flex min-h-11 items-center rounded text-blue-600 hover:underline active:text-blue-800 ${FOCUS_RING}`
+// 文字連結(證據、看全部文章):手機寬整行 44px 高;電腦寬用滑鼠點,收回 32px,一串連結不會排得太鬆
+export const TEXT_LINK_CLASS = `inline-flex min-h-11 lg:min-h-8 items-center rounded text-blue-600 hover:underline active:text-blue-800 ${FOCUS_RING}`
 
 // 原地展開的小按鈕(看完整內容、全部標籤)
 export const TOGGLE_CLASS = `inline-flex min-h-11 items-center rounded text-sm text-gray-500 select-none hover:text-gray-800 active:text-gray-900 ${FOCUS_RING}`
