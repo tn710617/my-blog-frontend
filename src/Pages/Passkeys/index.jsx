@@ -3,7 +3,7 @@ import dayjs from "dayjs";
 import {useIntl} from "react-intl";
 import toast from "react-hot-toast";
 import {MdKey} from "react-icons/md";
-import Modal from "../../Components/Modal";
+import ConfirmSheet from "../../Components/ConfirmSheet";
 import Spinner from "../../Components/Spinner";
 import {useDeletePasskey, usePasskeys, useRegisterPasskey, useRenamePasskey} from "../../APIs/passkeys";
 
@@ -152,17 +152,14 @@ export default function Passkeys() {
                     </ul>}
             </div>
 
-            <Modal
+            <ConfirmSheet
                 open={pendingDelete !== null}
-                type="danger"
+                onClose={() => setPendingDelete(null)}
                 title={intl.formatMessage({id: 'passkeys.confirm_delete.title'})}
                 body={confirmMessage}
-                goBackButtonText={intl.formatMessage({id: 'passkeys.confirm_delete.confirm_button'})}
-                handleGoBackButtonClick={() => reallyDelete(pendingDelete)}
+                confirmText={intl.formatMessage({id: 'passkeys.confirm_delete.confirm_button'})}
+                onConfirm={() => reallyDelete(pendingDelete)}
                 isLoading={deletePasskey.isPending}
-                secondaryButtonText={intl.formatMessage({id: 'passkeys.cancel_button'})}
-                onSecondaryClick={() => setPendingDelete(null)}
-                onHide={() => setPendingDelete(null)}
             />
         </section>
     )

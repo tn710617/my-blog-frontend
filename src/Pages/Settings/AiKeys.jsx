@@ -3,7 +3,7 @@ import dayjs from "dayjs";
 import {useIntl} from "react-intl";
 import toast from "react-hot-toast";
 import {RiRobot2Line} from "react-icons/ri";
-import Modal from "../../Components/Modal";
+import ConfirmSheet from "../../Components/ConfirmSheet";
 import Spinner from "../../Components/Spinner";
 import {useAiKeys, useCreateAiKey, useRevokeAiKey} from "../../APIs/aiKeys";
 
@@ -120,17 +120,14 @@ export default function AiKeys() {
                     ))}
                 </ul>}
 
-            <Modal
+            <ConfirmSheet
                 open={pendingRevoke !== null}
-                type="danger"
+                onClose={() => setPendingRevoke(null)}
                 title={intl.formatMessage({id: 'settings.ai_keys.confirm_revoke.title'})}
                 body={intl.formatMessage({id: 'settings.ai_keys.confirm_revoke.body'}, {name: pendingRevoke?.name ?? ''})}
-                goBackButtonText={intl.formatMessage({id: 'settings.ai_keys.revoke_button'})}
-                handleGoBackButtonClick={() => reallyRevoke(pendingRevoke)}
+                confirmText={intl.formatMessage({id: 'settings.ai_keys.revoke_button'})}
+                onConfirm={() => reallyRevoke(pendingRevoke)}
                 isLoading={revokeAiKey.isPending}
-                secondaryButtonText={intl.formatMessage({id: 'passkeys.cancel_button'})}
-                onSecondaryClick={() => setPendingRevoke(null)}
-                onHide={() => setPendingRevoke(null)}
             />
         </section>
     )

@@ -2,7 +2,7 @@ import React, {useState} from "react";
 import {useIntl} from "react-intl";
 import toast from "react-hot-toast";
 import {AiOutlineTags} from "react-icons/ai";
-import Modal from "../../Components/Modal";
+import ConfirmSheet from "../../Components/ConfirmSheet";
 import Spinner from "../../Components/Spinner";
 import {conflictingTagName, useCreateTag, useDeleteTag, useTagPostCount, useTags, useUpdateTag} from "../../APIs/tags";
 import {matchTags} from "../../Components/tagMatch";
@@ -194,21 +194,19 @@ export default function TagManagement() {
                 </div>
             </>}
 
-            <Modal
+            <ConfirmSheet
                 open={pendingDelete !== null}
-                type="danger"
+                onClose={() => setPendingDelete(null)}
                 title={intl.formatMessage({id: "settings.tags.confirm_delete.title"}, {name: pendingDelete?.tag_name ?? ""})}
                 body={postCount.isSuccess
                     ? intl.formatMessage({id: "settings.tags.confirm_delete.body"}, {count: postCount.data})
                     : postCount.isError
                         ? intl.formatMessage({id: "settings.tags.confirm_delete.count_failed"})
                         : intl.formatMessage({id: "settings.tags.confirm_delete.counting"})}
-                goBackButtonText={intl.formatMessage({id: "settings.tags.delete_button"})}
-                handleGoBackButtonClick={() => postCount.isSuccess && reallyDelete(pendingDelete)}
+                confirmText={intl.formatMessage({id: "settings.tags.delete_button"})}
+                onConfirm={() => postCount.isSuccess && reallyDelete(pendingDelete)}
+                confirmDisabled={!postCount.isSuccess}
                 isLoading={deleteTag.isPending || postCount.isFetching}
-                secondaryButtonText={intl.formatMessage({id: "passkeys.cancel_button"})}
-                onSecondaryClick={() => setPendingDelete(null)}
-                onHide={() => setPendingDelete(null)}
             />
         </section>
     )
