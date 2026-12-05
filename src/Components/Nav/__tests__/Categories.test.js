@@ -64,14 +64,13 @@ describe('Categories Component - Working Tests', () => {
     expect(categoryIcons[2]).toHaveAttribute('data-category-id', '3')
   })
 
-  it('applies proper container styling for desktop', () => {
+  // 決策 23vsz-1 第 2 點(票 31vsz):手機、電腦同一份分類列,手機放不下時左右滑
+  it('renders one category bar for every width, scrolling sideways when it overflows', () => {
     renderWithRouter(<Categories categories={mockCategories} />)
-    
-    const container = document.querySelector('.hidden.xl\\:flex.gap-4.text-lg.text-gray-400')
-    expect(container).toBeInTheDocument()
-    expect(container.className).toContain('gap-4')
-    expect(container.className).toContain('text-lg')
-    expect(container.className).toContain('text-gray-400')
+
+    const container = screen.getByTestId('category-bar')
+    expect(container.className).not.toContain('hidden')
+    expect(container.className).toContain('overflow-x-auto')
   })
 
   it('handles category click navigation', () => {
@@ -86,17 +85,10 @@ describe('Categories Component - Working Tests', () => {
     expect(useCategoryStore.getState().categoryId).toBe('2')
   })
 
-  it('applies proper button styling with overlay', () => {
+  it('renders one button per category', () => {
     renderWithRouter(<Categories categories={mockCategories} />)
-    
-    const buttons = screen.getAllByRole('button')
-    expect(buttons).toHaveLength(3)
-    
-    buttons.forEach(button => {
-      expect(button.className).toContain('capitalize')
-      expect(button.className).toContain('after:absolute')
-      expect(button.className).toContain('after:inset-0')
-    })
+
+    expect(screen.getAllByRole('button')).toHaveLength(3)
   })
 
   it('shows active indicator for current category', () => {
@@ -105,31 +97,14 @@ describe('Categories Component - Working Tests', () => {
     
     renderWithRouter(<Categories categories={mockCategories} />)
     
-    // Find the active indicator spans
-    const activeIndicators = document.querySelectorAll('.opacity-100')
-    const inactiveIndicators = document.querySelectorAll('.opacity-0')
-    
-    expect(activeIndicators.length).toBeGreaterThan(0)
-    expect(inactiveIndicators.length).toBeGreaterThan(0)
-  })
-
-  it('renders with proper layout structure', () => {
-    renderWithRouter(<Categories categories={mockCategories} />)
-    
-    const categoryDivs = document.querySelectorAll('.flex.items-center.relative.gap-2')
-    expect(categoryDivs).toHaveLength(3)
-    
-    categoryDivs.forEach(div => {
-      expect(div.className).toContain('group')
-    })
+    expect(screen.getByRole('button', { name: /general/ })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: /technology/ })).toHaveAttribute('aria-pressed', 'false')
   })
 
   it('handles empty categories array gracefully', () => {
     renderWithRouter(<Categories categories={[]} />)
     
-    const container = document.querySelector('.hidden.xl\\:flex.gap-4.text-lg.text-gray-400')
-    expect(container).toBeInTheDocument()
-    expect(container.children).toHaveLength(0)
+    expect(screen.getByTestId('category-bar').children).toHaveLength(0)
   })
 
   it('handles single category correctly', () => {

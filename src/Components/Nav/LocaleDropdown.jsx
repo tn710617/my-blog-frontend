@@ -2,14 +2,12 @@ import React, {useEffect, useMemo, useState} from 'react';
 import taiwanFlag from './taiwan.png';
 import enFlag from './en.png';
 import {useLocaleStore} from "../../stores";
-import {useLocation, useNavigate} from "react-router";
 import {useRef} from "react";
+import useChangeLocale from "./useChangeLocale";
 
 const LocaleDropdown = () => {
-    const location = useLocation()
-    const navigate = useNavigate()
     const locale = useLocaleStore((state) => state.locale)
-    const setLocale = useLocaleStore((state) => state.setLocale)
+    const changeLocale = useChangeLocale()
     const [isOpen, setIsOpen] = useState(false);
     const dropdownRef = useRef(null);
 
@@ -33,12 +31,8 @@ const LocaleDropdown = () => {
     }
 
     const handleLocaleChange = (displayLocale) => {
-        setLocale(displayLocale.value)
+        changeLocale(displayLocale.value)
         setIsOpen(false);
-
-        if (location.pathname.startsWith("/single-post")) {
-            navigate("/")
-        }
     };
 
     const handleClickOutside = (event) => {
@@ -59,7 +53,7 @@ const LocaleDropdown = () => {
             <button
                 type="button"
                 onClick={() => setIsOpen(!isOpen)}
-                className="group flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-amber-50 to-orange-100 hover:from-amber-100 hover:to-orange-200 border border-amber-200 hover:border-amber-300 transition-all duration-300 shadow-sm hover:shadow-md hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-amber-300 focus:ring-opacity-50"
+                className="group flex min-h-[44px] items-center gap-2 px-4 py-2 rounded-xl select-none active:scale-95 bg-gradient-to-r from-amber-50 to-orange-100 hover:from-amber-100 hover:to-orange-200 border border-amber-200 hover:border-amber-300 transition-all duration-300 shadow-sm hover:shadow-md hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-amber-300 focus:ring-opacity-50"
             >
                 <div className="flex items-center gap-2">
                     <div className="w-5 h-5 rounded-full overflow-hidden border border-amber-300 shadow-sm">

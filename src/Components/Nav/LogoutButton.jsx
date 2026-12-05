@@ -7,7 +7,7 @@ export default function LogoutButton({onClick, isLoading}) {
         <button
             onClick={onClick}
             disabled={isLoading}
-            className="group flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-red-50 to-rose-100 hover:from-red-100 hover:to-rose-200 border border-red-200 hover:border-red-300 transition-all duration-300 shadow-sm hover:shadow-md hover:-translate-y-0.5 disabled:opacity-70 disabled:cursor-not-allowed disabled:hover:transform-none"
+            className="group flex min-h-[44px] items-center gap-2 px-4 py-2 rounded-xl select-none active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-600 bg-gradient-to-r from-red-50 to-rose-100 hover:from-red-100 hover:to-rose-200 border border-red-200 hover:border-red-300 transition-all duration-300 shadow-sm hover:shadow-md hover:-translate-y-0.5 disabled:opacity-70 disabled:cursor-not-allowed disabled:hover:transform-none"
         >
             <div className="text-red-600 group-hover:text-red-700 transition-colors duration-300">
                 {isLoading ? (

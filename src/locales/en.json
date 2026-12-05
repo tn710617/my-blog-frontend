@@ -362,5 +362,13 @@
   "about.weekly.card_link": "See all weekly notes",
   "about.weekly.written_in_chinese": "(written in Chinese)",
   "about.evidence.docker_swarm_prune": "Docker Swarm node prune: the production incident",
-  "about.evidence.daily_assessment_employee_id": "Daily Assessment portfolio: employee ID"
+  "about.evidence.daily_assessment_employee_id": "Daily Assessment portfolio: employee ID",
+  "nav.tab.posts": "Posts",
+  "nav.tab.timeline": "Timeline",
+  "nav.tab.about": "About",
+  "nav.me": "Me",
+  "nav.me.language": "Language",
+  "nav.create_post": "Write a post",
+  "nav.settings.hint": "Drafts, tags, AI keys, passkeys",
+  "sheet.close": "Close"
 }

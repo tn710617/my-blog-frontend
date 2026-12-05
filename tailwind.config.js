@@ -1,6 +1,11 @@
 const plugin = require('tailwindcss/plugin')
 /** @type {import('tailwindcss').Config} */
 module.exports = {
+    future: {
+        // hover: 只在有滑鼠的裝置生效(包進 @media (hover: hover) and (pointer: fine)),
+        // 手機點完不留懸停殘影(決策 23vsz-1 第 3 點,票 31vsz)
+        hoverOnlyWhenSupported: true,
+    },
     content: [
         "./src/**/*.{js,jsx,ts,tsx}",
     ],
