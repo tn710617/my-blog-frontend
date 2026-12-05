@@ -8,10 +8,9 @@ import {usePinFromCache} from '../../hooks/useTravelPinsApi';
 import {createModalClasses} from '../../utils/modalStyles';
 import {useAuthStore} from '../../../../stores';
 
-// 底部動作鈕:至少 44px 高、按下變深、長按不選字、Tab 焦點看得見(票 32vsz)
+// 至少 44px、按下有變化、長按不選字(決策 23vsz-1 第 3 點採用的手機 App 體驗標準)。
 const ACTION_BUTTON = "flex-1 min-h-[44px] font-medium py-2.5 px-4 rounded-lg transition-colors text-sm flex items-center justify-center gap-2 select-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500";
 
-// 地圖點資訊,放在地圖點面板(PinSheet)裡;標題(地圖點名稱)與關閉鈕由面板提供
 const DisplayPopup = () => {
     const intl = useIntl();
     const activeModal = useModalStore((s) => s.activeModal);
@@ -53,7 +52,6 @@ const DisplayPopup = () => {
         }
     };
 
-    // 在同一個面板裡換內容,面板不關不開
     const onEdit = () => openModal('form', {pin});
     const onDelete = () => openModal('delete', {pin, pinId: pin.id});
 

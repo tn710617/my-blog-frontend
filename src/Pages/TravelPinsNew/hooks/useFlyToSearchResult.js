@@ -2,7 +2,6 @@ import {useCallback} from 'react';
 import {useMapStore} from '../stores/mapStore';
 import {flyToLocation, ZOOM_LEVELS} from '../utils/cameraHelpers';
 
-// 地圖頁搜尋框選了一個結果之後,把地圖飛過去:座標搜尋拉到街道,國家看全國,區域 / 城市看城市
 export function useFlyToSearchResult() {
     const mapInstance = useMapStore((s) => s.mapInstance);
 

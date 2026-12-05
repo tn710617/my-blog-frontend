@@ -4,7 +4,6 @@ import { useModalStore } from '../../stores/modalStore';
 import { useDeleteTravelPin } from '../../hooks/useTravelPinsApi';
 import { createModalClasses } from '../../utils/modalStyles';
 
-// 刪除確認,放在地圖點面板(PinSheet)裡;標題與關閉鈕由面板提供
 const DeleteConfirmationModal = () => {
   const intl = useIntl();
   const activeModal = useModalStore((s) => s.activeModal);
@@ -19,7 +18,6 @@ const DeleteConfirmationModal = () => {
   const pin = modalData.pin;
   const pinId = modalData.pinId || pin?.id;
 
-  // 取消:在同一個面板裡退回地圖點資訊(返回鍵、Esc、關閉鈕則是整個關掉,見 modalStore 的 stepBack)
   const onCancel = () => openModal('display', { pin, pinId });
 
   const onConfirm = async () => {

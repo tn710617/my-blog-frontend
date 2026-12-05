@@ -5,16 +5,12 @@ import {Z_INDEX} from '../utils/zIndex';
 import PhotoModal from './Modals/PhotoModal';
 import {disableAll, enableAll} from '../utils/mapInteractionController'
 
-// 照片放大畫面的外框(黑底、點外面回到地圖點資訊)。
-// 地圖點資訊、新增 / 編輯、刪除確認、離開前確認改在共用底部面板 PinSheet 裡(票 32vsz);
-// 照片放大畫面由票 33vsz 重做,在那之前留在這裡。
 const OverlayRoot = () => {
     const activeModal = useModalStore((s) => s.activeModal);
     const closePhotoAndBackToDisplay = useModalStore((s) => s.closePhotoAndBackToDisplay);
     const mapInstance = useMapStore((s) => s.mapInstance);
     const isOpen = activeModal === MODAL_TYPES.PHOTO;
 
-    // 開著時鎖住頁面捲動、停掉地圖操作
     useEffect(() => {
         if (!isOpen) return;
         const prevOverflow = document.body.style.overflow;

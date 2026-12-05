@@ -16,7 +16,6 @@ const toDateInput = (iso) => {
   // API 格式比照 TravelPins：直接送 YYYY-MM-DD 字串或 null，不轉 ISO
   const fromDateInput = (val) => (val && String(val)) || null;
 
-// 新增 / 編輯地圖點的表單,放在地圖點面板(PinSheet)裡;標題與關閉鈕由面板提供
 const EditPinModal = () => {
   const intl = useIntl();
   const activeModal = useModalStore((s) => s.activeModal);
@@ -88,7 +87,6 @@ const EditPinModal = () => {
 
   if (!isOpen) return null;
 
-  // 取消與面板的關閉鈕同一條路:改過內容先問要不要放棄,沒改過的編輯回到地圖點資訊
   const onCancel = () => stepBack();
 
   const onSubmit = async (e) => {
@@ -103,7 +101,6 @@ const EditPinModal = () => {
           photo_url: photoUrl || null,
           coordinates: editingPin.coordinates,
         }});
-        // 在同一個面板裡回到地圖點資訊,面板不關不開
         openModal('display', { pinId: editingPin.id, pin: editingPin });
       } else if (modalData?.draft) {
         const draft = modalData.draft;
@@ -119,7 +116,6 @@ const EditPinModal = () => {
           photo_url: photoUrl || null,
           coordinates: coords,
         });
-        // 在同一個面板裡打開新地圖點的資訊
         const createdId = (created && created.id) || draft.id;
         openModal('display', { pinId: createdId, pin: created || undefined });
       }

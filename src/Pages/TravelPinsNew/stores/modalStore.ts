@@ -101,9 +101,7 @@ export const useModalStore = create<ModalStore>((set, get) => ({
     }
   },
 
-  // 地圖點面板(PinSheet)的關閉鈕、Esc、點外面、往下滑、返回鍵都走這一支:在面板內退一步,退到底才關。
-  // 改過內容的表單 → 先問要不要放棄;離開前確認 → 回到表單;沒改過的編輯表單 → 地圖點資訊;
-  // 其餘(地圖點資訊、刪除確認、新增表單)直接關。刪除確認的「取消」鈕另外退回地圖點資訊,不走這裡。
+  // 面板的每一種關法都走這裡,返回鍵只動面板、不離開地圖頁(決策 23vsz-1 第 3 點)。
   stepBack: () => {
     const { activeModal, modalData } = get();
     const pinId = modalData?.pinId ?? modalData?.pin?.id;

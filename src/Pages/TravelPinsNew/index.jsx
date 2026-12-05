@@ -34,10 +34,8 @@ const TravelPinsNew = () => {
     const isLoggedIn = useAuthStore((s) => s.isLoggedIn);
     const setShowLoginModal = useLoginModalStore((s) => s.setShowLoginModal);
 
-    // 照片放大畫面的 Esc(其餘彈出視窗在 PinSheet,Esc 由底部面板自己處理)
     useKeyboardHandlers();
 
-    // 地圖頁搜尋框選了結果,地圖飛過去
     const flyToSearchResult = useFlyToSearchResult();
 
     // Geolocation hook for GPS positioning
@@ -184,10 +182,7 @@ const TravelPinsNew = () => {
         }
     }, [isLoggedIn, mapInstance, setShowLoginModal]);
 
-    // 地圖區塊佔滿頁首與底部導覽之間(決策 23vsz-1 第 3 點,票 32vsz):
-    // 手機寬扣掉細頁首(h-14)與底部五格(56px),電腦寬只扣上方導覽(lg:h-16);兩邊都再扣瀏海 / 底部橫條的安全區。
-    // 用 100dvh,網址列伸縮時跟著變,底部的浮動按鈕不被吃掉。數字跟著 Nav/index.jsx 與 Nav/MainNavLinks.jsx 的高度走。
-    // isolate 讓裡面那些很大的 z-index(utils/zIndex.js)只在地圖區塊內比,不會蓋過頁首、底部導覽與底部面板。
+    // 地圖佔滿頁首與底部導覽之間,用 100dvh 扣掉兩者的高度與安全區(決策 23vsz-1 第 3 點)。
     return (
         <>
             <div
@@ -197,7 +192,7 @@ const TravelPinsNew = () => {
                 <MapContainer/>
                 <MapLoadingIndicator/>
 
-                {/* 搜尋框浮在地圖上方(決策 23vsz-1 第 5 點):手機寬左右各留一點、電腦寬靠左上固定寬度 */}
+                {/* 搜尋框浮在地圖上方、不在全站頁首(決策 23vsz-1 第 5 點) */}
                 <div
                     className="absolute top-3 inset-x-3 pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] lg:inset-x-auto lg:left-6 lg:top-4 lg:w-96"
                     style={{zIndex: Z_INDEX.SEARCH}}

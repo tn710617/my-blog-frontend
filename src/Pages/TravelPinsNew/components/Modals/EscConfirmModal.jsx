@@ -3,8 +3,6 @@ import {useIntl} from 'react-intl';
 import {useModalStore, MODAL_TYPES} from '../../stores/modalStore';
 import {createModalClasses} from '../../utils/modalStyles';
 
-// 離開前確認(編輯表單改過內容又要關),放在地圖點面板(PinSheet)裡、取代表單;標題與關閉鈕由面板提供。
-// 改過的內容存在 modalStore 的 draft,回到表單時照它填回去。
 const EscConfirmModal = () => {
     const intl = useIntl();
     const activeModal = useModalStore((s) => s.activeModal);

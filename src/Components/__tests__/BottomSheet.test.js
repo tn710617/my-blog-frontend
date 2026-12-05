@@ -75,8 +75,6 @@ describe('返回鍵只關面板', () => {
     })
 })
 
-// 票 32vsz:頁面在 onClose 裡不關面板、而是在面板內退一步(例如旅遊地圖頁改過的編輯表單先問要不要放棄)時,
-// 返回鍵用掉的那一筆要補回來,否則下一次返回就離開頁面
 function StepBackHarness() {
     const [step, setStep] = useState(0)
     const location = useLocation()

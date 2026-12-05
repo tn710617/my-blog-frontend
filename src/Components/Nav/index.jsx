@@ -23,7 +23,7 @@ const ICON_BUTTON_CLASS = "flex h-11 w-11 items-center justify-center rounded-fu
 // - 手機寬:頂端細頁首(左網站名稱、右「我的」),主要導覽是底部一排五格(MainNavLinks),
 //   「我的」打開共用底部面板(MePanel);
 // - 電腦寬:同樣五格排在上方導覽,語言、登入 / 管理者入口排在右側。
-// 旅遊地圖的搜尋框住在地圖頁裡(決策 23vsz-1 第 5 點,票 32vsz),頁首每一頁都一樣。
+// 旅遊地圖的搜尋框住在地圖頁裡,頁首每一頁都一樣(決策 23vsz-1 第 5 點)。
 // 守它的是 Nav.test.js。
 export default function Nav() {
     const intl = useIntl()

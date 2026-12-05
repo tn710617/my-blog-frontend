@@ -51,8 +51,6 @@ const parseCoordinates = (query) => {
   return null;
 };
 
-// 旅遊地圖頁的搜尋框:找國家、地區、城市,或直接打座標;選了結果由 onLocationSelect 把地圖移過去。
-// 票 32vsz 起它浮在地圖上方、住在地圖頁裡(決策 23vsz-1 第 5 點),不在全站頁首。
 export default function TravelPinsSearchBar({ onLocationSelect }) {
   const intl = useIntl();
   const [searchQuery, setSearchQuery] = useState('');

@@ -24,7 +24,6 @@ export const Z_INDEX = {
     // Location and control buttons (below overlay root)
     GPS_BUTTON: 1000,
 
-    // 浮在地圖上方的搜尋框(與它的下拉結果)要蓋過浮動按鈕
     SEARCH: 1100,
     LOCATION_ERROR_TOAST: 1550,
 

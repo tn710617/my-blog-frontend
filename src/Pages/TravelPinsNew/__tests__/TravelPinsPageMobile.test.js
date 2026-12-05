@@ -10,7 +10,6 @@ import {server} from '../../../mocks/server'
 import {mockViewport, resetViewport} from '../../../testUtils/mockViewport'
 import {isSheetHistoryEntry} from '../../../hooks/useBackToClose'
 
-// jsdom 沒有 WebGL,地圖本體換成什麼都不做的假地圖;要測「選了搜尋結果地圖飛過去」時另外塞一個假的 mapInstance
 vi.mock('mapbox-gl', () => {
     class FakeMap {
         on() { return this }
@@ -40,7 +39,6 @@ import {useModalStore} from '../stores/modalStore'
 import {useMapStore} from '../stores/mapStore'
 import {useAuthStore} from '../../../stores'
 
-// 票 32vsz:旅遊地圖頁的彈出視窗改用共用底部面板、搜尋框搬進地圖頁(決策 23vsz-1 第 3、5、6 點)
 const PIN = {id: 7, title: 'Kyoto Station', note: 'nice', visited_at: '2024-04-01', coordinates: [135.75, 34.98]}
 
 function CurrentPath() {

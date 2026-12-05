@@ -4,9 +4,7 @@ import {useNavigate} from "react-router";
 // 「返回鍵只關面板」(決策 23vsz-1 第 3 點①,票 31vsz 的接口):
 // 面板打開時在瀏覽器歷史多推一筆同網址的紀錄,手機返回鍵 / 返回手勢 / 瀏覽器上一頁退掉的就是這一筆,
 // 頁面不動、只把面板關掉;面板用自己的關閉鈕、Esc 或點外面關掉時,替使用者把那一筆退掉,
-// 不留下一筆多餘的上一頁。頁面在 onClose 裡沒有關面板、而是在面板內退一步時(例如旅遊地圖頁改過的編輯表單
-// 先問要不要放棄,票 32vsz),返回鍵用掉的那一筆補回來,下一次返回仍只動面板。
-// 守它的是 src/Components/__tests__/BottomSheet.test.js。
+// 不留下一筆多餘的上一頁。守它的是 src/Components/__tests__/BottomSheet.test.js。
 const SHEET_KEY = "__bottomSheet"
 
 export function isSheetHistoryEntry(state = window.history.state) {
@@ -48,7 +46,7 @@ export default function useBackToClose(open, onClose) {
         }
     }, [open, id])
 
-    // 返回鍵觸發 onClose 之後的那一次 render:面板還開著 ⇒ 頁面只在面板內退了一步,把那一筆補回來
+    // 頁面在 onClose 裡沒關面板時補回返回鍵用掉的那一筆,下一次返回仍只動面板(決策 23vsz-1 第 3 點)。
     useEffect(() => {
         if (!poppedRef.current) return
         poppedRef.current = false

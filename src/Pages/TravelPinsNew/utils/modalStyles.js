@@ -118,7 +118,7 @@ export const MODAL_ACTIONS = "flex gap-3 pt-2";
 /**
  * Button variants
  */
-// 底部面板裡的按鈕:至少 44px 高、按下有變化、長按不選字、Tab 焦點看得見(手機 App 體驗標準第 4、5、8 條,票 32vsz)
+// 至少 44px、按下有變化、長按不選字(決策 23vsz-1 第 3 點採用的手機 App 體驗標準)。
 const BUTTON_BASE = "flex-1 min-h-[44px] py-3 px-4 rounded-xl transition-all duration-200 text-sm uppercase tracking-wide select-none active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500";
 
 export const BUTTONS = {
