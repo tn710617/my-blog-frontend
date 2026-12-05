@@ -3,6 +3,7 @@ import useDeviceMotion from './hooks/useDeviceMotion';
 import useLongPress from './hooks/useLongPress';
 import useAudioGenerator from './hooks/useAudioGenerator';
 import useScreenWakeLock from './hooks/useScreenWakeLock';
+import useInertOutside from './hooks/useInertOutside';
 import useBodyScrollLock from '../../hooks/useBodyScrollLock';
 import useSensitivity, {
   SENSITIVITY_MIN,
@@ -38,6 +39,9 @@ const MotionDetector = () => {
   // 偵測中螢幕保持亮著,停用就放掉(票 28vsz)
   useScreenWakeLock(isEnabled);
   useBodyScrollLock(true);
+  // 被全螢幕蓋住的頁首、底部導覽、頁尾不讓 Tab 走進去(票 35vsz)
+  const shellRef = useRef(null);
+  useInertOutside(shellRef);
 
   // 當強度等級變化時的回調（使用 useCallback 以穩定引用）
   const handleLevelChange = useCallback((level) => {
@@ -167,6 +171,7 @@ const MotionDetector = () => {
 
   return (
     <div
+      ref={shellRef}
       className="fixed inset-0 z-[60] flex flex-col bg-gray-950 text-gray-200 select-none overflow-hidden"
       style={{
         paddingTop: 'max(env(safe-area-inset-top), 16px)',

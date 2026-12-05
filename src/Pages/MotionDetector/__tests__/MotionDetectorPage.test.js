@@ -311,4 +311,32 @@ describe('motion detector page: phone and desktop layout', () => {
         expect(shell).toHaveClass('fixed', 'inset-0', 'z-[60]')
         expect(shell.firstChild).toHaveClass('mx-auto', 'max-w-md')
     })
+
+    // 全螢幕蓋住頁首與底部導覽:它們還在頁上,Tab 會走到被蓋住、看不見的連結。
+    // 這一頁開著時把頁面以外的東西設成 inert(不能聚焦、不能點),離開這一頁就還原
+    it('makes the covered header and nav unreachable by Tab while the page is open, and restores them on leave', () => {
+        const app = document.createElement('div')
+        app.id = 'root'
+        document.body.appendChild(app)
+        const header = document.createElement('header')
+        header.innerHTML = '<a href="/">Learn or Die</a>'
+        const outlet = document.createElement('div')
+        const footer = document.createElement('footer')
+        const shellWrap = document.createElement('div')
+        shellWrap.append(header, outlet)
+        app.append(shellWrap, footer)
+
+        const {unmount} = render(<MotionDetector/>, {container: outlet})
+        expect(header).toHaveAttribute('inert')
+        expect(footer).toHaveAttribute('inert')
+        expect(outlet).not.toHaveAttribute('inert')
+        expect(shellWrap).not.toHaveAttribute('inert')
+        // #root 以外(例如登入小視窗的 portal)不動,出 401 時登入小視窗照樣能用
+        expect(app).not.toHaveAttribute('inert')
+
+        unmount()
+        expect(header).not.toHaveAttribute('inert')
+        expect(footer).not.toHaveAttribute('inert')
+        app.remove()
+    })
 })
