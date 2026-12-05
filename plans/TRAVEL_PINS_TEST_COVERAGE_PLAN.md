@@ -140,7 +140,7 @@ Notes:
 - Pin hover testing: Use `fireEvent.mouseEnter` and `fireEvent.mouseLeave` on marker elements.
 
 ### 5) Navigation Affordances (light integration)
-Targets: `src/Components/Nav/index.jsx`, `EnhancedMobileNav.jsx`, `TravelPinsButton.jsx`
+Targets: `src/Components/Nav/index.jsx`, `src/Components/Nav/MainNavLinks.jsx`(票 31vsz 起手機、電腦同一份主要導覽,取代原本的手機選單元件與旅遊地圖按鈕元件)
 - When route is `/travel-pins`, Travel Pins search bar renders
 - Travel Pins button navigates to `/travel-pins` and shows active state when on that route
 
