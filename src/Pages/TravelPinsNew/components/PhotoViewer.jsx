@@ -35,6 +35,7 @@ const PhotoViewer = () => {
     const lastTapRef = useRef(null);
     const suppressClickRef = useRef(false);
     const pressedImageRef = useRef(false);
+    const lastPointerTypeRef = useRef('mouse');
     const viewRef = useRef(view);
     viewRef.current = view;
 
@@ -78,6 +79,7 @@ const PhotoViewer = () => {
     const onPointerDown = (event) => {
         // 抓住指標之後 click 會改發在容器上,看不出點的是不是照片,所以在按下時記
         pressedImageRef.current = event.target === imageRef.current;
+        lastPointerTypeRef.current = event.pointerType || 'mouse';
         if (status !== 'loaded') return;
         containerRef.current?.setPointerCapture?.(event.pointerId);
         const point = {x: event.clientX, y: event.clientY};
@@ -161,6 +163,12 @@ const PhotoViewer = () => {
         stepBack();
     };
 
+    // 觸控與觸控筆的點兩下已在 onPointerUp 切換過;瀏覽器之後補發的 dblclick 再切一次就會縮回去,所以只有滑鼠走這裡
+    const onDoubleClick = (event) => {
+        if (status !== 'loaded' || lastPointerTypeRef.current !== 'mouse') return;
+        toggleZoom({x: event.clientX, y: event.clientY});
+    };
+
     if (!url) return null;
 
     return (
@@ -175,7 +183,7 @@ const PhotoViewer = () => {
             onPointerCancel={onPointerUp}
             onWheel={onWheel}
             onClick={onBackgroundClick}
-            onDoubleClick={(event) => status === 'loaded' && toggleZoom({x: event.clientX, y: event.clientY})}
+            onDoubleClick={onDoubleClick}
         >
             {status === 'loading' && (
                 <div role="status" className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-white/80 pointer-events-none">

@@ -280,6 +280,33 @@ describe('照片放大畫面(決策 23vsz-1 第 3、14 點)', () => {
         await waitFor(() => expect(isSheetHistoryEntry()).toBe(true))
     })
 
+    it('手機觸控雙擊(兩次 pointer 點擊後瀏覽器再補一個 dblclick)只切換一次:第一次放大、第二次才回原大小', async () => {
+        renderPage()
+        await openPhoto()
+        fireEvent.load(viewerImage())
+        // jsdom 沒有 PointerEvent,fireEvent 會丟掉座標與 pointerType;自己造一個帶這幾樣的事件
+        const touchPointer = (target, type) => {
+            const event = new MouseEvent(type, {bubbles: true, cancelable: true, clientX: 10, clientY: 10})
+            Object.defineProperties(event, {pointerId: {value: 1}, pointerType: {value: 'touch'}})
+            act(() => { target.dispatchEvent(event) })
+        }
+        const touchDoubleTap = () => {
+            const image = viewerImage()
+            for (let i = 0; i < 2; i += 1) {
+                touchPointer(image, 'pointerdown')
+                touchPointer(image, 'pointerup')
+                fireEvent.click(image, {clientX: 10, clientY: 10})
+            }
+            fireEvent.doubleClick(image, {clientX: 10, clientY: 10})
+        }
+
+        touchDoubleTap()
+        expect(viewerImage().style.transform).toContain('scale(2.5)')
+
+        touchDoubleTap()
+        expect(viewerImage().style.transform).toContain('scale(1)')
+    })
+
     describe('電腦寬', () => {
         beforeEach(() => mockViewport('desktop'))
 
