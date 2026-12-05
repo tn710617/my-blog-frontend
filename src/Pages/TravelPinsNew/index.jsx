@@ -5,13 +5,11 @@ import MapContainer from './components/MapContainer';
 import MapLoadingIndicator from './components/MapLoadingIndicator';
 import MobileGestureToggle from './components/MobileGestureToggle';
 import SymbolsManager from './components/SymbolsManager';
-import OverlayRoot from './components/OverlayRoot';
 import PinSheet from './components/PinSheet';
 import TravelPinsSearchBar from './components/TravelPinsSearchBar';
 import LocationButton from './components/LocationButton';
 import PlacePinButton from './components/PlacePinButton';
 import MapboxCooperativeGesturesOverlay from '../../Components/MapboxCooperativeGesturesOverlay';
-import {useKeyboardHandlers} from './hooks/useKeyboardHandlers';
 import {useFlyToSearchResult} from './hooks/useFlyToSearchResult';
 import {useGeolocation} from './hooks/useGeolocation';
 import {useResponsive} from './hooks/useResponsive';
@@ -34,7 +32,6 @@ const TravelPinsNew = () => {
     const isLoggedIn = useAuthStore((s) => s.isLoggedIn);
     const setShowLoginModal = useLoginModalStore((s) => s.setShowLoginModal);
 
-    useKeyboardHandlers();
 
     const flyToSearchResult = useFlyToSearchResult();
 
@@ -226,7 +223,6 @@ const TravelPinsNew = () => {
             </div>
 
             <PinSheet/>
-            <OverlayRoot/>
         </>
     );
 };

@@ -262,8 +262,7 @@ describe('Travel Pins API Hooks', () => {
         note: 'New note',
         latitude: 40.7128,
         longitude: -74.0060,
-        visited_at: '2024-03-20',
-        photo_url: null
+        visited_at: '2024-03-20'
       });
 
       expect(toast.success).toHaveBeenCalled();

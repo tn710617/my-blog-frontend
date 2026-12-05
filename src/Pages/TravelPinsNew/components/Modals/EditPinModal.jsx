@@ -3,6 +3,7 @@ import { useIntl } from 'react-intl';
 import { useModalStore } from '../../stores/modalStore';
 import { useCreateTravelPin, useUpdateTravelPin } from '../../hooks/useTravelPinsApi';
 import { createModalClasses } from '../../utils/modalStyles';
+import PhotoField, { NO_PHOTO } from './PhotoField';
 
 const toDateInput = (iso) => {
   try {
@@ -30,13 +31,13 @@ const EditPinModal = () => {
   const [title, setTitle] = useState(editingPin?.title || '');
   const [note, setNote] = useState(editingPin?.note || '');
   const [visitedAt, setVisitedAt] = useState(toDateInput(editingPin?.visited_at));
-  const [photoUrl, setPhotoUrl] = useState(editingPin?.photo_url || '');
+  const [photo, setPhoto] = useState({ ...NO_PHOTO, url: editingPin?.photo_url || '' });
+  const [photoBusy, setPhotoBusy] = useState(false);
   const noteRef = useRef(null);
   const initialRef = useMemo(() => ({
     title: editingPin?.title || '',
     note: editingPin?.note || '',
     visited_at: toDateInput(editingPin?.visited_at),
-    photo_url: editingPin?.photo_url || '',
   }), [editingPin?.id]);
 
   const createMutation = useCreateTravelPin();
@@ -52,7 +53,7 @@ const EditPinModal = () => {
     setNote((draft?.note ?? editingPin?.note) || '');
     const initialVisited = draft?.visited_at ?? toDateInput(editingPin?.visited_at) ?? todayStr;
     setVisitedAt(initialVisited);
-    setPhotoUrl((draft?.photo_url ?? editingPin?.photo_url) || '');
+    setPhoto(draft?.photo ?? { ...NO_PHOTO, url: editingPin?.photo_url || '' });
     // 初始化時，把現有座標也補在 draft 以便建立流程保存
     const coords = draft?.coordinates || editingPin?.coordinates || null;
     updateModalData({ dirty: false, pin: editingPin || null, draft: { ...(draft || {}), coordinates: coords } });
@@ -65,12 +66,12 @@ const EditPinModal = () => {
       title !== initialRef.title ||
       note !== initialRef.note ||
       visitedAt !== initialRef.visited_at ||
-      photoUrl !== initialRef.photo_url
+      photo.changed
     );
     // 保留現有座標（草稿或 pin）
     const coords = (modalData?.draft && modalData.draft.coordinates) || editingPin?.coordinates || null;
-    updateModalData({ dirty, draft: { title, note, visited_at: visitedAt, photo_url: photoUrl, coordinates: coords } });
-  }, [isOpen, title, note, visitedAt, photoUrl, initialRef, updateModalData]);
+    updateModalData({ dirty, draft: { title, note, visited_at: visitedAt, photo, coordinates: coords } });
+  }, [isOpen, title, note, visitedAt, photo, initialRef, updateModalData]);
 
   const resizeNote = () => {
     const el = noteRef.current;
@@ -89,16 +90,24 @@ const EditPinModal = () => {
 
   const onCancel = () => stepBack();
 
+  // 照片跟其他欄位在按儲存時一起送(決策 23vsz-1 第 12 點)。沒動過照片就不帶照片欄位:
+  // 原本是上傳的照片時,把它的網址當外部連結送回去會讓後端刪掉那個檔。
+  const photoFields = () => {
+    if (!photo.changed) return {};
+    if (photo.file) return { photo: photo.file };
+    return { photo_url: photo.url || null };
+  };
+
   const onSubmit = async (e) => {
     e.preventDefault();
-    if (!title.trim()) return; // minimal validation
+    if (!title.trim() || photoBusy) return; // minimal validation
     try {
       if (editingPin) {
         await updateMutation.mutateAsync({ id: editingPin.id, pinData: {
           title: title.trim(),
           note,
           visited_at: fromDateInput(visitedAt) || new Date().toISOString().slice(0,10),
-          photo_url: photoUrl || null,
+          ...photoFields(),
           coordinates: editingPin.coordinates,
         }});
         openModal('display', { pinId: editingPin.id, pin: editingPin });
@@ -113,7 +122,7 @@ const EditPinModal = () => {
           title: title.trim(),
           note,
           visited_at: fromDateInput(visitedAt) || new Date().toISOString().slice(0,10),
-          photo_url: photoUrl || null,
+          ...photoFields(),
           coordinates: coords,
         });
         const createdId = (created && created.id) || draft.id;
@@ -166,29 +175,7 @@ const EditPinModal = () => {
             <input type="date" value={visitedAt} onChange={(e) => setVisitedAt(e.target.value)} className="w-full min-h-[44px] border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-500" style={{ fontSize: '16px' }} />
           </div>
 
-          <div className="space-y-3">
-            <div className="flex items-center gap-2">
-              <div className="w-6 h-6 bg-gradient-to-br from-pink-400 to-rose-500 rounded-lg flex items-center justify-center text-white text-sm">📷</div>
-              <h4 className="text-sm font-bold text-slate-700 uppercase tracking-wide">{t('travel_pins.form.photo_url_label')}</h4>
-            </div>
-            <div className="bg-gradient-to-br from-pink-50 to-rose-50 border border-pink-200/50 rounded-xl px-4 py-2">
-              <input type="url" value={photoUrl || ''} onChange={(e) => setPhotoUrl(e.target.value)} className="w-full min-h-[44px] bg-transparent border-none focus:outline-none text-slate-700 placeholder:text-slate-500" style={{ fontSize: '16px' }} placeholder={t('travel_pins.form.photo_url_placeholder')} />
-              {photoUrl && (
-                <div className="mt-3 border-t border-pink-200 pt-3">
-                  <div className="text-xs text-slate-500 mb-2">{t('travel_pins.form.photo_preview')}</div>
-                  <div className="relative w-full" style={{ aspectRatio: '16/10' }}>
-                    <img src={photoUrl} alt="Preview" className="absolute inset-0 w-full h-full object-cover rounded-lg" onError={(e) => { e.target.style.display = 'none'; e.target.nextElementSibling.style.display = 'flex'; }} />
-                    <div style={{ display: 'none' }} className="absolute inset-0 bg-slate-100 rounded-lg flex items-center justify-center text-slate-400">
-                      <div className="text-center">
-                        <div className="text-lg mb-1">📷</div>
-                        <div className="text-xs">{t('travel_pins.form.invalid_url')}</div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
+          <PhotoField value={photo} onChange={setPhoto} onBusyChange={setPhotoBusy} />
 
           {editingPin?.coordinates && (
             <div className="space-y-3">
@@ -214,7 +201,7 @@ const EditPinModal = () => {
             <button type="button" onClick={onCancel} className={createModalClasses.button('secondary')}>
               {t('travel_pins.form.cancel_button')}
             </button>
-            <button type="submit" className={createModalClasses.button('primary')}>
+            <button type="submit" disabled={photoBusy} className={`${createModalClasses.button('primary')} disabled:opacity-60`}>
               {editingPin ? t('travel_pins.form.update_button') : t('travel_pins.form.save_button')}
             </button>
           </div>
