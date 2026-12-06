@@ -167,6 +167,33 @@ describe('表單的旅程欄(決策 24vsz-1 第 16 點)', () => {
         expect(writes.calls[1]).toMatchObject({method: 'POST', path: 'travel-pins', body: {title: 'Kiyomizu', travel_trip_id: 11}})
     })
 
+    it('旅程建好了而地圖點送出失敗:再按一次儲存,不會再建一趟', async () => {
+        let failPinOnce = true
+        server.use(http.post('*/travel-pins', async ({request}) => {
+            const body = await request.json()
+            writes.calls.push({method: 'POST', path: 'travel-pins', body})
+            if (failPinOnce) {
+                failPinOnce = false
+                return HttpResponse.json({message: 'boom'}, {status: 500})
+            }
+            return HttpResponse.json({data: apiPin(9)}, {status: 201})
+        }))
+        const sheet = await openNewPinForm()
+        fireEvent.change(within(sheet).getByPlaceholderText(zh['travel_pins.form.title_placeholder']), {target: {value: 'Otaru'}})
+        fireEvent.click(tripToggle(sheet))
+        fireEvent.change(within(sheet).getByPlaceholderText(zh['travel_pins.trip.search_placeholder']), {target: {value: '北海道'}})
+        fireEvent.click(within(sheet).getByRole('button', {name: /建立「北海道」/}))
+        const save = within(sheet).getByRole('button', {name: zh['travel_pins.form.save_button']})
+
+        fireEvent.click(save)
+        await waitFor(() => expect(writes.calls).toHaveLength(2))
+        fireEvent.click(save)
+        await waitFor(() => expect(writes.calls).toHaveLength(3))
+
+        expect(writes.calls.map((c) => c.path)).toEqual(['travel-trips', 'travel-pins', 'travel-pins'])
+        expect(writes.calls[2].body.travel_trip_id).toBe(11)
+    })
+
     it('選既有的一趟後儲存,送出的點帶那一趟;選「不屬於任何一趟」送出 null', async () => {
         const sheet = await openNewPinForm()
         fireEvent.change(within(sheet).getByPlaceholderText(zh['travel_pins.form.title_placeholder']), {target: {value: 'Dotonbori'}})
