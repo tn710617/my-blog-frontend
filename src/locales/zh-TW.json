@@ -417,7 +417,7 @@
   "nav.create_post": "寫文章",
   "nav.settings.hint": "待審草稿、標籤、AI 鑰匙、passkey",
   "sheet.close": "關閉",
-  "travel_pins.form.more": "更多(標題、日期、誰看得到)",
+  "travel_pins.form.more": "更多(標題、日期、誰看得到、旅程)",
   "travel_pins.form.title_optional_hint": "可以不填:不填就用這個位置的地名當標題,之後可以改。",
   "travel_pins.form.title_near_place": "{place}附近",
   "travel_pins.form.location_fallback_hint": "拿不到你的位置,先記在地圖畫面中心,位置可能要調。要記準一點,可以取消後直接點地圖上的那個位置。",

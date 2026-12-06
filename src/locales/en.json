@@ -415,7 +415,7 @@
   "nav.create_post": "Write a post",
   "nav.settings.hint": "Drafts, tags, AI keys, passkeys",
   "sheet.close": "Close",
-  "travel_pins.form.more": "More (title, date, who can see it)",
+  "travel_pins.form.more": "More (title, date, who can see it, trip)",
   "travel_pins.form.title_optional_hint": "Optional: leave it empty to use the name of this place. You can change it later.",
   "travel_pins.form.title_near_place": "Near {place}",
   "travel_pins.form.location_fallback_hint": "Couldn't get your location, so the pin is at the centre of the map and may need adjusting. To place it precisely, cancel and tap that spot on the map.",
