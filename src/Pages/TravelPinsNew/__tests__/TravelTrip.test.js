@@ -314,6 +314,7 @@ describe('手機 App 手感(決策 23vsz-1 第 3、6 點)', () => {
         fireEvent.click(tripToggle(sheet))
         const field = tripToggle(sheet).parentElement
         const search = within(sheet).getByPlaceholderText(zh['travel_pins.trip.search_placeholder'])
+        expect(search).toHaveAttribute('inputmode', 'search') // 手機跳搜尋用的鍵盤(手機 App 體驗標準第 10 條)
 
         fireEvent.change(search, {target: {value: '新的一趟'}})
         expect(within(field).getByRole('button', {name: /新的一趟/})).toBeInTheDocument()

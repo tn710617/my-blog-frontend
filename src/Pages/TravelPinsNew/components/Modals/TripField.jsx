@@ -108,6 +108,8 @@ const TripField = ({value, carried, onChange, onRequestDelete}) => {
                             if (canCreate) pick({newName: query.trim()});
                             else if (filtered[0]) pick({id: filtered[0].id});
                         })}
+                        inputMode="search"
+                        enterKeyHint="search"
                         placeholder={t('travel_pins.trip.search_placeholder')}
                         className={INPUT}
                         style={{fontSize: '16px'}}
