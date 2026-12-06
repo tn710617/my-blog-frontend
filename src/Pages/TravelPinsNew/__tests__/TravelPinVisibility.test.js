@@ -194,6 +194,19 @@ describe('登入狀態一變,地圖點清單重抓', () => {
 
         await waitFor(() => expect(listRequests).toBe(2))
     })
+
+    it('登出時開著的私人點內容面板一起關掉', async () => {
+        renderPage()
+        const sheet = await openSheetAt('display', {pinId: PRIVATE_PIN.id, pin: asFrontendPin(PRIVATE_PIN)})
+        expect(await within(sheet).findByText(PRIVATE_PIN.note)).toBeInTheDocument()
+        await waitFor(() => expect(listRequests).toBe(1))
+
+        act(() => useAuthStore.setState({isLoggedIn: false}))
+
+        await waitFor(() => expect(screen.queryByTestId('pin-sheet')).toBeNull())
+        expect(screen.queryByText(PRIVATE_PIN.note)).toBeNull()
+        await waitFor(() => expect(listRequests).toBe(2))
+    })
 })
 
 describe('中英文翻譯', () => {

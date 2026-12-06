@@ -36,11 +36,12 @@ const TravelPinsNew = () => {
     const setShowLoginModal = useLoginModalStore((s) => s.setShowLoginModal);
     const queryClient = useQueryClient();
 
-    // 看得到哪些點跟著登入狀態變:登出後不能還留著只有自己看的點(決策 24vsz-1 第 18 點)
+    // 看得到哪些點跟著登入狀態變:登出後畫面上不能還留著只有自己看的點,開著的面板也一起關(決策 24vsz-1 第 18 點)
     const previousIsLoggedInRef = React.useRef(isLoggedIn);
     React.useEffect(() => {
         if (previousIsLoggedInRef.current === isLoggedIn) return;
         previousIsLoggedInRef.current = isLoggedIn;
+        if (!isLoggedIn) useModalStore.getState().closeModal();
         queryClient.resetQueries({queryKey: TRAVEL_PINS_QUERY_KEYS.all});
     }, [isLoggedIn, queryClient]);
 
