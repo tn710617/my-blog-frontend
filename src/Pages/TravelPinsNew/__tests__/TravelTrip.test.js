@@ -286,6 +286,15 @@ describe('新點的旅程自動帶上一個點的那一趟(決策 24vsz-1 第 5 
         expect(carryOverTripId(pinOn(daysBefore(15)), today)).toBeNull()
         expect(carryOverTripId([], today)).toBeNull()
     })
+
+    it('未來的日期同一個算法:十四天後還帶,十五天後與三十天後不帶', () => {
+        const today = new Date(`${TODAY}T08:00:00Z`)
+        const pinOn = (visited_at) => [{id: 1, visited_at, travel_trip: {id: 4, name: 'x'}, created_at: '2027-01-01T00:00:00Z'}]
+
+        expect(carryOverTripId(pinOn(daysBefore(-14)), today)).toBe(4)
+        expect(carryOverTripId(pinOn(daysBefore(-15)), today)).toBeNull()
+        expect(carryOverTripId(pinOn(daysBefore(-30)), today)).toBeNull()
+    })
 })
 
 describe('在旅程欄裡改名、刪除(決策 24vsz-1 第 16 點)', () => {

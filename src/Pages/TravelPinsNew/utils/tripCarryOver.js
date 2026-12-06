@@ -1,5 +1,5 @@
 // 新點的旅程自動帶上一個點的那一趟(決策 24vsz-1 第 5 點)。「上一個點」= 造訪日期最近的那個點
-// (同一天的取後建的);它不屬於任何一趟,或造訪日期離今天超過這麼多天,就不帶。
+// (同一天的取後建的);它不屬於任何一趟,或造訪日期離今天超過這麼多天(往前往後都算),就不帶。
 export const TRIP_CARRY_OVER_DAYS = 14;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -15,7 +15,7 @@ export const carryOverTripId = (pins, today = new Date()) => {
 
     const todayUtc = Date.parse(today.toISOString().slice(0, 10));
     const visitedUtc = Date.parse(String(latest.visited_at).slice(0, 10));
-    if (Number.isNaN(visitedUtc) || (todayUtc - visitedUtc) / DAY_MS > TRIP_CARRY_OVER_DAYS) return null;
+    if (Number.isNaN(visitedUtc) || Math.abs(todayUtc - visitedUtc) / DAY_MS > TRIP_CARRY_OVER_DAYS) return null;
 
     return latest.travel_trip.id;
 };
