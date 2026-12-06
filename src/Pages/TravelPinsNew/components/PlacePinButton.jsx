@@ -11,7 +11,7 @@ const PlacePinButton = ({ onPlacePin, disabled = false, isLocating = false }) =>
   const inactive = disabled || isLocating;
   const label = isLocating
     ? intl.formatMessage({ id: 'travel_pins.form.locating' })
-    : intl.formatMessage({ id: 'travel_pins.place_pin_here', defaultMessage: 'Drop pin at current view' });
+    : intl.formatMessage({ id: 'travel_pins.place_pin_here', defaultMessage: 'Drop a pin' });
 
   return (
     <button

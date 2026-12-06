@@ -85,7 +85,7 @@ const LOCATE_OPTIONS = {enableHighAccuracy: true, timeout: 10000, maximumAge: 30
 /**
  * 問一次手機定位,拿到回 {latitude, longitude},拿不到(被拒絕、逾時、裝置不支援)回 null —— 不顯示錯誤,
  * 由呼叫的人決定退路(貓掌鈕退回地圖畫面中心,決策 24vsz-1 第 2 點)。瀏覽器若一直不回呼叫
- * (例如定位權限的詢問被晾著),逾時再多等兩秒也當成拿不到,現場記一筆不會卡在那裡。
+ * (例如定位權限的詢問被晾著),逾時再多等兩秒(下面的 guard 計時器)也當成拿不到,表單照樣以退路打開。
  */
 export const locateOnce = (options = {}) => new Promise((resolve) => {
   const geolocation = typeof navigator !== 'undefined' ? navigator.geolocation : undefined;
