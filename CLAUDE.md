@@ -108,6 +108,13 @@ API 實際 base URL 在 `src/APIs/axios.js` 組成：`${VITE_API_URL}/${VITE_API
 - **放大畫面**:`components/PhotoViewer.jsx`,放在 `PinSheet` 的同一個底部面板裡、以 `BottomSheet` 的 `fullScreen` 樣子顯示(兩種寬度都蓋滿畫面、黑底、安全區內距),所以從地圖點資訊點開照片再返回,歷史紀錄裡只有面板那一筆;`stores/modalStore.ts` 的 `stepBack` 讓照片退回地圖點資訊。返回鍵、Esc、關閉鈕、往下滑(沒放大時)、點照片外的黑色區域都會關;載入中顯示「照片載入中…」,打不開顯示「照片無法顯示」。兩指縮放、點兩下放大、放大後拖著看、電腦上滾輪縮放,手勢用 pointer 事件自己算(容器 `touch-action: none`)。
 - 守它們的是 `src/Pages/TravelPinsNew/__tests__/TravelPinPhoto.test.js` 與 `shrinkPhoto.test.js`;手勢的實機手感與 iPhone 的 HEIC 要正式站 https + 實機才驗得了。
 
+### 旅遊標記的可見性:只有自己看 / 公開(決策 24vsz-1 第 17、18 點,票 40vsz)
+- **表單**:新增與編輯表單在照片欄下面多一個「誰看得到」兩格分段選擇 `components/Modals/VisibilityField.jsx`(只有自己看 / 公開,底下一行說明跟著換);新增時預設只有自己看,編輯時顯示那個點現在的值,切過就算改過(離開前會問)。按儲存時跟其他欄位一起送 `visibility`(`src/APIs/travel-pins.js`)。
+- **地圖點內容**:只有自己看的點,`components/Popups/DisplayPopup.jsx` 最上面有一個深色的「🔒 只有自己看」標示;公開的沒有。訪客拿不到私人點,所以只有登入的管理者看得到這個標示。
+- **找不到**:網址帶 `?pin=<id>` 而後端對那個點回 404(不存在,或訪客碰到只有自己看的點,後端兩者回同一種)時,`components/PinNotFoundNotice.jsx` 在搜尋框下方浮一行「找不到這個地圖點」(可關),不開任何點。
+- **登入狀態一變就重抓清單**:`index.jsx` 在登入 / 登出時把旅遊標記的查詢整組重設、登出時順手關掉開著的面板,登出後地圖上與面板裡都不留著私人點。
+- 可見性那一格的 API 契約正本在後端 `TRAVEL_PINS_FRONTEND_API_GUIDE.md`〈Visibility〉。守它們的是 `src/Pages/TravelPinsNew/__tests__/TravelPinVisibility.test.js`。
+
 ### 目錄
 - `src/APIs/` —— 依 domain 分檔的 react-query hooks：`auth.js`、`passkeys.js`、`aiKeys.js`、`posts.js`、`categories.js`、`tags.js`、`travel-pins.js`、`motionAudios.js`；底層 `axios.js`（base URL、`withCredentials:true`、XSRF cookie 設定）與 `useAxios.js`（攔截器：401 開登入彈窗、403 導回首頁）。
 - `src/stores/` —— 所有 Zustand store 集中在 `index.js`（見下）。
