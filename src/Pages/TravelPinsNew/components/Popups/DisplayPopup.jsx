@@ -7,6 +7,8 @@ import {copyPinUrlToClipboard} from '../../utils/urlUtils';
 import {usePinFromCache} from '../../hooks/useTravelPinsApi';
 import {createModalClasses} from '../../utils/modalStyles';
 import {useAuthStore} from '../../../../stores';
+import {useTravelTrips} from '../../../../APIs/travel-trips';
+import {useTripDates} from '../Modals/TripField';
 
 // 至少 44px、按下有變化、長按不選字(決策 23vsz-1 第 3 點採用的手機 App 體驗標準)。
 const ACTION_BUTTON = "flex-1 min-h-[44px] font-medium py-2.5 px-4 rounded-lg transition-colors text-sm flex items-center justify-center gap-2 select-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500";
@@ -24,6 +26,8 @@ const DisplayPopup = () => {
     const pin = latestPin || modalData?.pin;
     const isLoggedIn = useAuthStore((s) => s.isLoggedIn);
     const mapInstance = useMapStore((s) => s.mapInstance);
+    const {data: trips = []} = useTravelTrips();
+    const tripDates = useTripDates();
 
     if (activeModal !== 'display' || !pinId || !pin) return null;
 
@@ -75,6 +79,19 @@ const DisplayPopup = () => {
             {pin.visited_at && (
                 <p className="text-sm text-slate-500">📍 {formatDate(pin.visited_at)}</p>
             )}
+
+            {/* 這個點屬於哪一趟旅程與那一趟的起訖(決策 24vsz-1 第 15 點);起訖從旅程清單拿,點的回應只帶編號與名字 */}
+            {pin.travel_trip && (() => {
+                const dates = tripDates(trips.find((trip) => trip.id === pin.travel_trip.id));
+                return (
+                    <p data-testid="pin-trip-line" className="flex flex-wrap items-baseline gap-x-2 text-sm text-slate-700">
+                        <span aria-hidden="true">🧳</span>
+                        <span className="sr-only">{t('travel_pins.trip.label')}:</span>
+                        <span className="font-medium">{pin.travel_trip.name}</span>
+                        {dates && <span className="text-slate-500">{dates}</span>}
+                    </p>
+                );
+            })()}
 
             {pin.note && (
                 <section className="space-y-3">

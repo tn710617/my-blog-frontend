@@ -13,6 +13,9 @@ export const TRAVEL_PINS_QUERY_KEYS = {
     detail: (id) => [...TRAVEL_PINS_QUERY_KEYS.details(), id],
 };
 
+// 與 travel-trips.js 的 TRAVEL_TRIPS_QUERY_KEY 同一個(那一支 import 本檔,這裡不反過來 import 它)
+const TRIPS_KEY = [...TRAVEL_PINS_QUERY_KEYS.all, 'trips'];
+
 // Helper function to transform API data to frontend format
 const transformPinFromAPI = (apiPin) => {
     return {
@@ -22,6 +25,7 @@ const transformPinFromAPI = (apiPin) => {
         visited_at: apiPin.visited_at,
         photo_url: apiPin.photo_url,
         visibility: apiPin.visibility,
+        travel_trip: apiPin.travel_trip, // {id, name} 或 null = 不屬於任何一趟
         coordinates: [Number(apiPin.longitude), Number(apiPin.latitude)], // API: lat/lng separate, Frontend: [lng, lat]
         created_at: apiPin.created_at,
         updated_at: apiPin.updated_at,
@@ -37,6 +41,7 @@ const transformPinToAPI = (frontendPin) => {
         visited_at: frontendPin.visited_at || null,
         ...('photo_url' in frontendPin ? {photo_url: frontendPin.photo_url || null} : {}),
         ...(frontendPin.visibility ? {visibility: frontendPin.visibility} : {}),
+        ...('travel_trip_id' in frontendPin ? {travel_trip_id: frontendPin.travel_trip_id ?? null} : {}),
         latitude: frontendPin.coordinates ? frontendPin.coordinates[1] : null, // Frontend: [lng, lat], API: separate fields
         longitude: frontendPin.coordinates ? frontendPin.coordinates[0] : null,
     };
@@ -115,6 +120,8 @@ export function useCreateTravelPin() {
 
             // Invalidate and refetch
             queryClient.invalidateQueries(TRAVEL_PINS_QUERY_KEYS.lists());
+            // 旅程的起訖日期由裡面的點算(決策 24vsz-1 第 15 點),點變了就重抓
+            queryClient.invalidateQueries({queryKey: TRIPS_KEY});
 
             toast.success(intl.formatMessage({id: 'travel_pins.toast.pin_created'}));
         },
@@ -174,6 +181,7 @@ export function useUpdateTravelPin() {
 
             // Invalidate queries to ensure fresh data
             queryClient.invalidateQueries(TRAVEL_PINS_QUERY_KEYS.detail(updatedPin.id));
+            queryClient.invalidateQueries({queryKey: TRIPS_KEY});
 
             toast.success(intl.formatMessage({id: 'travel_pins.toast.pin_updated'}));
         },
@@ -230,6 +238,7 @@ export function useDeleteTravelPin() {
 
             // Invalidate queries to ensure consistency
             queryClient.invalidateQueries(TRAVEL_PINS_QUERY_KEYS.lists());
+            queryClient.invalidateQueries({queryKey: TRIPS_KEY});
 
             toast.success(intl.formatMessage({id: 'travel_pins.toast.pin_deleted'}));
         },

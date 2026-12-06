@@ -34,6 +34,8 @@ export interface ModalData {
   draft?: Record<string, unknown>;
   dirty?: boolean;
   confirmOpen?: boolean;
+  /** 表單裡按了某一趟旅程的刪除:面板換成刪除旅程的確認(決策 24vsz-1 第 16 點) */
+  tripDelete?: { id: number; name: string } | null;
   url?: string;
   title?: string;
 }
@@ -94,6 +96,10 @@ export const useModalStore = create<ModalStore>((set, get) => ({
       return;
     }
     if (activeModal === MODAL_TYPES.FORM) {
+      if (modalData?.tripDelete) {
+        set({ modalData: { ...modalData, tripDelete: null } });
+        return;
+      }
       if (modalData?.confirmOpen) {
         set({ modalData: { ...modalData, confirmOpen: false } });
         return;

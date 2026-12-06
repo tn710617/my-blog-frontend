@@ -1,10 +1,13 @@
 import React, { useMemo, useState, useRef, useEffect } from 'react';
 import { useIntl } from 'react-intl';
 import { useModalStore } from '../../stores/modalStore';
-import { useCreateTravelPin, useUpdateTravelPin } from '../../hooks/useTravelPinsApi';
+import { useCreateTravelPin, useUpdateTravelPin, useTravelPins } from '../../hooks/useTravelPinsApi';
+import { useCreateTravelTrip } from '../../../../APIs/travel-trips';
+import { carryOverTripId } from '../../utils/tripCarryOver';
 import { createModalClasses } from '../../utils/modalStyles';
 import PhotoField, { NO_PHOTO } from './PhotoField';
 import VisibilityField, { VISIBILITY_PRIVATE } from './VisibilityField';
+import TripField from './TripField';
 
 const toDateInput = (iso) => {
   try {
@@ -35,16 +38,24 @@ const EditPinModal = () => {
   const [photo, setPhoto] = useState({ ...NO_PHOTO, url: editingPin?.photo_url || '' });
   const [photoBusy, setPhotoBusy] = useState(false);
   const [visibility, setVisibility] = useState(editingPin?.visibility || VISIBILITY_PRIVATE);
+  // 旅程欄:{id}(null = 不屬於任何一趟)或 {newName}(按儲存時才建立);新點沒動過時是 undefined,
+  // 這時顯示與送出的是自動帶上的那一趟(決策 24vsz-1 第 5 點),算法在 utils/tripCarryOver.js
+  const [trip, setTrip] = useState(editingPin ? { id: editingPin.travel_trip?.id ?? null } : undefined);
+  const { data: allPins = [] } = useTravelPins();
+  const carriedTripId = useMemo(() => carryOverTripId(allPins), [allPins]);
+  const effectiveTrip = trip ?? { id: editingPin ? (editingPin.travel_trip?.id ?? null) : carriedTripId };
   const noteRef = useRef(null);
   const initialRef = useMemo(() => ({
     title: editingPin?.title || '',
     note: editingPin?.note || '',
     visited_at: toDateInput(editingPin?.visited_at),
     visibility: editingPin?.visibility || VISIBILITY_PRIVATE,
+    tripId: editingPin ? (editingPin.travel_trip?.id ?? null) : undefined,
   }), [editingPin?.id]);
 
   const createMutation = useCreateTravelPin();
   const updateMutation = useUpdateTravelPin();
+  const createTripMutation = useCreateTravelTrip();
 
   // Reset fields when target pin changes
   React.useEffect(() => {
@@ -58,6 +69,7 @@ const EditPinModal = () => {
     setVisitedAt(initialVisited);
     setPhoto(draft?.photo ?? { ...NO_PHOTO, url: editingPin?.photo_url || '' });
     setVisibility(draft?.visibility ?? (editingPin?.visibility || VISIBILITY_PRIVATE));
+    setTrip(draft && 'trip' in draft ? draft.trip : (editingPin ? { id: editingPin.travel_trip?.id ?? null } : undefined));
     // 初始化時，把現有座標也補在 draft 以便建立流程保存
     const coords = draft?.coordinates || editingPin?.coordinates || null;
     updateModalData({ dirty: false, pin: editingPin || null, draft: { ...(draft || {}), coordinates: coords } });
@@ -71,12 +83,13 @@ const EditPinModal = () => {
       note !== initialRef.note ||
       visitedAt !== initialRef.visited_at ||
       visibility !== initialRef.visibility ||
+      (trip !== undefined && (trip.newName != null || trip.id !== initialRef.tripId)) ||
       photo.changed
     );
     // 保留現有座標（草稿或 pin）
     const coords = (modalData?.draft && modalData.draft.coordinates) || editingPin?.coordinates || null;
-    updateModalData({ dirty, draft: { title, note, visited_at: visitedAt, photo, visibility, coordinates: coords } });
-  }, [isOpen, title, note, visitedAt, photo, visibility, initialRef, updateModalData]);
+    updateModalData({ dirty, draft: { title, note, visited_at: visitedAt, photo, visibility, trip, coordinates: coords } });
+  }, [isOpen, title, note, visitedAt, photo, visibility, trip, initialRef, updateModalData]);
 
   const resizeNote = () => {
     const el = noteRef.current;
@@ -103,10 +116,19 @@ const EditPinModal = () => {
     return { photo_url: photo.url || null };
   };
 
+  // 打了新名字的旅程先建立,再拿它的編號送地圖點;建好就記住編號,地圖點那一步失敗重按儲存不會再建一趟
+  const resolveTripId = async () => {
+    if (!effectiveTrip.newName) return effectiveTrip.id ?? null;
+    const created = await createTripMutation.mutateAsync(effectiveTrip.newName);
+    setTrip({ id: created.id });
+    return created.id;
+  };
+
   const onSubmit = async (e) => {
     e.preventDefault();
     if (!title.trim() || photoBusy) return; // minimal validation
     try {
+      const travel_trip_id = await resolveTripId();
       if (editingPin) {
         await updateMutation.mutateAsync({ id: editingPin.id, pinData: {
           title: title.trim(),
@@ -114,6 +136,7 @@ const EditPinModal = () => {
           visited_at: fromDateInput(visitedAt) || new Date().toISOString().slice(0,10),
           ...photoFields(),
           visibility,
+          travel_trip_id,
           coordinates: editingPin.coordinates,
         }});
         openModal('display', { pinId: editingPin.id, pin: editingPin });
@@ -130,6 +153,7 @@ const EditPinModal = () => {
           visited_at: fromDateInput(visitedAt) || new Date().toISOString().slice(0,10),
           ...photoFields(),
           visibility,
+          travel_trip_id,
           coordinates: coords,
         });
         const createdId = (created && created.id) || draft.id;
@@ -185,6 +209,13 @@ const EditPinModal = () => {
           <PhotoField value={photo} onChange={setPhoto} onBusyChange={setPhotoBusy} />
 
           <VisibilityField value={visibility} onChange={setVisibility} />
+
+          <TripField
+            value={effectiveTrip}
+            carried={!editingPin && trip === undefined && carriedTripId != null}
+            onChange={setTrip}
+            onRequestDelete={(target) => updateModalData({ tripDelete: target })}
+          />
 
           {editingPin?.coordinates && (
             <div className="space-y-3">
