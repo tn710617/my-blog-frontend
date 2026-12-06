@@ -63,6 +63,15 @@ const DisplayPopup = () => {
 
     return (
         <div className={createModalClasses.body()}>
+            {/* 訪客看不到的點要一眼分得出來(決策 24vsz-1 第 17、18 點) */}
+            {pin.visibility === 'private' && (
+                <p data-testid="pin-private-badge"
+                   className="inline-flex items-center gap-1.5 rounded-full bg-slate-800 text-white text-xs font-medium px-3 py-1">
+                    <span aria-hidden="true">🔒</span>
+                    {t('travel_pins.visibility.private')}
+                </p>
+            )}
+
             {pin.visited_at && (
                 <p className="text-sm text-slate-500">📍 {formatDate(pin.visited_at)}</p>
             )}

@@ -4,6 +4,7 @@ import { useModalStore } from '../../stores/modalStore';
 import { useCreateTravelPin, useUpdateTravelPin } from '../../hooks/useTravelPinsApi';
 import { createModalClasses } from '../../utils/modalStyles';
 import PhotoField, { NO_PHOTO } from './PhotoField';
+import VisibilityField, { VISIBILITY_PRIVATE } from './VisibilityField';
 
 const toDateInput = (iso) => {
   try {
@@ -33,11 +34,13 @@ const EditPinModal = () => {
   const [visitedAt, setVisitedAt] = useState(toDateInput(editingPin?.visited_at));
   const [photo, setPhoto] = useState({ ...NO_PHOTO, url: editingPin?.photo_url || '' });
   const [photoBusy, setPhotoBusy] = useState(false);
+  const [visibility, setVisibility] = useState(editingPin?.visibility || VISIBILITY_PRIVATE);
   const noteRef = useRef(null);
   const initialRef = useMemo(() => ({
     title: editingPin?.title || '',
     note: editingPin?.note || '',
     visited_at: toDateInput(editingPin?.visited_at),
+    visibility: editingPin?.visibility || VISIBILITY_PRIVATE,
   }), [editingPin?.id]);
 
   const createMutation = useCreateTravelPin();
@@ -54,6 +57,7 @@ const EditPinModal = () => {
     const initialVisited = draft?.visited_at ?? toDateInput(editingPin?.visited_at) ?? todayStr;
     setVisitedAt(initialVisited);
     setPhoto(draft?.photo ?? { ...NO_PHOTO, url: editingPin?.photo_url || '' });
+    setVisibility(draft?.visibility ?? (editingPin?.visibility || VISIBILITY_PRIVATE));
     // 初始化時，把現有座標也補在 draft 以便建立流程保存
     const coords = draft?.coordinates || editingPin?.coordinates || null;
     updateModalData({ dirty: false, pin: editingPin || null, draft: { ...(draft || {}), coordinates: coords } });
@@ -66,12 +70,13 @@ const EditPinModal = () => {
       title !== initialRef.title ||
       note !== initialRef.note ||
       visitedAt !== initialRef.visited_at ||
+      visibility !== initialRef.visibility ||
       photo.changed
     );
     // 保留現有座標（草稿或 pin）
     const coords = (modalData?.draft && modalData.draft.coordinates) || editingPin?.coordinates || null;
-    updateModalData({ dirty, draft: { title, note, visited_at: visitedAt, photo, coordinates: coords } });
-  }, [isOpen, title, note, visitedAt, photo, initialRef, updateModalData]);
+    updateModalData({ dirty, draft: { title, note, visited_at: visitedAt, photo, visibility, coordinates: coords } });
+  }, [isOpen, title, note, visitedAt, photo, visibility, initialRef, updateModalData]);
 
   const resizeNote = () => {
     const el = noteRef.current;
@@ -108,6 +113,7 @@ const EditPinModal = () => {
           note,
           visited_at: fromDateInput(visitedAt) || new Date().toISOString().slice(0,10),
           ...photoFields(),
+          visibility,
           coordinates: editingPin.coordinates,
         }});
         openModal('display', { pinId: editingPin.id, pin: editingPin });
@@ -123,6 +129,7 @@ const EditPinModal = () => {
           note,
           visited_at: fromDateInput(visitedAt) || new Date().toISOString().slice(0,10),
           ...photoFields(),
+          visibility,
           coordinates: coords,
         });
         const createdId = (created && created.id) || draft.id;
@@ -176,6 +183,8 @@ const EditPinModal = () => {
           </div>
 
           <PhotoField value={photo} onChange={setPhoto} onBusyChange={setPhotoBusy} />
+
+          <VisibilityField value={visibility} onChange={setVisibility} />
 
           {editingPin?.coordinates && (
             <div className="space-y-3">

@@ -9,6 +9,7 @@ import PinSheet from './components/PinSheet';
 import TravelPinsSearchBar from './components/TravelPinsSearchBar';
 import LocationButton from './components/LocationButton';
 import PlacePinButton from './components/PlacePinButton';
+import PinNotFoundNotice from './components/PinNotFoundNotice';
 import MapboxCooperativeGesturesOverlay from '../../Components/MapboxCooperativeGesturesOverlay';
 import {useFlyToSearchResult} from './hooks/useFlyToSearchResult';
 import {useGeolocation} from './hooks/useGeolocation';
@@ -17,6 +18,8 @@ import {enableAll, disableAll} from './utils/mapInteractionController';
 import {ZOOM_LEVELS, Z_INDEX} from "./utils";
 import {useLoginModalStore, useAuthStore} from "../../stores";
 import {useIntl} from "react-intl";
+import {useQueryClient} from "@tanstack/react-query";
+import {TRAVEL_PINS_QUERY_KEYS} from "./hooks/useTravelPinsApi";
 import usePageMeta from "../../hooks/usePageMeta";
 
 // Travel Pins New - Main Component
@@ -31,6 +34,15 @@ const TravelPinsNew = () => {
     const HIDE_DELAY_MS = 1300;
     const isLoggedIn = useAuthStore((s) => s.isLoggedIn);
     const setShowLoginModal = useLoginModalStore((s) => s.setShowLoginModal);
+    const queryClient = useQueryClient();
+
+    // 看得到哪些點跟著登入狀態變:登出後不能還留著只有自己看的點(決策 24vsz-1 第 18 點)
+    const previousIsLoggedInRef = React.useRef(isLoggedIn);
+    React.useEffect(() => {
+        if (previousIsLoggedInRef.current === isLoggedIn) return;
+        previousIsLoggedInRef.current = isLoggedIn;
+        queryClient.resetQueries({queryKey: TRAVEL_PINS_QUERY_KEYS.all});
+    }, [isLoggedIn, queryClient]);
 
 
     const flyToSearchResult = useFlyToSearchResult();
@@ -196,6 +208,8 @@ const TravelPinsNew = () => {
                 >
                     <TravelPinsSearchBar onLocationSelect={flyToSearchResult}/>
                 </div>
+
+                <PinNotFoundNotice/>
 
                 <MobileGestureToggle/>
 

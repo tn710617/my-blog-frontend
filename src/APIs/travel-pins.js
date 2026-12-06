@@ -21,6 +21,7 @@ const transformPinFromAPI = (apiPin) => {
         note: apiPin.note,
         visited_at: apiPin.visited_at,
         photo_url: apiPin.photo_url,
+        visibility: apiPin.visibility,
         coordinates: [Number(apiPin.longitude), Number(apiPin.latitude)], // API: lat/lng separate, Frontend: [lng, lat]
         created_at: apiPin.created_at,
         updated_at: apiPin.updated_at,
@@ -35,6 +36,7 @@ const transformPinToAPI = (frontendPin) => {
         note: frontendPin.note || null,
         visited_at: frontendPin.visited_at || null,
         ...('photo_url' in frontendPin ? {photo_url: frontendPin.photo_url || null} : {}),
+        ...(frontendPin.visibility ? {visibility: frontendPin.visibility} : {}),
         latitude: frontendPin.coordinates ? frontendPin.coordinates[1] : null, // Frontend: [lng, lat], API: separate fields
         longitude: frontendPin.coordinates ? frontendPin.coordinates[0] : null,
     };
