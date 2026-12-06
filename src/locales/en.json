@@ -150,7 +150,7 @@
   "travel_pins.form.add_title": "📍 Add Travel Pin",
   "travel_pins.form.press_esc_to_close": "Press ESC to close",
   "travel_pins.form.unsaved_changes": "⚠️ Unsaved changes",
-  "travel_pins.form.title_label": "Title *",
+  "travel_pins.form.title_label": "Title",
   "travel_pins.form.title_placeholder": "Enter a title for this location",
   "travel_pins.form.travel_notes_label": "Travel Notes",
   "travel_pins.form.travel_notes_placeholder": "Share your experience, memories, or travel tips...\n\nSupported formatting:\n• **bold text**\n• *italic text*\n• [links](https://example.com)",
@@ -221,7 +221,7 @@
   "travel_pins.location.position_unavailable": "Location information unavailable.",
   "travel_pins.location.timeout": "Location request timed out. Please try again.",
   "travel_pins.location.unknown_error": "Unable to retrieve your location.",
-  "travel_pins.place_pin_here": "Drop a pin at current view",
+  "travel_pins.place_pin_here": "Drop a pin",
   "mapbox.scroll_zoom_blocker.ctrl_message": "Use ctrl + scroll to zoom the map",
   "mapbox.scroll_zoom_blocker.cmd_message": "Use ⌘ + scroll to zoom the map",
   "mapbox.touch_pan_blocker.message": "Tap the bottom-left button to toggle map controls",
@@ -394,5 +394,13 @@
   "nav.me.language": "Language",
   "nav.create_post": "Write a post",
   "nav.settings.hint": "Drafts, tags, AI keys, passkeys",
-  "sheet.close": "Close"
+  "sheet.close": "Close",
+  "travel_pins.form.more": "More (title, date, who can see it)",
+  "travel_pins.form.title_optional_hint": "Optional: leave it empty to use the name of this place. You can change it later.",
+  "travel_pins.form.title_near_place": "Near {place}",
+  "travel_pins.form.location_fallback_hint": "Couldn't get your location, so the pin is at the centre of the map and may need adjusting. To place it precisely, cancel and tap that spot on the map.",
+  "travel_pins.form.locating": "Getting your location…",
+  "travel_pins.form.save_failed": "Not sent. Everything you entered is still here — try again when the connection is better.",
+  "travel_pins.form.retry_button": "Try again",
+  "travel_pins.form.saving": "Saving…"
 }

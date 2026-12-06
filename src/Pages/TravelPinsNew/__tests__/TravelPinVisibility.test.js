@@ -24,6 +24,9 @@ import TravelPinsNew from '..'
 import {useModalStore} from '../stores/modalStore'
 import {useAuthStore} from '../../../stores'
 
+// 標題、日期、可見性收在表單的「更多」裡(決策 24vsz-1 第 3 點,票 39vsz)
+const openMore = (sheet, messages) => fireEvent.click(within(sheet).getByRole('button', {name: messages['travel_pins.form.more']}))
+
 const apiPin = (id, visibility) => ({
     id, title: `Pin ${id}`, note: 'nice', visited_at: '2024-04-01', latitude: '34.98', longitude: '135.75',
     photo_url: null, visibility, created_at: '2024-04-01T00:00:00Z', updated_at: '2024-04-01T00:00:00Z',
@@ -95,6 +98,7 @@ describe('表單的可見性開關(決策 24vsz-1 第 17 點)', () => {
     it('新增表單預設「只有自己看」;切成公開後儲存,送出的請求帶公開', async () => {
         renderPage()
         const sheet = await openSheetAt('form', {draft: {coordinates: [121.5, 25.0]}})
+        openMore(sheet, zh)
 
         const onlyMe = within(sheet).getByRole('radio', {name: zh['travel_pins.visibility.private']})
         const everyone = within(sheet).getByRole('radio', {name: zh['travel_pins.visibility.public']})
@@ -115,6 +119,7 @@ describe('表單的可見性開關(決策 24vsz-1 第 17 點)', () => {
     it('沒動開關就儲存新點,送出的是只有自己看', async () => {
         renderPage()
         const sheet = await openSheetAt('form', {draft: {coordinates: [121.5, 25.0]}})
+        openMore(sheet, zh)
 
         fireEvent.change(within(sheet).getByPlaceholderText(zh['travel_pins.form.title_placeholder']), {target: {value: 'Taipei'}})
         fireEvent.click(within(sheet).getByRole('button', {name: zh['travel_pins.form.save_button']}))
@@ -126,6 +131,7 @@ describe('表單的可見性開關(決策 24vsz-1 第 17 點)', () => {
     it('編輯表單顯示那個點現在的值;切換後算改過,儲存時一起送出', async () => {
         renderPage()
         const sheet = await openSheetAt('form', {pin: asFrontendPin(PUBLIC_PIN)})
+        openMore(sheet, zh)
 
         expect(within(sheet).getByRole('radio', {name: zh['travel_pins.visibility.public']})).toBeChecked()
 
@@ -224,6 +230,7 @@ describe('中英文翻譯', () => {
         await screen.findByText(en['travel_pins.not_found'])
 
         let sheet = await openSheetAt('form', {draft: {coordinates: [121.5, 25.0]}})
+        openMore(sheet, en)
         expect(within(sheet).getByRole('radio', {name: en['travel_pins.visibility.private']})).toBeChecked()
         expect(document.body.textContent).not.toMatch(/travel_pins\./)
 

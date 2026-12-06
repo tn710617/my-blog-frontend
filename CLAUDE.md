@@ -109,11 +109,19 @@ API 實際 base URL 在 `src/APIs/axios.js` 組成：`${VITE_API_URL}/${VITE_API
 - 守它們的是 `src/Pages/TravelPinsNew/__tests__/TravelPinPhoto.test.js` 與 `shrinkPhoto.test.js`;手勢的實機手感與 iPhone 的 HEIC 要正式站 https + 實機才驗得了。
 
 ### 旅遊標記的可見性:只有自己看 / 公開(決策 24vsz-1 第 17、18 點,票 40vsz)
-- **表單**:新增與編輯表單在照片欄下面多一個「誰看得到」兩格分段選擇 `components/Modals/VisibilityField.jsx`(只有自己看 / 公開,底下一行說明跟著換);新增時預設只有自己看,編輯時顯示那個點現在的值,切過就算改過(離開前會問)。按儲存時跟其他欄位一起送 `visibility`(`src/APIs/travel-pins.js`)。
+- **表單**:新增與編輯表單多一個「誰看得到」兩格分段選擇 `components/Modals/VisibilityField.jsx`(只有自己看 / 公開,底下一行說明跟著換;票 39vsz 起收在表單的「更多」裡);新增時預設只有自己看,編輯時顯示那個點現在的值,切過就算改過(離開前會問)。按儲存時跟其他欄位一起送 `visibility`(`src/APIs/travel-pins.js`)。
 - **地圖點內容**:只有自己看的點,`components/Popups/DisplayPopup.jsx` 最上面有一個深色的「🔒 只有自己看」標示;公開的沒有。訪客拿不到私人點,所以只有登入的管理者看得到這個標示。
 - **找不到**:網址帶 `?pin=<id>` 而後端對那個點回 404(不存在,或訪客碰到只有自己看的點,後端兩者回同一種)時,`components/PinNotFoundNotice.jsx` 在搜尋框下方浮一行「找不到這個地圖點」(可關),不開任何點。
 - **登入狀態一變就重抓清單**:`index.jsx` 在登入 / 登出時把旅遊標記的查詢整組重設、登出時順手關掉開著的面板,登出後地圖上與面板裡都不留著私人點。
 - 可見性那一格的 API 契約正本在後端 `TRAVEL_PINS_FRONTEND_API_GUIDE.md`〈Visibility〉。守它們的是 `src/Pages/TravelPinsNew/__tests__/TravelPinVisibility.test.js`。
+
+### 現場記一筆:貓掌鈕、表單第一屏、標題可不填、存失敗明講、背後記時間(決策 24vsz-1 第 2~4、6、7 點,票 39vsz)
+- **貓掌鈕**(`components/PlacePinButton.jsx`,位置由 `index.jsx` 的 `handlePlacePin` 決定):手機寬(`useIsDesktop` 為否)按下去用 `hooks/useGeolocation.js` 的 `locateOnce` 問一次手機定位,以定位回來的位置開新增表單、地圖飛過去;定位中貓掌鈕轉圈、不能連按。拿不到定位(被拒絕、逾時、裝置不支援)退回地圖畫面中心,表單最上面一行提示位置可能要調。電腦寬照舊以地圖畫面中心開表單、不定位。點地圖空白處(`SymbolsManager.jsx`)與定位鈕的行為沒動。
+- **背後記的時間**:手機寬按貓掌的那一刻(`new Date().toISOString()`)放進表單草稿的 `recorded_at`,儲存新點時一起送;定位失敗退回地圖中心的那一筆照樣帶(它仍是現場記的)。電腦寬貓掌、點地圖空白處、編輯既有的點都不帶。這一格的 API 契約正本在後端 `TRAVEL_PINS_FRONTEND_API_GUIDE.md`〈Recorded time〉。
+- **表單**(`components/Modals/EditPinModal.jsx`,新增與編輯同一張):第一屏是照片欄、筆記、取消與儲存;標題、造訪日期、可見性(`VisibilityField`)、既有點的座標收在預設收合的「更多」裡(`aria-expanded`),沒展開時那些欄位不在畫面上。
+- **標題可以不填**:按儲存時標題是空的,就由 `utils/placeTitle.js` 以座標向 Mapbox 反查最近的一個地名、送出「<地名>附近」;查不到、失敗或五秒內沒回,改用日期時間(`YYYY-MM-DD HH:mm`,有記下來的時間用那一刻,否則用按儲存的那一刻)。存好之後照常在「更多」裡改標題。
+- **儲存失敗**:表單不關,照片、筆記與「更多」裡的欄位都留著,儲存鈕上方顯示「沒有送出去」(`role="alert"`)與一顆「再試一次」;送出中儲存鈕與再試鈕都不能按,不會送兩次。
+- 守它們的是 `src/Pages/TravelPinsNew/__tests__/TravelPinQuickCapture.test.js`(含中英翻譯鍵)。手機上的定位權限詢問、真實的定位精度與 Mapbox 反查回來的地名,要正式站 https + 實機才驗得了。
 
 ### 目錄
 - `src/APIs/` —— 依 domain 分檔的 react-query hooks：`auth.js`、`passkeys.js`、`aiKeys.js`、`posts.js`、`categories.js`、`tags.js`、`travel-pins.js`、`motionAudios.js`；底層 `axios.js`（base URL、`withCredentials:true`、XSRF cookie 設定）與 `useAxios.js`（攔截器：401 開登入彈窗、403 導回首頁）。

@@ -5,6 +5,7 @@ import { useCreateTravelPin, useUpdateTravelPin } from '../../hooks/useTravelPin
 import { createModalClasses } from '../../utils/modalStyles';
 import PhotoField, { NO_PHOTO } from './PhotoField';
 import VisibilityField, { VISIBILITY_PRIVATE } from './VisibilityField';
+import { placeTitle } from '../../utils/placeTitle';
 
 const toDateInput = (iso) => {
   try {
@@ -35,6 +36,13 @@ const EditPinModal = () => {
   const [photo, setPhoto] = useState({ ...NO_PHOTO, url: editingPin?.photo_url || '' });
   const [photoBusy, setPhotoBusy] = useState(false);
   const [visibility, setVisibility] = useState(editingPin?.visibility || VISIBILITY_PRIVATE);
+  // 「更多」展開與否記在草稿裡:離開前確認會暫時卸下這張表單,回來時照原樣
+  const [moreOpen, setMoreOpen] = useState(() => !!modalData?.draft?.moreOpen);
+  const [saving, setSaving] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
+  // 貓掌記的用按下那一刻(決策 24vsz-1 第 7 點)、拿不到定位而退回地圖中心(第 2 點);只有手機寬貓掌開的新點帶,是票 39vsz 驗收定的範圍
+  const captureFrom = (draft) => ({ recordedAt: draft?.recorded_at ?? null, locationFallback: !!draft?.locationFallback });
+  const [capture, setCapture] = useState(() => captureFrom(modalData?.draft));
   const noteRef = useRef(null);
   const initialRef = useMemo(() => ({
     title: editingPin?.title || '',
@@ -58,6 +66,9 @@ const EditPinModal = () => {
     setVisitedAt(initialVisited);
     setPhoto(draft?.photo ?? { ...NO_PHOTO, url: editingPin?.photo_url || '' });
     setVisibility(draft?.visibility ?? (editingPin?.visibility || VISIBILITY_PRIVATE));
+    setCapture(captureFrom(draft));
+    setMoreOpen(!!draft?.moreOpen);
+    setSaveFailed(false);
     // 初始化時，把現有座標也補在 draft 以便建立流程保存
     const coords = draft?.coordinates || editingPin?.coordinates || null;
     updateModalData({ dirty: false, pin: editingPin || null, draft: { ...(draft || {}), coordinates: coords } });
@@ -75,8 +86,13 @@ const EditPinModal = () => {
     );
     // 保留現有座標（草稿或 pin）
     const coords = (modalData?.draft && modalData.draft.coordinates) || editingPin?.coordinates || null;
-    updateModalData({ dirty, draft: { title, note, visited_at: visitedAt, photo, visibility, coordinates: coords } });
-  }, [isOpen, title, note, visitedAt, photo, visibility, initialRef, updateModalData]);
+    const captured = {
+      ...(capture.recordedAt ? { recorded_at: capture.recordedAt } : {}),
+      ...(capture.locationFallback ? { locationFallback: true } : {}),
+      ...(moreOpen ? { moreOpen: true } : {}),
+    };
+    updateModalData({ dirty, draft: { title, note, visited_at: visitedAt, photo, visibility, coordinates: coords, ...captured } });
+  }, [isOpen, title, note, visitedAt, photo, visibility, capture, moreOpen, initialRef, updateModalData]);
 
   const resizeNote = () => {
     const el = noteRef.current;
@@ -91,6 +107,12 @@ const EditPinModal = () => {
     resizeNote();
   }, [note, isOpen]);
 
+  // 失敗訊息在儲存鈕上方;手機上表單比面板高時它可能在畫面外,出現時捲進畫面,「再試一次」一眼看得到
+  const saveFailedRef = useRef(null);
+  useEffect(() => {
+    if (saveFailed) saveFailedRef.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+  }, [saveFailed]);
+
   if (!isOpen) return null;
 
   const onCancel = () => stepBack();
@@ -103,63 +125,75 @@ const EditPinModal = () => {
     return { photo_url: photo.url || null };
   };
 
-  const onSubmit = async (e) => {
-    e.preventDefault();
-    if (!title.trim() || photoBusy) return; // minimal validation
+  // 標題可以不填(決策 24vsz-1 第 4 點):沒填就以地名當標題,查不到地名用日期時間。
+  const titleToSend = async (coordinates) => {
+    const typed = title.trim();
+    if (typed) return typed;
+    return placeTitle({ coordinates, intl, at: capture.recordedAt ? new Date(capture.recordedAt) : new Date() });
+  };
+
+  // 儲存失敗要明講(決策 24vsz-1 第 6 點):表單不關、填的與選的都留著,顯示沒有送出與「再試一次」。
+  const save = async () => {
+    if (photoBusy || saving) return;
+    const coordinates = editingPin ? editingPin.coordinates : modalData?.draft?.coordinates;
+    if (!coordinates || coordinates.length !== 2) return;
+
+    setSaving(true);
+    setSaveFailed(false);
     try {
+      const fields = {
+        title: await titleToSend(coordinates),
+        note,
+        visited_at: fromDateInput(visitedAt) || new Date().toISOString().slice(0,10),
+        ...photoFields(),
+        visibility,
+        coordinates,
+      };
       if (editingPin) {
-        await updateMutation.mutateAsync({ id: editingPin.id, pinData: {
-          title: title.trim(),
-          note,
-          visited_at: fromDateInput(visitedAt) || new Date().toISOString().slice(0,10),
-          ...photoFields(),
-          visibility,
-          coordinates: editingPin.coordinates,
-        }});
+        await updateMutation.mutateAsync({ id: editingPin.id, pinData: fields });
         openModal('display', { pinId: editingPin.id, pin: editingPin });
-      } else if (modalData?.draft) {
-        const draft = modalData.draft;
-        const coords = draft.coordinates;
-        if (!coords || coords.length !== 2) {
-          // 沒有座標，不送出；可改為顯示 inline 錯誤
-          return;
-        }
+      } else {
         const created = await createMutation.mutateAsync({
-          title: title.trim(),
-          note,
-          visited_at: fromDateInput(visitedAt) || new Date().toISOString().slice(0,10),
-          ...photoFields(),
-          visibility,
-          coordinates: coords,
+          ...fields,
+          ...(capture.recordedAt ? { recorded_at: capture.recordedAt } : {}),
         });
-        const createdId = (created && created.id) || draft.id;
+        const createdId = (created && created.id) || modalData?.draft?.id;
         openModal('display', { pinId: createdId, pin: created || undefined });
       }
-    } catch (err) {
-      // TODO: show inline error
-      // console.error('Save pin failed', err);
+    } catch {
+      setSaveFailed(true);
+    } finally {
+      setSaving(false);
     }
+  };
+
+  const onSubmit = (e) => {
+    e.preventDefault();
+    save();
   };
 
   const t = (id) => intl.formatMessage({ id });
 
+  // 第一屏只有加照片、寫一句、儲存與取消;標題、日期、可見性與座標收在預設收合的「更多」(決策 24vsz-1 第 3 點)。
   return (
-        <form onSubmit={onSubmit} className="pt-2 space-y-5">
-          <div className="space-y-3">
-            <div className="flex items-center gap-2">
-              <div className="w-6 h-6 bg-gradient-to-br from-blue-400 to-blue-500 rounded-lg flex items-center justify-center text-white text-sm">📝</div>
-              <h4 className="text-sm font-bold text-slate-700 uppercase tracking-wide">{t('travel_pins.form.title_label')}</h4>
-            </div>
-            <input type="text" required value={title} onChange={(e) => setTitle(e.target.value)} className="w-full min-h-[44px] border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" style={{ fontSize: '16px' }} placeholder={t('travel_pins.form.title_placeholder')} />
-          </div>
+        <form onSubmit={onSubmit} className="pt-2 space-y-5" noValidate>
+          {capture.locationFallback && (
+            <p role="status" className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+              <span aria-hidden="true">📍</span>
+              <span>{t('travel_pins.form.location_fallback_hint')}</span>
+            </p>
+          )}
+
+          <PhotoField value={photo} onChange={setPhoto} onBusyChange={setPhotoBusy} />
 
           <div className="space-y-3">
-            <div className="flex items-center gap-2">
-              <div className="w-6 h-6 bg-gradient-to-br from-amber-400 to-orange-500 rounded-lg flex items-center justify-center text-white text-sm">📖</div>
-              <h4 className="text-sm font-bold text-slate-700 uppercase tracking-wide">{t('travel_pins.form.travel_notes_label')}</h4>
-            </div>
-            <div className="bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-200/50 rounded-xl p-4">
+            <label htmlFor="pin-note" className="flex items-center gap-2">
+              <span className="w-6 h-6 bg-gradient-to-br from-amber-400 to-orange-500 rounded-lg flex items-center justify-center text-white text-sm" aria-hidden="true">📖</span>
+              <span className="text-sm font-bold text-slate-700 uppercase tracking-wide">{t('travel_pins.form.travel_notes_label')}</span>
+            </label>
+            <div className="bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-200/50 rounded-xl p-4 focus-within:ring-2 focus-within:ring-amber-400">
               <textarea
+                id="pin-note"
                 ref={noteRef}
                 rows={4}
                 value={note}
@@ -174,35 +208,78 @@ const EditPinModal = () => {
             </div>
           </div>
 
-          <div className="space-y-3">
-            <div className="flex items-center gap-2">
-              <div className="w-6 h-6 bg-gradient-to-br from-green-400 to-emerald-500 rounded-lg flex items-center justify-center text-white text-sm">📅</div>
-              <h4 className="text-sm font-bold text-slate-700 uppercase tracking-wide">{t('travel_pins.form.visit_date_label')}</h4>
-            </div>
-            <input type="date" value={visitedAt} onChange={(e) => setVisitedAt(e.target.value)} className="w-full min-h-[44px] border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-500" style={{ fontSize: '16px' }} />
-          </div>
+          <div className="rounded-xl border border-slate-200">
+            <button
+              type="button"
+              onClick={() => setMoreOpen((open) => !open)}
+              aria-expanded={moreOpen}
+              aria-controls="pin-form-more"
+              className="flex w-full min-h-[44px] items-center justify-between rounded-xl px-4 text-sm font-semibold text-slate-700 select-none transition-colors hover:bg-slate-50 active:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500"
+            >
+              <span>{t('travel_pins.form.more')}</span>
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={`transition-transform ${moreOpen ? 'rotate-180' : ''}`}>
+                <polyline points="6 9 12 15 18 9" />
+              </svg>
+            </button>
 
-          <PhotoField value={photo} onChange={setPhoto} onBusyChange={setPhotoBusy} />
+            {moreOpen && (
+              <div id="pin-form-more" className="space-y-5 border-t border-slate-200 px-4 pb-4 pt-4">
+                <div className="space-y-2">
+                  <label htmlFor="pin-title" className="flex items-center gap-2">
+                    <span className="w-6 h-6 bg-gradient-to-br from-blue-400 to-blue-500 rounded-lg flex items-center justify-center text-white text-sm" aria-hidden="true">📝</span>
+                    <span className="text-sm font-bold text-slate-700 uppercase tracking-wide">{t('travel_pins.form.title_label')}</span>
+                  </label>
+                  <input id="pin-title" type="text" value={title} onChange={(e) => setTitle(e.target.value)} aria-describedby="pin-title-hint" className="w-full min-h-[44px] border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" style={{ fontSize: '16px' }} placeholder={t('travel_pins.form.title_placeholder')} />
+                  <p id="pin-title-hint" className="text-xs text-slate-500">{t('travel_pins.form.title_optional_hint')}</p>
+                </div>
 
-          <VisibilityField value={visibility} onChange={setVisibility} />
+                <div className="space-y-2">
+                  <label htmlFor="pin-visited-at" className="flex items-center gap-2">
+                    <span className="w-6 h-6 bg-gradient-to-br from-green-400 to-emerald-500 rounded-lg flex items-center justify-center text-white text-sm" aria-hidden="true">📅</span>
+                    <span className="text-sm font-bold text-slate-700 uppercase tracking-wide">{t('travel_pins.form.visit_date_label')}</span>
+                  </label>
+                  <input id="pin-visited-at" type="date" value={visitedAt} onChange={(e) => setVisitedAt(e.target.value)} className="w-full min-h-[44px] border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-500" style={{ fontSize: '16px' }} />
+                </div>
 
-          {editingPin?.coordinates && (
-            <div className="space-y-3">
-              <div className="flex items-center gap-2">
-                <div className="w-6 h-6 bg-gradient-to-br from-emerald-400 to-green-500 rounded-lg flex items-center justify-center text-white text-sm">🌍</div>
-                <h4 className="text-sm font-bold text-slate-700 uppercase tracking-wide">Location</h4>
-              </div>
-              <div className="bg-gradient-to-br from-emerald-50 to-green-50 border border-emerald-200/50 rounded-xl p-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <div className="text-xs text-slate-500 font-medium mb-1">COORDINATES</div>
-                    <div className="font-mono text-sm text-slate-800 font-semibold">
-                      {editingPin.coordinates[1].toFixed(6)}, {editingPin.coordinates[0].toFixed(6)}
+                <VisibilityField value={visibility} onChange={setVisibility} />
+
+                {editingPin?.coordinates && (
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-2">
+                      <div className="w-6 h-6 bg-gradient-to-br from-emerald-400 to-green-500 rounded-lg flex items-center justify-center text-white text-sm" aria-hidden="true">🌍</div>
+                      <h4 className="text-sm font-bold text-slate-700 uppercase tracking-wide">{t('travel_pins.form.location_label')}</h4>
+                    </div>
+                    <div className="bg-gradient-to-br from-emerald-50 to-green-50 border border-emerald-200/50 rounded-xl p-4">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <div className="text-xs text-slate-500 font-medium mb-1">{t('travel_pins.form.coordinates_label')}</div>
+                          <div className="font-mono text-sm text-slate-800 font-semibold">
+                            {editingPin.coordinates[1].toFixed(6)}, {editingPin.coordinates[0].toFixed(6)}
+                          </div>
+                        </div>
+                        <div className="text-2xl" aria-hidden="true">📍</div>
+                      </div>
                     </div>
                   </div>
-                  <div className="text-2xl">📍</div>
-                </div>
+                )}
               </div>
+            )}
+          </div>
+
+          {saveFailed && (
+            <div ref={saveFailedRef} role="alert" className="flex flex-col gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-3 text-sm text-red-800 sm:flex-row sm:items-center sm:justify-between">
+              <span className="flex items-start gap-2">
+                <span aria-hidden="true">⚠️</span>
+                <span>{t('travel_pins.form.save_failed')}</span>
+              </span>
+              <button
+                type="button"
+                onClick={save}
+                disabled={saving || photoBusy}
+                className="min-h-[44px] shrink-0 rounded-lg bg-red-600 px-4 font-semibold text-white select-none transition-colors hover:bg-red-700 active:bg-red-800 disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
+              >
+                {t('travel_pins.form.retry_button')}
+              </button>
             </div>
           )}
 
@@ -210,8 +287,8 @@ const EditPinModal = () => {
             <button type="button" onClick={onCancel} className={createModalClasses.button('secondary')}>
               {t('travel_pins.form.cancel_button')}
             </button>
-            <button type="submit" disabled={photoBusy} className={`${createModalClasses.button('primary')} disabled:opacity-60`}>
-              {editingPin ? t('travel_pins.form.update_button') : t('travel_pins.form.save_button')}
+            <button type="submit" disabled={photoBusy || saving} className={`${createModalClasses.button('primary')} disabled:opacity-60`}>
+              {saving ? t('travel_pins.form.saving') : editingPin ? t('travel_pins.form.update_button') : t('travel_pins.form.save_button')}
             </button>
           </div>
         </form>

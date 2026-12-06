@@ -30,6 +30,9 @@ import {useModalStore} from '../stores/modalStore'
 import {useAuthStore} from '../../../stores'
 import {PhotoUnreadableError, shrinkPhoto} from '../utils/shrinkPhoto'
 
+// 標題、日期、可見性收在表單的「更多」裡(決策 24vsz-1 第 3 點,票 39vsz)
+const openMore = (sheet, messages) => fireEvent.click(within(sheet).getByRole('button', {name: messages['travel_pins.form.more']}))
+
 const PIN = {id: 7, title: 'Kyoto Station', note: 'nice', visited_at: '2024-04-01', coordinates: [135.75, 34.98], photo_url: 'https://api.test/storage/travel-pin-photos/old.jpg'}
 const API_PIN = {id: 7, title: 'Kyoto Station', note: 'nice', visited_at: '2024-04-01', latitude: '34.98', longitude: '135.75', photo_url: PIN.photo_url, created_at: '2024-04-01T00:00:00Z', updated_at: '2024-04-01T00:00:00Z'}
 const SHRUNK = new File(['jpeg-bytes'], 'IMG_0001.jpg', {type: 'image/jpeg'})
@@ -163,6 +166,7 @@ describe('照片在按「儲存」時才和其他欄位一起送出(決策 23vsz
     it('選了照片後按取消:不送出任何東西', async () => {
         renderPage()
         const sheet = await openSheetAt('form', {draft: {coordinates: [121.5, 25.0]}})
+        openMore(sheet, zh)
         fireEvent.change(within(sheet).getByPlaceholderText(zh['travel_pins.form.title_placeholder']), {target: {value: 'Kyoto'}})
         pickPhoto(sheet)
         await within(sheet).findByTestId('photo-thumbnail')
@@ -177,6 +181,7 @@ describe('照片在按「儲存」時才和其他欄位一起送出(決策 23vsz
     it('新增時選了照片後按儲存:只有一個帶照片檔的請求', async () => {
         renderPage()
         const sheet = await openSheetAt('form', {draft: {coordinates: [121.5, 25.0]}})
+        openMore(sheet, zh)
         fireEvent.change(within(sheet).getByPlaceholderText(zh['travel_pins.form.title_placeholder']), {target: {value: 'Kyoto'}})
         pickPhoto(sheet)
         await within(sheet).findByTestId('photo-thumbnail')
@@ -211,6 +216,7 @@ describe('照片在按「儲存」時才和其他欄位一起送出(決策 23vsz
     it('修改時沒動照片:不帶任何照片欄位,原本上傳的照片不會被當成外部連結送回去', async () => {
         renderPage()
         const sheet = await openSheetAt('form', {pin: PIN})
+        openMore(sheet, zh)
         fireEvent.change(within(sheet).getByPlaceholderText(zh['travel_pins.form.title_placeholder']), {target: {value: 'Kyoto Tower'}})
 
         fireEvent.click(within(sheet).getByRole('button', {name: zh['travel_pins.form.update_button']}))
