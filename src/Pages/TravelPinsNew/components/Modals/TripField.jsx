@@ -14,8 +14,10 @@ export const useTripDates = () => {
     const intl = useIntl();
     return (trip) => {
         if (!trip?.started_on) return '';
-        const from = intl.formatDate(new Date(trip.started_on));
-        const to = intl.formatDate(new Date(trip.ended_on || trip.started_on));
+        // 起訖是曆日(YYYY-MM-DD),new Date 解成 UTC 午夜;照 UTC 排版,UTC 西側的裝置才不會顯示成前一天
+        const day = (ymd) => intl.formatDate(new Date(ymd), {timeZone: 'UTC'});
+        const from = day(trip.started_on);
+        const to = day(trip.ended_on || trip.started_on);
         return from === to ? from : `${from} – ${to}`;
     };
 };

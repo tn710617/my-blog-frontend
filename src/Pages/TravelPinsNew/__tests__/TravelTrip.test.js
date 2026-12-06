@@ -71,11 +71,11 @@ let pins
 let trips
 let writes
 
-const renderPage = ({locale = 'zh-TW'} = {}) => {
+const renderPage = ({locale = 'zh-TW', timeZone} = {}) => {
     const queryClient = new QueryClient({defaultOptions: {queries: {retry: false}}})
     return render(
         <QueryClientProvider client={queryClient}>
-            <IntlProvider locale={locale} messages={locale === 'en' ? en : zh}>
+            <IntlProvider locale={locale} timeZone={timeZone} messages={locale === 'en' ? en : zh}>
                 <BrowserRouter>
                     <TravelPinsNew/>
                 </BrowserRouter>
@@ -378,6 +378,20 @@ describe('地圖點內容上的旅程標示(決策 24vsz-1 第 15 點)', () => {
         expect(line).toHaveTextContent(KYOTO.name)
         await waitFor(() => expect(line).toHaveTextContent('2027/4/1'))
         expect(line).toHaveTextContent('2027/4/7')
+    })
+
+    it('UTC 西側的裝置照樣顯示 API 給的那一天,點內容與旅程欄都是', async () => {
+        pins = [apiPin(7, {trip: KYOTO})]
+        renderPage({timeZone: 'America/Los_Angeles'})
+        let sheet = await openSheetAt('display', {pinId: 7, pin: asFrontendPin(pins[0])})
+
+        const line = await within(sheet).findByTestId('pin-trip-line')
+        await waitFor(() => expect(line).toHaveTextContent('2027/4/1 – 2027/4/7'))
+
+        sheet = await openSheetAt('form', {draft: {coordinates: [121.5, 25.0]}})
+        expandMore(sheet)
+        fireEvent.click(tripToggle(sheet))
+        expect(within(sheet).getByTestId(`trip-row-${KYOTO.id}`)).toHaveTextContent('2027/4/1 – 2027/4/7')
     })
 
     it('不屬於任何一趟的點沒有這一行', async () => {
