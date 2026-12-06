@@ -151,7 +151,7 @@
   "travel_pins.form.add_title": "📍 新增旅遊標記",
   "travel_pins.form.press_esc_to_close": "按 ESC 關閉",
   "travel_pins.form.unsaved_changes": "⚠️ 尚未儲存變更",
-  "travel_pins.form.title_label": "標題 *",
+  "travel_pins.form.title_label": "標題",
   "travel_pins.form.title_placeholder": "輸入此位置的標題",
   "travel_pins.form.travel_notes_label": "旅遊記事",
   "travel_pins.form.travel_notes_placeholder": "分享您的體驗、回憶或旅遊建議...\n\n支援格式：\n• **粗體文字**\n• *斜體文字*\n• [連結](https://example.com)",
@@ -242,7 +242,7 @@
   "travel_pins.location.position_unavailable": "位置資訊無法取得。",
   "travel_pins.location.timeout": "定位請求逾時，請重試。",
   "travel_pins.location.unknown_error": "無法取得您的位置。",
-  "travel_pins.place_pin_here": "在目前視角放置足跡",
+  "travel_pins.place_pin_here": "放一個足跡",
   "mapbox.scroll_zoom_blocker.ctrl_message": "按住 Ctrl + 滾輪縮放地圖",
   "mapbox.scroll_zoom_blocker.cmd_message": "按住 ⌘ + 滾輪縮放地圖",
   "mapbox.touch_pan_blocker.message": "請點擊左下角切換按鈕以操作地圖",
@@ -416,5 +416,13 @@
   "nav.me.language": "語言",
   "nav.create_post": "寫文章",
   "nav.settings.hint": "待審草稿、標籤、AI 鑰匙、passkey",
-  "sheet.close": "關閉"
+  "sheet.close": "關閉",
+  "travel_pins.form.more": "更多(標題、日期、誰看得到)",
+  "travel_pins.form.title_optional_hint": "可以不填:不填就用這個位置的地名當標題,之後可以改。",
+  "travel_pins.form.title_near_place": "{place}附近",
+  "travel_pins.form.location_fallback_hint": "拿不到你的位置,先記在地圖畫面中心,位置可能要調。要記準一點,可以取消後直接點地圖上的那個位置。",
+  "travel_pins.form.locating": "正在取得你的位置…",
+  "travel_pins.form.save_failed": "沒有送出去。你填的內容都還在,網路好一點時再試一次。",
+  "travel_pins.form.retry_button": "再試一次",
+  "travel_pins.form.saving": "儲存中…"
 }

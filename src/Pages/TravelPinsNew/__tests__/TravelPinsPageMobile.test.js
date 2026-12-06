@@ -39,6 +39,9 @@ import {useModalStore} from '../stores/modalStore'
 import {useMapStore} from '../stores/mapStore'
 import {useAuthStore} from '../../../stores'
 
+// 標題、日期、可見性收在表單的「更多」裡(決策 24vsz-1 第 3 點,票 39vsz)
+const openMore = (sheet, messages) => fireEvent.click(within(sheet).getByRole('button', {name: messages['travel_pins.form.more']}))
+
 const PIN = {id: 7, title: 'Kyoto Station', note: 'nice', visited_at: '2024-04-01', coordinates: [135.75, 34.98]}
 
 function CurrentPath() {
@@ -122,6 +125,7 @@ describe('手機寬:彈出視窗是共用底部面板,返回鍵只關面板', ()
     it('新增地圖點:從底部滑上的面板;按返回面板關掉、仍在地圖頁', async () => {
         renderPage()
         const sheet = await openSheetAt('form', {draft: {coordinates: [121.5, 25.0]}})
+        openMore(sheet, en)
         expect(sheet).toHaveAttribute('data-variant', 'sheet')
         expect(within(sheet).getByPlaceholderText(en['travel_pins.form.title_placeholder'])).toBeInTheDocument()
         expect(isSheetHistoryEntry()).toBe(true)
@@ -158,6 +162,7 @@ describe('手機寬:彈出視窗是共用底部面板,返回鍵只關面板', ()
     it('改了內容的編輯表單:按返回先問要不要放棄;再按返回回到表單,改過的內容還在', async () => {
         renderPage()
         const sheet = await openSheetAt('form', {pin: PIN})
+        openMore(sheet, en)
         const titleInput = within(sheet).getByPlaceholderText(en['travel_pins.form.title_placeholder'])
         fireEvent.change(titleInput, {target: {value: 'Kyoto Tower'}})
 
@@ -176,6 +181,7 @@ describe('手機寬:彈出視窗是共用底部面板,返回鍵只關面板', ()
     it('離開前確認按「放棄」:面板關掉,不留下多餘的上一頁', async () => {
         renderPage()
         const sheet = await openSheetAt('form', {pin: PIN})
+        openMore(sheet, en)
         fireEvent.change(within(sheet).getByPlaceholderText(en['travel_pins.form.title_placeholder']), {target: {value: 'x'}})
         fireEvent.click(within(sheet).getByText(en['travel_pins.form.cancel_button']))
 

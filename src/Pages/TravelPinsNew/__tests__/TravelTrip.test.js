@@ -93,9 +93,13 @@ const openNewPinForm = async () => {
     renderPage()
     await waitFor(() => expect(writes.listedPins).toBe(true))
     const sheet = await openSheetAt('form', {draft: {coordinates: [121.5, 25.0]}})
+    expandMore(sheet)
     await waitFor(() => expect(writes.listedTrips).toBe(true))
     return sheet
 }
+
+// 旅程欄跟標題、日期、可見性一起收在表單預設收合的「更多」裡(決策 24vsz-1 第 3 點)
+const expandMore = (sheet) => fireEvent.click(within(sheet).getByRole('button', {name: zh['travel_pins.form.more']}))
 
 const tripToggle = (sheet) => within(sheet).getByTestId('trip-field-toggle')
 
@@ -151,6 +155,15 @@ afterEach(() => {
 })
 
 describe('表單的旅程欄(決策 24vsz-1 第 16 點)', () => {
+    it('旅程欄在「更多」裡:沒展開時不在畫面上', async () => {
+        renderPage()
+        const sheet = await openSheetAt('form', {draft: {coordinates: [121.5, 25.0]}})
+        expect(within(sheet).queryByTestId('trip-field-toggle')).not.toBeInTheDocument()
+
+        expandMore(sheet)
+        expect(within(within(sheet).getByRole('button', {name: zh['travel_pins.form.more']}).parentElement).getByTestId('trip-field-toggle')).toBeInTheDocument()
+    })
+
     it('打一個不存在的名字後儲存:先建立旅程,再以那一趟送出地圖點', async () => {
         const sheet = await openNewPinForm()
         fireEvent.change(within(sheet).getByPlaceholderText(zh['travel_pins.form.title_placeholder']), {target: {value: 'Kiyomizu'}})
@@ -209,6 +222,7 @@ describe('表單的旅程欄(決策 24vsz-1 第 16 點)', () => {
     it('編輯表單顯示那個點現在的旅程;改成不屬於任何一趟後儲存送出 null', async () => {
         renderPage()
         const sheet = await openSheetAt('form', {pin: asFrontendPin(apiPin(7, {trip: KYOTO}))})
+        expandMore(sheet)
 
         await waitFor(() => expect(tripToggle(sheet)).toHaveTextContent(KYOTO.name))
         fireEvent.click(tripToggle(sheet))
@@ -401,6 +415,7 @@ describe('翻譯(工作區總覽〈跨專案契約〉多語系)', () => {
         expect(sheet.textContent).not.toMatch(/travel_pins\.trip\./)
 
         sheet = await openSheetAt('form', {draft: {coordinates: [121.5, 25.0]}})
+        fireEvent.click(within(sheet).getByRole('button', {name: en['travel_pins.form.more']}))
         fireEvent.click(tripToggle(sheet))
         fireEvent.change(within(sheet).getByPlaceholderText(en['travel_pins.trip.search_placeholder']), {target: {value: 'Hokkaido'}})
         expect(sheet.textContent).not.toMatch(/travel_pins\.trip\./)
