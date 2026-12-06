@@ -56,7 +56,7 @@ const toPhotoForm = (frontendPin, {isUpdate = false} = {}) => {
     return form;
 };
 
-// Get All Travel Pins (Public)
+// 不必登入就能讀;訪客拿到的只有公開的點(決策 24vsz-1 第 18 點)
 export function useTravelPins(options = {}) {
     const axios = useAxios();
 
