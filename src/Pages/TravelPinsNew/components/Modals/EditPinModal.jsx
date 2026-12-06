@@ -107,6 +107,12 @@ const EditPinModal = () => {
     resizeNote();
   }, [note, isOpen]);
 
+  // 失敗訊息在儲存鈕上方;手機上表單比面板高時它可能在畫面外,出現時捲進畫面,「再試一次」一眼看得到
+  const saveFailedRef = useRef(null);
+  useEffect(() => {
+    if (saveFailed) saveFailedRef.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+  }, [saveFailed]);
+
   if (!isOpen) return null;
 
   const onCancel = () => stepBack();
@@ -261,7 +267,7 @@ const EditPinModal = () => {
           </div>
 
           {saveFailed && (
-            <div role="alert" className="flex flex-col gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-3 text-sm text-red-800 sm:flex-row sm:items-center sm:justify-between">
+            <div ref={saveFailedRef} role="alert" className="flex flex-col gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-3 text-sm text-red-800 sm:flex-row sm:items-center sm:justify-between">
               <span className="flex items-start gap-2">
                 <span aria-hidden="true">⚠️</span>
                 <span>{t('travel_pins.form.save_failed')}</span>
