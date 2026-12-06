@@ -12,7 +12,8 @@ import PlacePinButton from './components/PlacePinButton';
 import PinNotFoundNotice from './components/PinNotFoundNotice';
 import MapboxCooperativeGesturesOverlay from '../../Components/MapboxCooperativeGesturesOverlay';
 import {useFlyToSearchResult} from './hooks/useFlyToSearchResult';
-import {useGeolocation} from './hooks/useGeolocation';
+import {locateOnce, useGeolocation} from './hooks/useGeolocation';
+import useIsDesktop from '../../hooks/useIsDesktop';
 import {useResponsive} from './hooks/useResponsive';
 import {enableAll, disableAll} from './utils/mapInteractionController';
 import {ZOOM_LEVELS, Z_INDEX} from "./utils";
@@ -163,8 +164,22 @@ const TravelPinsNew = () => {
 
     const [showCooperativeOverlay, setShowCooperativeOverlay] = React.useState(false);
 
-    const handlePlacePinAtCenter = React.useCallback(() => {
-        if (!mapInstance) return;
+    const isDesktop = useIsDesktop();
+    const [isLocatingPin, setIsLocatingPin] = React.useState(false);
+    const locatingPinRef = React.useRef(false);
+
+    const openNewPinForm = React.useCallback((draft) => {
+        const targetZoom = Math.max(ZOOM_LEVELS.STREET, mapInstance.getZoom?.() || ZOOM_LEVELS.STREET);
+        try {
+            mapInstance.flyTo({center: draft.coordinates, zoom: targetZoom, duration: 1200});
+        } catch {}
+        useModalStore.getState().openModal('form', {draft});
+    }, [mapInstance]);
+
+    // 貓掌鈕(決策 24vsz-1 第 2、7 點):手機寬直接用手機定位當新點的位置,並記下按下的那一刻(recorded_at);
+    // 拿不到定位就退回地圖畫面中心、表單上提示位置可能要調。電腦寬照舊以地圖畫面中心開表單、不定位、不記時間。
+    const handlePlacePin = React.useCallback(async () => {
+        if (!mapInstance || locatingPinRef.current) return;
 
         if (!isLoggedIn) {
             try { setShowLoginModal(true); } catch {}
@@ -173,24 +188,24 @@ const TravelPinsNew = () => {
 
         const center = mapInstance.getCenter?.();
         if (!center) return;
+        const centerCoordinates = [center.lng, center.lat];
 
-        const targetZoom = Math.max(ZOOM_LEVELS.STREET, mapInstance.getZoom?.() || ZOOM_LEVELS.STREET);
-        try {
-            mapInstance.flyTo({
-                center: [center.lng, center.lat],
-                zoom: targetZoom,
-                duration: 1200
-            });
-        } catch {}
-
-        try {
-            const draft = { coordinates: [center.lng, center.lat] };
-            // open form modal with draft (consistent with map background click)
-            useModalStore.getState().openModal('form', { draft });
-        } catch (err) {
-            console.error('Failed to open pin form from center button:', err);
+        if (isDesktop) {
+            openNewPinForm({coordinates: centerCoordinates});
+            return;
         }
-    }, [isLoggedIn, mapInstance, setShowLoginModal]);
+
+        const recordedAt = new Date().toISOString();
+        locatingPinRef.current = true;
+        setIsLocatingPin(true);
+        const spot = await locateOnce();
+        locatingPinRef.current = false;
+        setIsLocatingPin(false);
+
+        openNewPinForm(spot
+            ? {coordinates: [spot.longitude, spot.latitude], recorded_at: recordedAt}
+            : {coordinates: centerCoordinates, recorded_at: recordedAt, locationFallback: true});
+    }, [isDesktop, isLoggedIn, mapInstance, openNewPinForm, setShowLoginModal]);
 
     // 地圖佔滿頁首與底部導覽之間,用 100dvh 扣掉兩者的高度與安全區(決策 23vsz-1 第 3 點)。
     return (
@@ -219,8 +234,9 @@ const TravelPinsNew = () => {
 
                 {isLoggedIn && (
                     <PlacePinButton
-                        onPlacePin={handlePlacePinAtCenter}
+                        onPlacePin={handlePlacePin}
                         disabled={!mapInstance}
+                        isLocating={isLocatingPin}
                     />
                 )}
                 <LocationButton

@@ -22,6 +22,7 @@ const transformPinFromAPI = (apiPin) => {
         visited_at: apiPin.visited_at,
         photo_url: apiPin.photo_url,
         visibility: apiPin.visibility,
+        recorded_at: apiPin.recorded_at,
         coordinates: [Number(apiPin.longitude), Number(apiPin.latitude)], // API: lat/lng separate, Frontend: [lng, lat]
         created_at: apiPin.created_at,
         updated_at: apiPin.updated_at,
@@ -37,6 +38,8 @@ const transformPinToAPI = (frontendPin) => {
         visited_at: frontendPin.visited_at || null,
         ...('photo_url' in frontendPin ? {photo_url: frontendPin.photo_url || null} : {}),
         ...(frontendPin.visibility ? {visibility: frontendPin.visibility} : {}),
+        // 只有現場用貓掌鈕記的點才帶(決策 24vsz-1 第 7 點),其他方式新增或修改不送,後端保留原值
+        ...(frontendPin.recorded_at ? {recorded_at: frontendPin.recorded_at} : {}),
         latitude: frontendPin.coordinates ? frontendPin.coordinates[1] : null, // Frontend: [lng, lat], API: separate fields
         longitude: frontendPin.coordinates ? frontendPin.coordinates[0] : null,
     };

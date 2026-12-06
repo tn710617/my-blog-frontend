@@ -80,3 +80,35 @@ export const useGeolocation = () => {
     clearLocationError
   };
 };
+const LOCATE_OPTIONS = {enableHighAccuracy: true, timeout: 10000, maximumAge: 30000};
+
+/**
+ * 問一次手機定位,拿到回 {latitude, longitude},拿不到(被拒絕、逾時、裝置不支援)回 null —— 不顯示錯誤,
+ * 由呼叫的人決定退路(貓掌鈕退回地圖畫面中心,決策 24vsz-1 第 2 點)。瀏覽器若一直不回呼叫
+ * (例如定位權限的詢問被晾著),逾時再多等兩秒也當成拿不到,現場記一筆不會卡在那裡。
+ */
+export const locateOnce = (options = {}) => new Promise((resolve) => {
+  const geolocation = typeof navigator !== 'undefined' ? navigator.geolocation : undefined;
+  if (!geolocation?.getCurrentPosition) {
+    resolve(null);
+    return;
+  }
+  const settings = {...LOCATE_OPTIONS, ...options};
+  let settled = false;
+  const finish = (value) => {
+    if (settled) return;
+    settled = true;
+    clearTimeout(guard);
+    resolve(value);
+  };
+  const guard = setTimeout(() => finish(null), settings.timeout + 2000);
+  try {
+    geolocation.getCurrentPosition(
+      (position) => finish({latitude: position.coords.latitude, longitude: position.coords.longitude}),
+      () => finish(null),
+      settings,
+    );
+  } catch {
+    finish(null);
+  }
+});
