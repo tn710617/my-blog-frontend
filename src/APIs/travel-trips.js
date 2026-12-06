@@ -1,0 +1,81 @@
+import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
+import {useIntl} from "react-intl";
+import toast from "react-hot-toast";
+import useAxios from "./useAxios";
+import {TRAVEL_PINS_QUERY_KEYS} from "./travel-pins";
+
+// 旅程(決策 24vsz-1 第 15、16 點)。查詢鍵掛在旅遊標記底下:登入狀態一變,地圖頁把 TRAVEL_PINS_QUERY_KEYS.all
+// 整組重設,旅程清單跟著重抓(訪客只拿得到裡面至少有一個公開點的旅程,第 18 點)。
+// API 契約正本:後端 TRAVEL_PINS_FRONTEND_API_GUIDE.md〈Trips〉。
+export const TRAVEL_TRIPS_QUERY_KEY = [...TRAVEL_PINS_QUERY_KEYS.all, 'trips'];
+
+// 新建的在前;每一趟 {id, name, started_on, ended_on},沒有點的旅程起訖是 null
+export function useTravelTrips(options = {}) {
+    const axios = useAxios();
+
+    return useQuery({
+        queryKey: TRAVEL_TRIPS_QUERY_KEY,
+        queryFn: async () => (await axios.get('travel-trips')).data.data,
+        staleTime: 5 * 60 * 1000,
+        ...options,
+    });
+}
+
+// 點的回應只帶 {id, name},改名或刪除後把快取裡那幾個點一起換掉,畫面不必等重抓
+const patchPinsTrip = (queryClient, tripId, nextTrip) => {
+    const patch = (pin) => (pin?.travel_trip?.id === tripId ? {...pin, travel_trip: nextTrip} : pin);
+    queryClient.setQueriesData({queryKey: TRAVEL_PINS_QUERY_KEYS.lists()}, (old) => (Array.isArray(old) ? old.map(patch) : old));
+    queryClient.setQueriesData({queryKey: TRAVEL_PINS_QUERY_KEYS.details()}, (old) => (old ? patch(old) : old));
+};
+
+export function useCreateTravelTrip() {
+    const queryClient = useQueryClient();
+    const intl = useIntl();
+    const axios = useAxios();
+
+    return useMutation({
+        mutationFn: async (name) => (await axios.post('travel-trips', {name})).data.data,
+        onSuccess: (trip) => {
+            queryClient.setQueryData(TRAVEL_TRIPS_QUERY_KEY, (old) => [trip, ...(old || [])]);
+            queryClient.invalidateQueries({queryKey: TRAVEL_TRIPS_QUERY_KEY});
+        },
+        onError: () => toast.error(intl.formatMessage({id: 'travel_pins.trip.toast_create_error'})),
+    });
+}
+
+export function useRenameTravelTrip() {
+    const queryClient = useQueryClient();
+    const intl = useIntl();
+    const axios = useAxios();
+
+    return useMutation({
+        mutationFn: async ({id, name}) => (await axios.patch(`travel-trips/${id}`, {name})).data.data,
+        onSuccess: (trip) => {
+            queryClient.setQueryData(TRAVEL_TRIPS_QUERY_KEY, (old) => (old || []).map((t) => (t.id === trip.id ? trip : t)));
+            patchPinsTrip(queryClient, trip.id, {id: trip.id, name: trip.name});
+            queryClient.invalidateQueries({queryKey: TRAVEL_TRIPS_QUERY_KEY});
+        },
+        onError: () => toast.error(intl.formatMessage({id: 'travel_pins.trip.toast_rename_error'})),
+    });
+}
+
+// 刪旅程只拆分組:裡面的點留著、變回不屬於任何一趟(第 16 點)
+export function useDeleteTravelTrip() {
+    const queryClient = useQueryClient();
+    const intl = useIntl();
+    const axios = useAxios();
+
+    return useMutation({
+        mutationFn: async (id) => {
+            await axios.delete(`travel-trips/${id}`);
+            return id;
+        },
+        onSuccess: (id) => {
+            queryClient.setQueryData(TRAVEL_TRIPS_QUERY_KEY, (old) => (old || []).filter((t) => t.id !== id));
+            patchPinsTrip(queryClient, id, null);
+            queryClient.invalidateQueries({queryKey: TRAVEL_TRIPS_QUERY_KEY});
+            toast.success(intl.formatMessage({id: 'travel_pins.trip.toast_deleted'}));
+        },
+        onError: () => toast.error(intl.formatMessage({id: 'travel_pins.trip.toast_delete_error'})),
+    });
+}

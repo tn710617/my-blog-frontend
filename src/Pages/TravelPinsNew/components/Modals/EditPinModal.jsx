@@ -1,10 +1,13 @@
 import React, { useMemo, useState, useRef, useEffect } from 'react';
 import { useIntl } from 'react-intl';
 import { useModalStore } from '../../stores/modalStore';
-import { useCreateTravelPin, useUpdateTravelPin } from '../../hooks/useTravelPinsApi';
+import { useCreateTravelPin, useUpdateTravelPin, useTravelPins } from '../../hooks/useTravelPinsApi';
+import { useCreateTravelTrip } from '../../../../APIs/travel-trips';
+import { carryOverTripId } from '../../utils/tripCarryOver';
 import { createModalClasses } from '../../utils/modalStyles';
 import PhotoField, { NO_PHOTO } from './PhotoField';
 import VisibilityField, { VISIBILITY_PRIVATE } from './VisibilityField';
+import TripField from './TripField';
 import { placeTitle } from '../../utils/placeTitle';
 
 const toDateInput = (iso) => {
@@ -36,6 +39,12 @@ const EditPinModal = () => {
   const [photo, setPhoto] = useState({ ...NO_PHOTO, url: editingPin?.photo_url || '' });
   const [photoBusy, setPhotoBusy] = useState(false);
   const [visibility, setVisibility] = useState(editingPin?.visibility || VISIBILITY_PRIVATE);
+  // 旅程欄:{id}(null = 不屬於任何一趟)或 {newName}(按儲存時才建立);新點沒動過時是 undefined,
+  // 這時顯示與送出的是自動帶上的那一趟(決策 24vsz-1 第 5 點),算法在 utils/tripCarryOver.js
+  const [trip, setTrip] = useState(editingPin ? { id: editingPin.travel_trip?.id ?? null } : undefined);
+  const { data: allPins = [] } = useTravelPins();
+  const carriedTripId = useMemo(() => carryOverTripId(allPins), [allPins]);
+  const effectiveTrip = trip ?? { id: editingPin ? (editingPin.travel_trip?.id ?? null) : carriedTripId };
   // 「更多」展開與否記在草稿裡:離開前確認會暫時卸下這張表單,回來時照原樣
   const [moreOpen, setMoreOpen] = useState(() => !!modalData?.draft?.moreOpen);
   const [saving, setSaving] = useState(false);
@@ -49,10 +58,12 @@ const EditPinModal = () => {
     note: editingPin?.note || '',
     visited_at: toDateInput(editingPin?.visited_at),
     visibility: editingPin?.visibility || VISIBILITY_PRIVATE,
+    tripId: editingPin ? (editingPin.travel_trip?.id ?? null) : undefined,
   }), [editingPin?.id]);
 
   const createMutation = useCreateTravelPin();
   const updateMutation = useUpdateTravelPin();
+  const createTripMutation = useCreateTravelTrip();
 
   // Reset fields when target pin changes
   React.useEffect(() => {
@@ -66,6 +77,7 @@ const EditPinModal = () => {
     setVisitedAt(initialVisited);
     setPhoto(draft?.photo ?? { ...NO_PHOTO, url: editingPin?.photo_url || '' });
     setVisibility(draft?.visibility ?? (editingPin?.visibility || VISIBILITY_PRIVATE));
+    setTrip(draft && 'trip' in draft ? draft.trip : (editingPin ? { id: editingPin.travel_trip?.id ?? null } : undefined));
     setCapture(captureFrom(draft));
     setMoreOpen(!!draft?.moreOpen);
     setSaveFailed(false);
@@ -82,6 +94,7 @@ const EditPinModal = () => {
       note !== initialRef.note ||
       visitedAt !== initialRef.visited_at ||
       visibility !== initialRef.visibility ||
+      (trip !== undefined && (trip.newName != null || trip.id !== initialRef.tripId)) ||
       photo.changed
     );
     // 保留現有座標（草稿或 pin）
@@ -91,8 +104,8 @@ const EditPinModal = () => {
       ...(capture.locationFallback ? { locationFallback: true } : {}),
       ...(moreOpen ? { moreOpen: true } : {}),
     };
-    updateModalData({ dirty, draft: { title, note, visited_at: visitedAt, photo, visibility, coordinates: coords, ...captured } });
-  }, [isOpen, title, note, visitedAt, photo, visibility, capture, moreOpen, initialRef, updateModalData]);
+    updateModalData({ dirty, draft: { title, note, visited_at: visitedAt, photo, visibility, trip, coordinates: coords, ...captured } });
+  }, [isOpen, title, note, visitedAt, photo, visibility, trip, capture, moreOpen, initialRef, updateModalData]);
 
   const resizeNote = () => {
     const el = noteRef.current;
@@ -132,6 +145,14 @@ const EditPinModal = () => {
     return placeTitle({ coordinates, intl, at: capture.recordedAt ? new Date(capture.recordedAt) : new Date() });
   };
 
+  // 打了新名字的旅程先建立,再拿它的編號送地圖點;建好就記住編號,地圖點那一步失敗再試一次不會再建一趟
+  const resolveTripId = async () => {
+    if (!effectiveTrip.newName) return effectiveTrip.id ?? null;
+    const created = await createTripMutation.mutateAsync(effectiveTrip.newName);
+    setTrip({ id: created.id });
+    return created.id;
+  };
+
   // 儲存失敗要明講(決策 24vsz-1 第 6 點):表單不關、填的與選的都留著,顯示沒有送出與「再試一次」。
   const save = async () => {
     if (photoBusy || saving) return;
@@ -147,6 +168,7 @@ const EditPinModal = () => {
         visited_at: fromDateInput(visitedAt) || new Date().toISOString().slice(0,10),
         ...photoFields(),
         visibility,
+        travel_trip_id: await resolveTripId(),
         coordinates,
       };
       if (editingPin) {
@@ -174,7 +196,7 @@ const EditPinModal = () => {
 
   const t = (id) => intl.formatMessage({ id });
 
-  // 第一屏只有加照片、寫一句、儲存與取消;標題、日期、可見性與座標收在預設收合的「更多」(決策 24vsz-1 第 3 點)。
+  // 第一屏只有加照片、寫一句、儲存與取消;標題、日期、可見性、旅程與座標收在預設收合的「更多」(決策 24vsz-1 第 3 點)。
   return (
         <form onSubmit={onSubmit} className="pt-2 space-y-5" noValidate>
           {capture.locationFallback && (
@@ -242,6 +264,13 @@ const EditPinModal = () => {
                 </div>
 
                 <VisibilityField value={visibility} onChange={setVisibility} />
+
+                <TripField
+                  value={effectiveTrip}
+                  carried={!editingPin && trip === undefined && carriedTripId != null}
+                  onChange={setTrip}
+                  onRequestDelete={(target) => updateModalData({ tripDelete: target })}
+                />
 
                 {editingPin?.coordinates && (
                   <div className="space-y-3">
