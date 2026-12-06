@@ -21,8 +21,8 @@ export function photoDiffers(info, {coordinates, visitedAt}) {
 const BUTTON = "min-h-[44px] px-4 rounded-lg text-sm font-semibold select-none transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500";
 
 /**
- * 「這張照片是 4/3 在清水寺附近拍的,要用這個位置和日期嗎?」一行提示,按「用」才套用(決策 24vsz-1 第 10 點)。
- * 地名查不到時改講「帶有拍攝位置」;只讀到其中一樣時只問那一樣。
+ * 「這張照片是 4/3 拍的,帶有拍攝位置,要用這個位置和日期嗎?」一行提示,按「用」才套用(決策 24vsz-1 第 10 點)。
+ * 不顯示地名:查地名要把照片的位置送給外部服務,而照片的位置只在這台裝置上用。只讀到其中一樣時只問那一樣。
  */
 const PhotoInfoPrompt = ({suggestion, onApply, onDismiss}) => {
     const intl = useIntl();
@@ -32,17 +32,15 @@ const PhotoInfoPrompt = ({suggestion, onApply, onDismiss}) => {
         ? intl.formatDate(new Date(`${suggestion.takenDate}T00:00:00`), {month: 'numeric', day: 'numeric'})
         : null;
     const key = hasPlace && hasDate
-        ? (suggestion.place ? 'travel_pins.photo_info.place_and_date' : 'travel_pins.photo_info.location_and_date')
-        : hasPlace
-            ? (suggestion.place ? 'travel_pins.photo_info.place_only' : 'travel_pins.photo_info.location_only')
-            : 'travel_pins.photo_info.date_only';
+        ? 'travel_pins.photo_info.location_and_date'
+        : hasPlace ? 'travel_pins.photo_info.location_only' : 'travel_pins.photo_info.date_only';
 
     return (
         <div data-testid="photo-info-prompt" role="status"
              className="flex flex-col gap-2 rounded-lg border border-sky-200 bg-sky-50 px-3 py-3 text-sm text-sky-900 sm:flex-row sm:items-center">
             <span className="flex flex-1 items-start gap-2">
                 <span aria-hidden="true">🗺️</span>
-                <span>{intl.formatMessage({id: key}, {date, place: suggestion.place})}</span>
+                <span>{intl.formatMessage({id: key}, {date})}</span>
             </span>
             <span className="flex shrink-0 gap-2">
                 <button type="button" onClick={onDismiss}

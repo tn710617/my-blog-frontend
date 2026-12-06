@@ -27,7 +27,7 @@ vi.mock('../utils/shrinkPhoto', async (importOriginal) => ({
     ...(await importOriginal()),
     shrinkPhoto: vi.fn(),
 }))
-// 地名反查要打 Mapbox,這裡固定回一個地名
+// 地名反查要打 Mapbox;照片的位置不准拿去反查,測試斷言它沒被叫
 vi.mock('../utils/placeTitle', async (importOriginal) => ({
     ...(await importOriginal()),
     reversePlaceName: vi.fn(),
@@ -335,7 +335,7 @@ describe('照片在按「儲存」之後才進主機(決策 23vsz-1 第 11、12 
 })
 
 describe('從照片讀拍攝地點與時間,問要不要套用(決策 24vsz-1 第 7、10 點)', () => {
-    const PROMPT = '這張照片是 4/3 在清水寺附近拍的,要用這個位置和日期嗎?'
+    const PROMPT = '這張照片是 4/3 拍的,帶有拍攝位置,要用這個位置和日期嗎?'
 
     it('加一張帶拍攝資訊的照片:看得到提示;按「用」之後儲存,送出的日期、座標與記下來的時間是照片的', async () => {
         renderPage()
@@ -344,8 +344,7 @@ describe('從照片讀拍攝地點與時間,問要不要套用(決策 24vsz-1 �
         pickPhotos(sheet, [jpegWithExif()])
 
         const prompt = await within(sheet).findByTestId('photo-info-prompt')
-        await waitFor(() => expect(prompt).toHaveTextContent(PROMPT))
-        expect(reversePlaceName).toHaveBeenCalledWith([expect.closeTo(135.785, 4), expect.closeTo(34.9949, 4)], 'zh-TW')
+        expect(prompt).toHaveTextContent(PROMPT)
 
         await waitFor(() => expect(thumbnails(sheet)).toHaveLength(1))
         fireEvent.click(within(prompt).getByRole('button', {name: '用'}))
@@ -423,14 +422,20 @@ describe('從照片讀拍攝地點與時間,問要不要套用(決策 24vsz-1 �
         expect(within(sheet).queryByTestId('photo-info-prompt')).toBeNull()
     })
 
-    it('地名查不到:改講帶有拍攝位置', async () => {
-        reversePlaceName.mockResolvedValue(null)
+    it('照片的位置不離開這台裝置:提示出現與按「不用」都沒有任何帶著它的請求,也不反查地名', async () => {
+        const fetchSpy = vi.spyOn(globalThis, 'fetch')
         renderPage()
         const sheet = await openNewForm()
 
         pickPhotos(sheet, [jpegWithExif()])
+        const prompt = await within(sheet).findByTestId('photo-info-prompt')
+        await waitFor(() => expect(thumbnails(sheet)).toHaveLength(1))
+        fireEvent.click(within(prompt).getByRole('button', {name: '不用'}))
 
-        expect(await within(sheet).findByTestId('photo-info-prompt')).toHaveTextContent('這張照片是 4/3 拍的,帶有拍攝位置,要用這個位置和日期嗎?')
+        const requested = fetchSpy.mock.calls.map(([input]) => String(input?.url ?? input))
+        expect(requested.filter((url) => url.includes('135.78') || url.includes('34.99') || url.includes('mapbox'))).toEqual([])
+        expect(reversePlaceName).not.toHaveBeenCalled()
+        fetchSpy.mockRestore()
     })
 })
 
@@ -538,13 +543,12 @@ describe('英文介面看不到漏翻的字', () => {
     const visibleKeys = () => (document.body.textContent.match(/travel_pins\.[\w.]+/g) || [])
 
     it('照片欄、拍攝資訊提示、多張的地圖點內容與放大畫面都沒有未翻譯的鍵名', async () => {
-        reversePlaceName.mockResolvedValue('Kiyomizu-dera')
         renderPage('en', en)
         let sheet = await openNewForm()
         fireEvent.click(within(sheet).getByRole('button', {name: en['travel_pins.photo.paste_url']}))
         pickPhotos(sheet, [jpegWithExif(), plainJpeg()])
         const prompt = await within(sheet).findByTestId('photo-info-prompt')
-        await waitFor(() => expect(prompt).toHaveTextContent('Kiyomizu-dera'))
+        expect(prompt).toHaveTextContent(en['travel_pins.photo_info.location_and_date'].replace('{date}', '4/3'))
         await waitFor(() => expect(thumbnails(sheet)).toHaveLength(2))
         expect(visibleKeys()).toEqual([])
         expect(within(sheet).getByText(en['travel_pins.photo.camera_roll_hint'])).toBeInTheDocument()

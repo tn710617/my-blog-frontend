@@ -6,7 +6,7 @@ import { createModalClasses } from '../../utils/modalStyles';
 import PhotoField, { photoItemsFromPin } from './PhotoField';
 import PhotoInfoPrompt, { photoDiffers } from './PhotoInfoPrompt';
 import VisibilityField, { VISIBILITY_PRIVATE } from './VisibilityField';
-import { placeTitle, reversePlaceName } from '../../utils/placeTitle';
+import { placeTitle } from '../../utils/placeTitle';
 
 const toDateInput = (iso) => {
   try {
@@ -137,13 +137,9 @@ const EditPinModal = () => {
   // 加照片時讀到拍攝地點或時間,而且與表單上現在的不同,才問要不要套用;不自動蓋(決策 24vsz-1 第 10 點)。
   const onPhotoInfo = React.useCallback((info) => {
     if (!photoDiffers(info, { coordinates, visitedAt })) return;
-    setPhotoSuggestion({ ...info, place: null });
-    if (info.latitude != null) {
-      reversePlaceName([info.longitude, info.latitude], intl.locale).then((place) => {
-        if (place) setPhotoSuggestion((current) => (current && current.latitude === info.latitude && current.longitude === info.longitude ? { ...current, place } : current));
-      });
-    }
-  }, [coordinates, visitedAt, intl.locale]);
+    // 照片的位置不拿去反查地名:那會在使用者按「用」之前就把它送出這台裝置(決策 24vsz-1 第 10 點)
+    setPhotoSuggestion(info);
+  }, [coordinates, visitedAt]);
 
   const applyPhotoSuggestion = () => {
     const s = photoSuggestion;
