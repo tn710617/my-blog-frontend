@@ -3,9 +3,10 @@ import { useIntl } from 'react-intl';
 import { useModalStore } from '../../stores/modalStore';
 import { useCreateTravelPin, useUpdateTravelPin } from '../../hooks/useTravelPinsApi';
 import { createModalClasses } from '../../utils/modalStyles';
-import PhotoField, { NO_PHOTO } from './PhotoField';
+import PhotoField, { photoItemsFromPin } from './PhotoField';
+import PhotoInfoPrompt, { photoDiffers } from './PhotoInfoPrompt';
 import VisibilityField, { VISIBILITY_PRIVATE } from './VisibilityField';
-import { placeTitle } from '../../utils/placeTitle';
+import { placeTitle, reversePlaceName } from '../../utils/placeTitle';
 
 const toDateInput = (iso) => {
   try {
@@ -33,7 +34,16 @@ const EditPinModal = () => {
   const [title, setTitle] = useState(editingPin?.title || '');
   const [note, setNote] = useState(editingPin?.note || '');
   const [visitedAt, setVisitedAt] = useState(toDateInput(editingPin?.visited_at));
-  const [photo, setPhoto] = useState({ ...NO_PHOTO, url: editingPin?.photo_url || '' });
+  const [photos, setPhotos] = useState(() => photoItemsFromPin(editingPin));
+  // 這次編輯動過照片(加、移除、換順序)才送照片清單;沒動就不送,後端照片不動(決策 24vsz-1 第 8 點)
+  const [photosChanged, setPhotosChanged] = useState(false);
+  const changePhotos = React.useCallback((next) => {
+    setPhotos(next);
+    setPhotosChanged(true);
+  }, []);
+  // 表單上的位置;按了照片提示的「用」會換成照片的拍攝位置(決策 24vsz-1 第 10 點)
+  const [coordinates, setCoordinates] = useState(() => modalData?.draft?.coordinates || editingPin?.coordinates || null);
+  const [photoSuggestion, setPhotoSuggestion] = useState(null);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [visibility, setVisibility] = useState(editingPin?.visibility || VISIBILITY_PRIVATE);
   // 「更多」展開與否記在草稿裡:離開前確認會暫時卸下這張表單,回來時照原樣
@@ -64,13 +74,16 @@ const EditPinModal = () => {
     setNote((draft?.note ?? editingPin?.note) || '');
     const initialVisited = draft?.visited_at ?? toDateInput(editingPin?.visited_at) ?? todayStr;
     setVisitedAt(initialVisited);
-    setPhoto(draft?.photo ?? { ...NO_PHOTO, url: editingPin?.photo_url || '' });
+    setPhotos(draft?.photos ?? photoItemsFromPin(editingPin));
+    setPhotosChanged(!!draft?.photosChanged);
+    setPhotoSuggestion(draft?.photoSuggestion ?? null);
     setVisibility(draft?.visibility ?? (editingPin?.visibility || VISIBILITY_PRIVATE));
     setCapture(captureFrom(draft));
     setMoreOpen(!!draft?.moreOpen);
     setSaveFailed(false);
     // 初始化時，把現有座標也補在 draft 以便建立流程保存
     const coords = draft?.coordinates || editingPin?.coordinates || null;
+    setCoordinates(coords);
     updateModalData({ dirty: false, pin: editingPin || null, draft: { ...(draft || {}), coordinates: coords } });
   }, [isOpen, editingPin?.id]);
 
@@ -82,17 +95,17 @@ const EditPinModal = () => {
       note !== initialRef.note ||
       visitedAt !== initialRef.visited_at ||
       visibility !== initialRef.visibility ||
-      photo.changed
+      photosChanged ||
+      (editingPin?.coordinates && coordinates !== editingPin.coordinates)
     );
-    // 保留現有座標（草稿或 pin）
-    const coords = (modalData?.draft && modalData.draft.coordinates) || editingPin?.coordinates || null;
+    const coords = coordinates;
     const captured = {
       ...(capture.recordedAt ? { recorded_at: capture.recordedAt } : {}),
       ...(capture.locationFallback ? { locationFallback: true } : {}),
       ...(moreOpen ? { moreOpen: true } : {}),
     };
-    updateModalData({ dirty, draft: { title, note, visited_at: visitedAt, photo, visibility, coordinates: coords, ...captured } });
-  }, [isOpen, title, note, visitedAt, photo, visibility, capture, moreOpen, initialRef, updateModalData]);
+    updateModalData({ dirty, draft: { title, note, visited_at: visitedAt, photos, photosChanged, photoSuggestion, visibility, coordinates: coords, ...captured } });
+  }, [isOpen, title, note, visitedAt, photos, photosChanged, photoSuggestion, visibility, coordinates, capture, moreOpen, initialRef, updateModalData]);
 
   const resizeNote = () => {
     const el = noteRef.current;
@@ -117,12 +130,29 @@ const EditPinModal = () => {
 
   const onCancel = () => stepBack();
 
-  // 照片跟其他欄位在按儲存時一起送(決策 23vsz-1 第 12 點)。沒動過照片就不帶照片欄位:
-  // 原本是上傳的照片時,把它的網址當外部連結送回去會讓後端刪掉那個檔。
-  const photoFields = () => {
-    if (!photo.changed) return {};
-    if (photo.file) return { photo: photo.file };
-    return { photo_url: photo.url || null };
+  // 照片跟其他欄位在按儲存時一起送(決策 23vsz-1 第 12 點),送的是排好的整份清單(決策 24vsz-1 第 8 點)。
+  // 沒動過照片就不帶:清單一送就是整份取代。
+  const photoFields = () => (photosChanged ? { photos } : {});
+
+  // 加照片時讀到拍攝地點或時間,而且與表單上現在的不同,才問要不要套用;不自動蓋(決策 24vsz-1 第 10 點)。
+  const onPhotoInfo = React.useCallback((info) => {
+    if (!photoDiffers(info, { coordinates, visitedAt })) return;
+    setPhotoSuggestion({ ...info, place: null });
+    if (info.latitude != null) {
+      reversePlaceName([info.longitude, info.latitude], intl.locale).then((place) => {
+        if (place) setPhotoSuggestion((current) => (current && current.latitude === info.latitude && current.longitude === info.longitude ? { ...current, place } : current));
+      });
+    }
+  }, [coordinates, visitedAt, intl.locale]);
+
+  const applyPhotoSuggestion = () => {
+    const s = photoSuggestion;
+    if (!s) return;
+    if (s.latitude != null) setCoordinates([s.longitude, s.latitude]);
+    if (s.takenDate) setVisitedAt(s.takenDate);
+    // 照片的拍攝時間當成「記下來的時間」,同一天的先後才排得出來(決策 24vsz-1 第 7、10 點)
+    if (s.takenAt) setCapture((current) => ({ ...current, recordedAt: s.takenAt }));
+    setPhotoSuggestion(null);
   };
 
   // 標題可以不填(決策 24vsz-1 第 4 點):沒填就以地名當標題,查不到地名用日期時間。
@@ -135,7 +165,6 @@ const EditPinModal = () => {
   // 儲存失敗要明講(決策 24vsz-1 第 6 點):表單不關、填的與選的都留著,顯示沒有送出與「再試一次」。
   const save = async () => {
     if (photoBusy || saving) return;
-    const coordinates = editingPin ? editingPin.coordinates : modalData?.draft?.coordinates;
     if (!coordinates || coordinates.length !== 2) return;
 
     setSaving(true);
@@ -150,7 +179,10 @@ const EditPinModal = () => {
         coordinates,
       };
       if (editingPin) {
-        await updateMutation.mutateAsync({ id: editingPin.id, pinData: fields });
+        await updateMutation.mutateAsync({
+          id: editingPin.id,
+          pinData: { ...fields, ...(capture.recordedAt ? { recorded_at: capture.recordedAt } : {}) },
+        });
         openModal('display', { pinId: editingPin.id, pin: editingPin });
       } else {
         const created = await createMutation.mutateAsync({
@@ -184,7 +216,11 @@ const EditPinModal = () => {
             </p>
           )}
 
-          <PhotoField value={photo} onChange={setPhoto} onBusyChange={setPhotoBusy} />
+          <PhotoField value={photos} onChange={changePhotos} onBusyChange={setPhotoBusy} onPhotoInfo={onPhotoInfo} />
+
+          {photoSuggestion && (
+            <PhotoInfoPrompt suggestion={photoSuggestion} onApply={applyPhotoSuggestion} onDismiss={() => setPhotoSuggestion(null)} />
+          )}
 
           <div className="space-y-3">
             <label htmlFor="pin-note" className="flex items-center gap-2">
@@ -243,7 +279,7 @@ const EditPinModal = () => {
 
                 <VisibilityField value={visibility} onChange={setVisibility} />
 
-                {editingPin?.coordinates && (
+                {editingPin && coordinates && (
                   <div className="space-y-3">
                     <div className="flex items-center gap-2">
                       <div className="w-6 h-6 bg-gradient-to-br from-emerald-400 to-green-500 rounded-lg flex items-center justify-center text-white text-sm" aria-hidden="true">🌍</div>
@@ -254,7 +290,7 @@ const EditPinModal = () => {
                         <div>
                           <div className="text-xs text-slate-500 font-medium mb-1">{t('travel_pins.form.coordinates_label')}</div>
                           <div className="font-mono text-sm text-slate-800 font-semibold">
-                            {editingPin.coordinates[1].toFixed(6)}, {editingPin.coordinates[0].toFixed(6)}
+                            {coordinates[1].toFixed(6)}, {coordinates[0].toFixed(6)}
                           </div>
                         </div>
                         <div className="text-2xl" aria-hidden="true">📍</div>

@@ -21,6 +21,8 @@ const transformPinFromAPI = (apiPin) => {
         note: apiPin.note,
         visited_at: apiPin.visited_at,
         photo_url: apiPin.photo_url,
+        // 照先後排好、第一張是封面(決策 24vsz-1 第 8 點);每張 {id, url}
+        photos: Array.isArray(apiPin.photos) ? apiPin.photos : [],
         visibility: apiPin.visibility,
         recorded_at: apiPin.recorded_at,
         coordinates: [Number(apiPin.longitude), Number(apiPin.latitude)], // API: lat/lng separate, Frontend: [lng, lat]
@@ -29,16 +31,23 @@ const transformPinFromAPI = (apiPin) => {
     };
 };
 
+// 一張照片在請求裡的樣子:原有的用 id 留下、新貼的網址用 url、新選的檔用 file(後端〈Photos〉)
+const photoItemToAPI = (photo) => {
+    if (photo.file) return {file: photo.file};
+    if (photo.id != null) return {id: photo.id};
+    return {url: photo.url};
+};
+
 // Helper function to transform frontend data to API format
-// 照片欄位只在呼叫的人帶了才送:photo_url 一送(含 null)後端就把原本上傳的照片檔刪掉(決策 23vsz-1 第 12 點)。
+// 照片清單只在呼叫的人帶了 photos 才送:一送就是整份取代,清單裡沒有的那幾張後端會刪掉、連檔一起(決策 24vsz-1 第 8 點、決策 23vsz-1 第 12 點)。
 const transformPinToAPI = (frontendPin) => {
     return {
         title: frontendPin.title,
         note: frontendPin.note || null,
         visited_at: frontendPin.visited_at || null,
-        ...('photo_url' in frontendPin ? {photo_url: frontendPin.photo_url || null} : {}),
+        ...(Array.isArray(frontendPin.photos) ? {photos: frontendPin.photos.map(photoItemToAPI)} : {}),
         ...(frontendPin.visibility ? {visibility: frontendPin.visibility} : {}),
-        // 貓掌現場記的點帶按下那一刻(決策 24vsz-1 第 7 點);其他新增方式與修改不帶,是票 39vsz 驗收定的範圍,後端保留原值
+        // 貓掌現場記的點帶按下那一刻、套用了照片的點帶拍攝時間(決策 24vsz-1 第 7、10 點);其餘不帶,後端保留原值
         ...(frontendPin.recorded_at ? {recorded_at: frontendPin.recorded_at} : {}),
         latitude: frontendPin.coordinates ? frontendPin.coordinates[1] : null, // Frontend: [lng, lat], API: separate fields
         longitude: frontendPin.coordinates ? frontendPin.coordinates[0] : null,
@@ -47,14 +56,21 @@ const transformPinToAPI = (frontendPin) => {
 
 const MULTIPART = {headers: {'Content-Type': 'multipart/form-data'}};
 
-// 帶照片檔時整張表單改用 multipart 送;修改用 POST + _method=PUT,因為 PHP 只在 POST 解析 multipart
-// (後端 TRAVEL_PINS_FRONTEND_API_GUIDE.md〈Photo〉)。
+const hasPhotoFile = (frontendPin) => Array.isArray(frontendPin.photos) && frontendPin.photos.some((photo) => photo.file);
+
+// 帶照片檔時整張表單改用 multipart 送,每張照片是 photos[<順序>][id|url|file];修改用 POST + _method=PUT,
+// 因為 PHP 只在 POST 解析 multipart(後端 TRAVEL_PINS_FRONTEND_API_GUIDE.md〈Photos〉)。
 const toPhotoForm = (frontendPin, {isUpdate = false} = {}) => {
     const form = new FormData();
-    Object.entries(transformPinToAPI(frontendPin)).forEach(([key, value]) => {
+    const {photos, ...fields} = transformPinToAPI(frontendPin);
+    Object.entries(fields).forEach(([key, value]) => {
         form.append(key, value ?? '');
     });
-    form.append('photo', frontendPin.photo, frontendPin.photo.name || 'photo.jpg');
+    photos.forEach((photo, index) => {
+        if (photo.file) form.append(`photos[${index}][file]`, photo.file, photo.file.name || 'photo.jpg');
+        else if (photo.id != null) form.append(`photos[${index}][id]`, String(photo.id));
+        else form.append(`photos[${index}][url]`, photo.url);
+    });
     if (isUpdate) form.append('_method', 'PUT');
     return form;
 };
@@ -105,7 +121,7 @@ export function useCreateTravelPin() {
                 throw new Error('Authentication required');
             }
 
-            const response = pinData.photo
+            const response = hasPhotoFile(pinData)
                 ? await axios.post('travel-pins', toPhotoForm(pinData), MULTIPART)
                 : await axios.post('travel-pins', transformPinToAPI(pinData));
             return transformPinFromAPI(response.data.data);
@@ -156,7 +172,7 @@ export function useUpdateTravelPin() {
                 throw new Error('Authentication required');
             }
 
-            const response = pinData.photo
+            const response = hasPhotoFile(pinData)
                 ? await axios.post(`travel-pins/${id}`, toPhotoForm(pinData, {isUpdate: true}), MULTIPART)
                 : await axios.put(`travel-pins/${id}`, transformPinToAPI(pinData));
             return transformPinFromAPI(response.data.data);

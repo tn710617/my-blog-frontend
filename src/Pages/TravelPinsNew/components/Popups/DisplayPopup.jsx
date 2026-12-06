@@ -7,6 +7,7 @@ import {copyPinUrlToClipboard} from '../../utils/urlUtils';
 import {usePinFromCache} from '../../hooks/useTravelPinsApi';
 import {createModalClasses} from '../../utils/modalStyles';
 import {useAuthStore} from '../../../../stores';
+import PhotoCarousel from './PhotoCarousel';
 
 // 至少 44px、按下有變化、長按不選字(決策 23vsz-1 第 3 點採用的手機 App 體驗標準)。
 const ACTION_BUTTON = "flex-1 min-h-[44px] font-medium py-2.5 px-4 rounded-lg transition-colors text-sm flex items-center justify-center gap-2 select-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500";
@@ -28,6 +29,7 @@ const DisplayPopup = () => {
     if (activeModal !== 'display' || !pinId || !pin) return null;
 
     const t = (id) => intl.formatMessage({id});
+    const photos = pin.photos || [];
     const formatDate = (date) => intl.formatDate(new Date(date));
 
     const onFlyTo = () => {
@@ -55,10 +57,9 @@ const DisplayPopup = () => {
     const onEdit = () => openModal('form', {pin});
     const onDelete = () => openModal('delete', {pin, pinId: pin.id});
 
-    const onPhoto = () => {
-        if (pin.photo_url) {
-            openModal('photo', {url: pin.photo_url, title: pin.title, pin, pinId: pin.id});
-        }
+    // 點任一張打開放大畫面,放大畫面裡可以在這幾張之間換(決策 24vsz-1 第 8 點)
+    const onPhoto = (index) => {
+        openModal('photo', {photos, index, title: pin.title, pin, pinId: pin.id});
     };
 
     return (
@@ -90,31 +91,13 @@ const DisplayPopup = () => {
                 </section>
             )}
 
-            {pin.photo_url && (
+            {photos.length > 0 && (
                 <section className="space-y-3">
                     <h4 className="text-sm font-bold text-slate-700 uppercase tracking-wide flex items-center gap-2">
                         <span className="text-base">📷</span>
                         {t('travel_pins.popup.photo')}
                     </h4>
-                    <div className="relative">
-                        <button
-                            type="button"
-                            className="w-full border-none bg-none p-0 cursor-pointer rounded-xl overflow-hidden relative block active:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500"
-                            aria-label="View photo" onClick={onPhoto}>
-                            <img src={pin.photo_url} alt={pin.title}
-                                 className="w-full h-48 object-cover transition-transform duration-300 hover:scale-105"
-                                 loading="lazy"/>
-                            <div
-                                className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity duration-300 text-white">
-                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                     strokeWidth="2">
-                                    <circle cx="11" cy="11" r="8"></circle>
-                                    <path d="M21 21l-4.35-4.35"></path>
-                                    <circle cx="11" cy="11" r="3"></circle>
-                                </svg>
-                            </div>
-                        </button>
-                    </div>
+                    <PhotoCarousel photos={photos} title={pin.title} onOpen={onPhoto}/>
                 </section>
             )}
 
