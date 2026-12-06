@@ -1,17 +1,18 @@
 import {useIntl} from "react-intl";
 import AboutSection from "./AboutSection";
+import {TEXT_LINK_CLASS} from "./aboutClass";
 import {evidenceGroupsOf, introClaims, resolveEvidence} from "./aboutData";
 
 function EvidenceList({evidence, labelledBy}) {
     const intl = useIntl()
     return (
-        <ul aria-labelledby={labelledBy} className={"flex flex-col gap-1 text-sm"}>
+        <ul aria-labelledby={labelledBy} className={"flex flex-col text-sm"}>
             {evidence.map(item => {
                 const {href, isChineseOnly} = resolveEvidence(item, intl.locale)
                 return (
                     <li key={item.titleId}>
                         <a href={href} target={"_blank"} rel={"noreferrer"}
-                           className={"text-blue-600 hover:underline"}>
+                           className={TEXT_LINK_CLASS}>
                             {intl.formatMessage({id: item.titleId})}
                             {isChineseOnly && ` ${intl.formatMessage({id: "about.evidence.zh_only"})}`}
                         </a>

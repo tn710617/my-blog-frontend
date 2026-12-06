@@ -3,6 +3,7 @@ import useDeviceMotion from './hooks/useDeviceMotion';
 import useLongPress from './hooks/useLongPress';
 import useAudioGenerator from './hooks/useAudioGenerator';
 import useScreenWakeLock from './hooks/useScreenWakeLock';
+import useInertOutside from './hooks/useInertOutside';
 import useBodyScrollLock from '../../hooks/useBodyScrollLock';
 import useSensitivity, {
   SENSITIVITY_MIN,
@@ -21,8 +22,12 @@ import MotionDisplay from './components/MotionDisplay';
 /**
  * 動作偵測頁:手機平放床上,偵測晃動強度(1-3 級)並播放對應的音檔。
  * 票 28vsz 重做畫面:深色、手機一屏放下,只留強度、靈敏度、啟用鈕與出事才出現的提示。
- * 畫面蓋住導覽列與頁尾(fixed 全螢幕),頁面本身不捲動。
+ * 畫面蓋住導覽列與頁尾(fixed 全螢幕,高度 100dvh:網址列伸縮時底部的啟用鈕不被吃掉,票 35vsz),頁面本身不捲動。
+ * 票 35vsz:電腦寬同一個畫面,內容一欄最寬 max-w-md 置中(只有一顆啟用鈕與一支拉桿,拉寬沒有東西可放);
+ * 可點的東西點擊區至少 44px、滑鼠移上與按下有變化、Tab 焦點看得見(FOCUS_RING)。
  */
+// 深色底上的 Tab 焦點框
+const FOCUS_RING = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-200';
 const MotionDetector = () => {
   const [isEnabled, setIsEnabled] = useState(false);
   const [lastLevel, setLastLevel] = useState(0);
@@ -34,6 +39,9 @@ const MotionDetector = () => {
   // 偵測中螢幕保持亮著,停用就放掉(票 28vsz)
   useScreenWakeLock(isEnabled);
   useBodyScrollLock(true);
+  // 被全螢幕蓋住的頁首、底部導覽、頁尾不讓 Tab 走進去(票 35vsz)
+  const shellRef = useRef(null);
+  useInertOutside(shellRef);
 
   // 當強度等級變化時的回調（使用 useCallback 以穩定引用）
   const handleLevelChange = useCallback((level) => {
@@ -163,7 +171,8 @@ const MotionDetector = () => {
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex flex-col bg-gray-950 text-gray-200 select-none overflow-hidden"
+      ref={shellRef}
+      className="fixed inset-x-0 top-0 h-[100dvh] z-[60] flex flex-col bg-gray-950 text-gray-200 select-none overflow-hidden"
       style={{
         paddingTop: 'max(env(safe-area-inset-top), 16px)',
         paddingBottom: 'max(env(safe-area-inset-bottom), 16px)',
@@ -179,7 +188,7 @@ const MotionDetector = () => {
           <a
             href="/"
             aria-label="回首頁"
-            className="absolute left-0 px-2 py-1 -ml-2 text-lg leading-none text-gray-200 active:text-gray-100"
+            className={`absolute left-0 -ml-3 flex h-11 w-11 items-center justify-center rounded-full text-lg leading-none text-gray-200 hover:bg-gray-800 active:bg-gray-700 active:text-gray-100 ${FOCUS_RING}`}
           >
             ←
           </a>
@@ -195,7 +204,7 @@ const MotionDetector = () => {
                 key={lvl}
                 type="button"
                 onClick={() => audioGenerator.play(lvl)}
-                className="flex-1 px-2 py-1 rounded border border-purple-500/50 text-purple-300 active:bg-purple-900/50"
+                className={`flex-1 min-h-11 px-2 py-1 rounded border border-purple-500/50 text-purple-300 hover:bg-purple-900/30 active:bg-purple-900/50 ${FOCUS_RING}`}
               >
                 播放等級 {lvl}
               </button>
@@ -203,7 +212,7 @@ const MotionDetector = () => {
             <button
               type="button"
               onClick={() => audioGenerator.stop()}
-              className="px-2 py-1 rounded border border-gray-600 text-gray-400 active:bg-gray-800"
+              className={`min-h-11 px-2 py-1 rounded border border-gray-600 text-gray-400 hover:bg-gray-900 active:bg-gray-800 ${FOCUS_RING}`}
             >
               停止播放
             </button>
@@ -226,7 +235,7 @@ const MotionDetector = () => {
               <button
                 type="button"
                 onClick={resetSensitivity}
-                className="text-sm text-gray-300 underline underline-offset-4 active:text-gray-100"
+                className={`-my-3 min-h-11 px-1 rounded text-sm text-gray-300 underline underline-offset-4 hover:text-gray-100 active:text-white ${FOCUS_RING}`}
               >
                 重置
               </button>
@@ -240,7 +249,8 @@ const MotionDetector = () => {
             step={SENSITIVITY_STEP}
             value={sensitivity}
             onChange={(event) => setSensitivity(event.target.value)}
-            className="w-full accent-emerald-500"
+            // 拉桿的顏色(accent)滑鼠移上亮一階、按住再亮一階,看得出手正在拉它
+            className={`w-full h-11 rounded accent-emerald-500 cursor-pointer hover:accent-emerald-400 active:accent-emerald-300 ${FOCUS_RING}`}
           />
         </div>
 
@@ -256,7 +266,7 @@ const MotionDetector = () => {
             <button
               type="button"
               onClick={allowOnTap}
-              className="px-5 py-2 text-base font-semibold text-white bg-blue-600 rounded-lg active:bg-blue-700"
+              className={`min-h-11 px-5 py-2 text-base font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-500 active:bg-blue-700 ${FOCUS_RING}`}
             >
               點一下允許感測器
             </button>

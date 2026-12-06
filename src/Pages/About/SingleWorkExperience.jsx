@@ -1,5 +1,6 @@
 import {useState} from "react";
 import {useIntl} from "react-intl";
+import {TOGGLE_CLASS} from "./aboutClass";
 
 // 一段經歷:年份區間、公司、職稱與 3~4 條成果;其餘細項收在「看完整內容」(決策 16-1 第 3 點)。
 export default function SingleWorkExperience({jobTitle, period, companyName, highlights, details, companyLogo}) {
@@ -23,7 +24,7 @@ export default function SingleWorkExperience({jobTitle, period, companyName, hig
             <div>
                 <button type={"button"} aria-expanded={showDetails}
                         onClick={() => setShowDetails(pre => !pre)}
-                        className={"text-sm text-gray-400 hover:text-gray-800"}>
+                        className={TOGGLE_CLASS}>
                     {intl.formatMessage({id: showDetails ? "about.experience.hide_details" : "about.experience.show_details"})}
                 </button>
                 {showDetails && <div className={"mt-2 text-sm break-words"}>{details}</div>}

@@ -6,6 +6,7 @@ import {useAuthStore} from "../../stores";
 import AboutSection from "./AboutSection";
 import {summarizeGroupedPosts} from "./Title";
 import LaravelWeeklyCard from "./LaravelWeeklyCard";
+import {FOCUS_RING, TEXT_LINK_CLASS} from "./aboutClass";
 
 const RECENT_COUNT = 5
 
@@ -45,28 +46,31 @@ export default function PostsTimeline() {
         <AboutSection id={"posts"} title={intl.formatMessage({id: "about.posts_history"})}>
             {summary &&
                 <div className={"text-gray-500"}>{intl.formatMessage({id: "about.posts.total"}, {count: summary.total})}</div>}
-            <div className={"rounded-xl border p-4 bg-white shadow-lg flex flex-col gap-3"}>
-                <h3 className={"font-bold text-lg"}>{intl.formatMessage({id: "about.posts.recent"})}</h3>
-                <ul className={"flex flex-col divide-y"}>
-                    {recent.map(post => (
-                        <li key={post.id}>
-                            <Link to={`/single-post?post_id=${post.id}`}
-                                  className={"flex gap-4 py-2 items-baseline hover:bg-slate-100 rounded"}>
-                                <span className={"text-sm text-gray-400 shrink-0 tabular-nums"}>
-                                    {post.displayDate}
-                                </span>
-                                <span className={"font-semibold"}>{post.post_title}</span>
-                            </Link>
-                        </li>
-                    ))}
-                </ul>
-                <div>
-                    <Link to={"/timeline"} className={"text-sm text-blue-600 hover:underline"}>
-                        {intl.formatMessage({id: "about.posts.view_all"})} →
-                    </Link>
+            {/* lg 起最近 5 篇與週報小卡並排,寬螢幕不留大片空白;小卡不顯示時最近 5 篇佔滿整排 */}
+            <div className={"flex flex-col gap-4 lg:flex-row lg:items-start"}>
+                <div className={"min-w-0 flex-1 rounded-xl border p-4 bg-white shadow-lg flex flex-col gap-3"}>
+                    <h3 className={"font-bold text-lg"}>{intl.formatMessage({id: "about.posts.recent"})}</h3>
+                    <ul className={"flex flex-col divide-y"}>
+                        {recent.map(post => (
+                            <li key={post.id}>
+                                <Link to={`/single-post?post_id=${post.id}`}
+                                      className={`flex min-h-11 gap-4 py-2 px-2 -mx-2 items-baseline rounded hover:bg-slate-100 active:bg-slate-200 ${FOCUS_RING}`}>
+                                    <span className={"text-sm text-gray-400 shrink-0 tabular-nums"}>
+                                        {post.displayDate}
+                                    </span>
+                                    <span className={"font-semibold"}>{post.post_title}</span>
+                                </Link>
+                            </li>
+                        ))}
+                    </ul>
+                    <div>
+                        <Link to={"/timeline"} className={`${TEXT_LINK_CLASS} text-sm`}>
+                            {intl.formatMessage({id: "about.posts.view_all"})} →
+                        </Link>
+                    </div>
                 </div>
+                <div className={"lg:w-80 lg:shrink-0 empty:hidden"}><LaravelWeeklyCard/></div>
             </div>
-            <LaravelWeeklyCard/>
         </AboutSection>
     )
 }

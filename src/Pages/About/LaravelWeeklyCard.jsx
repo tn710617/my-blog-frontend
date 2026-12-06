@@ -1,5 +1,6 @@
 import {useIntl} from "react-intl";
 import {Link} from "react-router";
+import {CARD_LINK_CLASS} from "./aboutClass";
 import {isLaravelWeeklyLinked, laravelWeeklyHref, useLaravelWeeklyTagExists} from "./aboutData";
 
 // Laravel 週報小卡(決策 18-1 第 10 點):講成一段完成的紀錄(2022–2025,Laravel 9 到 12),不寫「持續」。
@@ -21,6 +22,6 @@ export default function LaravelWeeklyCard() {
     const className = "flex flex-col gap-1 rounded-xl border border-blue-200 bg-blue-50 p-4 shadow-sm"
     return linked
         ? <Link to={laravelWeeklyHref} data-testid={"laravel-weekly-card"}
-                className={`${className} hover:bg-blue-100 transition-colors`}>{body}</Link>
+                className={`${className} hover:bg-blue-100 active:bg-blue-200 ${CARD_LINK_CLASS}`}>{body}</Link>
         : <div data-testid={"laravel-weekly-card"} className={className}>{body}</div>
 }

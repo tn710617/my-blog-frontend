@@ -40,6 +40,7 @@ vi.mock('../utils/deviceVibration', () => ({
 
 import MotionDetector from '..'
 import zhTW from '../../../locales/zh-TW.json'
+import {clickablesMissingAppFeel} from '../../../testUtils/clickableFeel'
 
 const toggle = () => screen.getByRole('button', {name: /^(啟用|停用)$/})
 const slider = () => screen.getByRole('slider', {name: '靈敏度'})
@@ -290,5 +291,55 @@ describe('motion detector page: sensitivity is remembered on this phone', () => 
 
         fireEvent.change(slider(), {target: {value: '2'}})
         expect(screen.getByText('200%')).toBeInTheDocument()
+    })
+})
+
+// 票 35vsz(決策 23vsz-1 第 2、6 點):手機與電腦兩種寬度都正式做好
+describe('motion detector page: phone and desktop layout', () => {
+    it('every link and button has a press state, hover, a visible Tab focus and a 44px tap area', () => {
+        motion.needsUserGesture = true
+        const {container} = render(<MotionDetector/>)
+        expect(screen.getByRole('button', {name: '點一下允許感測器'})).toBeInTheDocument()
+        expect(clickablesMissingAppFeel(container)).toEqual([])
+        expect(slider()).toHaveClass('h-11')
+    })
+
+    // 31vsz 交辦:全螢幕外殼蓋在底部導覽(z-50)與頁首之上,「←」是頁內唯一的出口
+    it('keeps the full-screen shell (100dvh tall) above the bottom nav and the header, with the content column capped', () => {
+        const {container} = render(<MotionDetector/>)
+        const shell = container.firstChild
+        expect(shell).toHaveClass('fixed', 'z-[60]')
+        // 高度用動態視窗高度(手機 App 體驗標準第 3 條):網址列伸縮時底部的啟用鈕不被吃掉
+        expect(shell).toHaveClass('inset-x-0', 'top-0', 'h-[100dvh]')
+        expect(shell).not.toHaveClass('inset-0')
+        expect(shell.firstChild).toHaveClass('mx-auto', 'max-w-md')
+    })
+
+    // 全螢幕蓋住頁首與底部導覽:它們還在頁上,Tab 會走到被蓋住、看不見的連結。
+    // 這一頁開著時把頁面以外的東西設成 inert(不能聚焦、不能點),離開這一頁就還原
+    it('makes the covered header and nav unreachable by Tab while the page is open, and restores them on leave', () => {
+        const app = document.createElement('div')
+        app.id = 'root'
+        document.body.appendChild(app)
+        const header = document.createElement('header')
+        header.innerHTML = '<a href="/">Learn or Die</a>'
+        const outlet = document.createElement('div')
+        const footer = document.createElement('footer')
+        const shellWrap = document.createElement('div')
+        shellWrap.append(header, outlet)
+        app.append(shellWrap, footer)
+
+        const {unmount} = render(<MotionDetector/>, {container: outlet})
+        expect(header).toHaveAttribute('inert')
+        expect(footer).toHaveAttribute('inert')
+        expect(outlet).not.toHaveAttribute('inert')
+        expect(shellWrap).not.toHaveAttribute('inert')
+        // #root 以外(例如登入小視窗的 portal)不動,出 401 時登入小視窗照樣能用
+        expect(app).not.toHaveAttribute('inert')
+
+        unmount()
+        expect(header).not.toHaveAttribute('inert')
+        expect(footer).not.toHaveAttribute('inert')
+        app.remove()
     })
 })

@@ -1,6 +1,7 @@
 import {useEffect, useState} from "react";
 import {useIntl} from "react-intl";
 import {sections} from "./aboutData";
+import {PILL_CLASS} from "./aboutClass";
 
 // 跟隨捲動的區塊導覽,標出目前所在的區。點了跳到某一區時,那一區用 scroll-mt(AboutSection.jsx)留出導覽的高度,標題不被它蓋住。
 export default function SectionNav() {
@@ -30,8 +31,8 @@ export default function SectionNav() {
                         <a href={`#${id}`}
                            onClick={() => setCurrent(id)}
                            aria-current={current === id ? "location" : undefined}
-                           className={`block px-3 py-1 rounded-2xl text-sm font-semibold transition-colors duration-300 ${
-                               current === id ? "bg-gray-800 text-white" : "text-gray-600 hover:bg-slate-200"
+                           className={`${PILL_CLASS} ${
+                               current === id ? "bg-gray-800 text-white hover:bg-gray-700 active:bg-gray-900" : "text-gray-600 hover:bg-slate-200 active:bg-slate-300"
                            }`}>
                             {intl.formatMessage({id: `about.nav.${id}`})}
                         </a>

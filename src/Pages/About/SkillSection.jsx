@@ -6,8 +6,10 @@ import {useTags} from "../../APIs/tags";
 import {useAuthStore} from "../../stores";
 import AboutSection from "./AboutSection";
 import {skillGroups} from "./aboutData";
+import {FOCUS_RING, TOGGLE_CLASS} from "./aboutClass";
 
-const tagClassName = "inline-block py-1 px-3 border-2 border-blue-400 rounded-2xl text-xs font-semibold bg-slate-200 transition-colors duration-300 cursor-pointer hover:bg-slate-400"
+// 外觀維持小膠囊;after: 上下各外擴 8px,點擊區湊滿 44px 高(同首頁熱門標籤,票 34vsz / 35vsz),列距 gap-y-4 讓上下兩列的點擊區不重疊
+const tagClassName = `relative inline-block py-1 px-3 border-2 border-blue-400 rounded-2xl text-xs font-semibold bg-slate-200 select-none transition-colors duration-300 cursor-pointer hover:bg-slate-400 active:bg-slate-500 after:absolute after:inset-x-0 after:-inset-y-2 after:content-[''] ${FOCUS_RING}`
 
 // 點了到首頁、只列帶這個標籤的文章(首頁從網址的 tags 讀標籤)。開新分頁,「關於我」這一頁留在原分頁。
 function TagLink({tag}) {
@@ -53,7 +55,7 @@ export default function SkillSection() {
                 {visibleGroups.map(group => (
                     <div key={group.id} className={"rounded-xl border p-4 bg-white shadow-lg flex flex-col gap-3"}>
                         <h3 className={"font-bold text-lg"}>{intl.formatMessage({id: `about.skills.group.${group.id}`})}</h3>
-                        <ul className={"flex flex-wrap gap-2"}>
+                        <ul className={"flex flex-wrap gap-x-2 gap-y-4 py-1"}>
                             {group.tags.map(tag => <li key={tag.id}><TagLink tag={tag}/></li>)}
                         </ul>
                     </div>
@@ -64,12 +66,12 @@ export default function SkillSection() {
                     <div>
                         <button type={"button"} aria-expanded={showAllTags}
                                 onClick={() => setShowAllTags(pre => !pre)}
-                                className={"text-sm text-gray-400 hover:text-gray-800"}>
+                                className={TOGGLE_CLASS}>
                             {intl.formatMessage({id: showAllTags ? "about.skills.hide_all_tags" : "about.skills.all_tags"})}
                         </button>
                     </div>
                     {showAllTags &&
-                        <ul className={"flex flex-wrap gap-2 rounded-xl border p-4 bg-white shadow-lg"}>
+                        <ul className={"flex flex-wrap gap-x-2 gap-y-4 rounded-xl border p-4 bg-white shadow-lg"}>
                             {unlistedTags.map(tag => <li key={tag.id}><TagLink tag={tag}/></li>)}
                         </ul>
                     }
