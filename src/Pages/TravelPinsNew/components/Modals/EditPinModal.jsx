@@ -40,7 +40,7 @@ const EditPinModal = () => {
   const [moreOpen, setMoreOpen] = useState(() => !!modalData?.draft?.moreOpen);
   const [saving, setSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
-  // 貓掌鈕在手機上開的新點才有(決策 24vsz-1 第 2、7 點):按下那一刻、拿不到定位而退回地圖中心
+  // 貓掌記的用按下那一刻(決策 24vsz-1 第 7 點)、拿不到定位而退回地圖中心(第 2 點);只有手機寬貓掌開的新點帶,是票 39vsz 驗收定的範圍
   const captureFrom = (draft) => ({ recordedAt: draft?.recorded_at ?? null, locationFallback: !!draft?.locationFallback });
   const [capture, setCapture] = useState(() => captureFrom(modalData?.draft));
   const noteRef = useRef(null);

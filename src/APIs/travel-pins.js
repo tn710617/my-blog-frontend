@@ -38,7 +38,7 @@ const transformPinToAPI = (frontendPin) => {
         visited_at: frontendPin.visited_at || null,
         ...('photo_url' in frontendPin ? {photo_url: frontendPin.photo_url || null} : {}),
         ...(frontendPin.visibility ? {visibility: frontendPin.visibility} : {}),
-        // 只有現場用貓掌鈕記的點才帶(決策 24vsz-1 第 7 點),其他方式新增或修改不送,後端保留原值
+        // 貓掌現場記的點帶按下那一刻(決策 24vsz-1 第 7 點);其他新增方式與修改不帶,是票 39vsz 驗收定的範圍,後端保留原值
         ...(frontendPin.recorded_at ? {recorded_at: frontendPin.recorded_at} : {}),
         latitude: frontendPin.coordinates ? frontendPin.coordinates[1] : null, // Frontend: [lng, lat], API: separate fields
         longitude: frontendPin.coordinates ? frontendPin.coordinates[0] : null,

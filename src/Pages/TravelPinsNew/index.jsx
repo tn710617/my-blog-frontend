@@ -177,7 +177,7 @@ const TravelPinsNew = () => {
     }, [mapInstance]);
 
     // 貓掌鈕(決策 24vsz-1 第 2、7 點):手機寬直接用手機定位當新點的位置,並記下按下的那一刻(recorded_at);
-    // 拿不到定位就退回地圖畫面中心、表單上提示位置可能要調。電腦寬照舊以地圖畫面中心開表單、不定位、不記時間。
+    // 拿不到定位就退回地圖畫面中心、表單上提示位置可能要調。電腦寬照舊以地圖畫面中心開表單、不定位;不記時間是票 39vsz 驗收定的範圍。
     const handlePlacePin = React.useCallback(async () => {
         if (!mapInstance || locatingPinRef.current) return;
 
