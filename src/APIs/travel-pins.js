@@ -26,6 +26,7 @@ const transformPinFromAPI = (apiPin) => {
         photo_url: apiPin.photo_url,
         visibility: apiPin.visibility,
         recorded_at: apiPin.recorded_at,
+        day_order: apiPin.day_order, // 同一天之內的手動順序,null = 沒排過(決策 24vsz-1 第 22 點)
         travel_trip: apiPin.travel_trip, // {id, name} 或 null = 不屬於任何一趟
         coordinates: [Number(apiPin.longitude), Number(apiPin.latitude)], // API: lat/lng separate, Frontend: [lng, lat]
         created_at: apiPin.created_at,
@@ -258,6 +259,93 @@ export function useDeleteTravelPin() {
                 toast.error(intl.formatMessage({id: 'travel_pins.toast.delete_error'}));
             }
         }
+    });
+}
+
+const replacePinsInList = (queryClient, pins) => {
+    const byId = new Map(pins.map((pin) => [pin.id, pin]));
+    queryClient.setQueryData(TRAVEL_PINS_QUERY_KEYS.list(), (old) => (old ? old.map((pin) => byId.get(pin.id) || pin) : old));
+};
+
+// 同一天之內的手動順序(決策 24vsz-1 第 22 點,票 45vsz):{visitedAt, pinIds} 照先後存成 day_order 1、2、3⋯。
+// 先在快取裡換好讓清單立刻照新順序,失敗再換回來。契約正本:後端 TRAVEL_PINS_FRONTEND_API_GUIDE.md〈Day order〉。
+export function useSaveDayOrder() {
+    const queryClient = useQueryClient();
+    const intl = useIntl();
+    const axios = useAxios();
+
+    return useMutation({
+        mutationFn: async ({visitedAt, pinIds}) => {
+            const response = await axios.put('travel-pins/day-order', {visited_at: visitedAt, pin_ids: pinIds});
+            return response.data.data.map(transformPinFromAPI);
+        },
+        onMutate: ({pinIds}) => {
+            const previous = queryClient.getQueryData(TRAVEL_PINS_QUERY_KEYS.list());
+            const orderOf = new Map(pinIds.map((id, index) => [id, index + 1]));
+            queryClient.setQueryData(TRAVEL_PINS_QUERY_KEYS.list(), (old) => (old
+                ? old.map((pin) => (orderOf.has(pin.id) ? {...pin, day_order: orderOf.get(pin.id)} : pin))
+                : old));
+            return {previous};
+        },
+        onSuccess: (pins) => replacePinsInList(queryClient, pins),
+        onError: (error, variables, context) => {
+            if (context?.previous) queryClient.setQueryData(TRAVEL_PINS_QUERY_KEYS.list(), context.previous);
+            toast.error(intl.formatMessage({id: 'travel_pins.list.toast_order_error'}));
+        },
+    });
+}
+
+// 清單「選取」模式的批次動作(決策 24vsz-1 第 16、21 點,票 45vsz):後端沒有批次端點,一個點一個請求,
+// 只送要改的那一格(changes = {travel_trip_id} 或 {visibility}),其他欄位不動;每個點照舊各自驗證。
+// 有幾個失敗就講幾個,成功的照樣換進快取。
+export function useBatchUpdateTravelPins() {
+    const queryClient = useQueryClient();
+    const intl = useIntl();
+    const axios = useAxios();
+
+    return useMutation({
+        mutationFn: async ({ids, changes}) => {
+            const results = await Promise.allSettled(ids.map((id) => axios.put(`travel-pins/${id}`, changes)));
+            return {
+                updated: results.filter((r) => r.status === 'fulfilled').map((r) => transformPinFromAPI(r.value.data.data)),
+                failed: results.filter((r) => r.status === 'rejected').length,
+            };
+        },
+        onSuccess: ({updated, failed}) => {
+            replacePinsInList(queryClient, updated);
+            queryClient.invalidateQueries({queryKey: TRIPS_KEY});
+            if (failed > 0) {
+                toast.error(intl.formatMessage({id: 'travel_pins.list.toast_batch_failed'}, {count: failed}));
+            } else {
+                toast.success(intl.formatMessage({id: 'travel_pins.list.toast_batch_updated'}, {count: updated.length}));
+            }
+        },
+    });
+}
+
+export function useBatchDeleteTravelPins() {
+    const queryClient = useQueryClient();
+    const intl = useIntl();
+    const axios = useAxios();
+
+    return useMutation({
+        mutationFn: async (ids) => {
+            const results = await Promise.allSettled(ids.map((id) => axios.delete(`travel-pins/${id}`)));
+            return {
+                deleted: ids.filter((id, index) => results[index].status === 'fulfilled'),
+                failed: results.filter((r) => r.status === 'rejected').length,
+            };
+        },
+        onSuccess: ({deleted, failed}) => {
+            queryClient.setQueryData(TRAVEL_PINS_QUERY_KEYS.list(), (old) => (old ? old.filter((pin) => !deleted.includes(pin.id)) : old));
+            deleted.forEach((id) => queryClient.removeQueries({queryKey: TRAVEL_PINS_QUERY_KEYS.detail(id)}));
+            queryClient.invalidateQueries({queryKey: TRIPS_KEY});
+            if (failed > 0) {
+                toast.error(intl.formatMessage({id: 'travel_pins.list.toast_batch_failed'}, {count: failed}));
+            } else {
+                toast.success(intl.formatMessage({id: 'travel_pins.list.toast_batch_deleted'}, {count: deleted.length}));
+            }
+        },
     });
 }
 

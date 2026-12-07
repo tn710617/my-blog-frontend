@@ -1,0 +1,547 @@
+/* eslint-disable import/first */
+import React from 'react'
+import fs from 'node:fs'
+import path from 'node:path'
+import {act, fireEvent, render, screen, waitFor, within} from '@testing-library/react'
+import {BrowserRouter} from 'react-router'
+import {IntlProvider} from 'react-intl'
+import {QueryClient, QueryClientProvider} from '@tanstack/react-query'
+import {http, HttpResponse} from 'msw'
+import zh from '../../../locales/zh-TW.json'
+import en from '../../../locales/en.json'
+import {server} from '../../../mocks/server'
+import {mockViewport, resetViewport} from '../../../testUtils/mockViewport'
+import {clickablesMissingAppFeel} from '../../../testUtils/clickableFeel'
+
+vi.mock('mapbox-gl', () => {
+    class FakeMap {
+        on() { return this }
+        off() { return this }
+        remove() {}
+    }
+    return {default: {Map: FakeMap, accessToken: ''}}
+})
+vi.mock('mapbox-gl/dist/mapbox-gl.css', () => ({}))
+
+import TravelPinsNew from '..'
+import {useModalStore} from '../stores/modalStore'
+import {useMapStore} from '../stores/mapStore'
+import {useListStore, showTrip} from '../stores/listStore'
+import {registerTripPanelSection} from '../stores/tripPanelStore'
+import {TRIP_ROUTE_SOURCE_ID, TRIP_ROUTE_LAYER_ID} from '../utils/tripRoute'
+import {useAuthStore} from '../../../stores'
+
+// 清單與旅程路線(決策 24vsz-1 第 21、22 點,票 45vsz)。地圖本身在 jsdom 裡起不來(mapbox-gl 換成空殼),
+// 「地圖收到的指令」由 fakeMap 記下來:飛到哪、縮放到哪個範圍、畫了 / 拿掉哪條線。
+
+const KYOTO = {id: 10, name: '京都', started_on: '2027-04-01', ended_on: '2027-04-03'}
+const TOKYO = {id: 11, name: '東京', started_on: '2026-10-05', ended_on: '2026-10-06'}
+
+const apiPin = (id, fields = {}) => ({
+    id,
+    title: `Pin ${id}`,
+    note: null,
+    latitude: `35.0${id}`,
+    longitude: `135.7${id}`,
+    visited_at: '2027-04-01',
+    recorded_at: null,
+    day_order: null,
+    photo_url: null,
+    visibility: 'public',
+    travel_trip: null,
+    created_at: `2027-04-01T00:00:${String(id).padStart(2, '0')}Z`,
+    updated_at: '2027-04-01T00:00:00Z',
+    ...fields,
+})
+const inKyoto = {travel_trip: {id: 10, name: '京都'}}
+const inTokyo = {travel_trip: {id: 11, name: '東京'}}
+
+// 京都三個點(兩天;4/1 有兩個,照記下來的時間 1 在 2 前)、東京一個、不屬於任何一趟的 2026 與 2025 各一個
+const PINS = [
+    apiPin(1, {...inKyoto, visited_at: '2027-04-01', recorded_at: '2027-04-01T01:00:00Z', photo_url: 'https://example.com/1.jpg',
+        note: '**清水寺**的夕陽\n第二行\n第三行\n第四行很長很長'}),
+    apiPin(2, {...inKyoto, visited_at: '2027-04-01', recorded_at: '2027-04-01T05:00:00Z'}),
+    apiPin(3, {...inKyoto, visited_at: '2027-04-03', visibility: 'private'}),
+    apiPin(4, {...inTokyo, visited_at: '2026-10-06'}),
+    apiPin(5, {visited_at: '2026-12-25'}),
+    apiPin(6, {visited_at: '2025-03-01'}),
+]
+const coordsOf = (id) => [Number(`135.7${id}`), Number(`35.0${id}`)]
+
+let writes
+let pinsForRequest
+
+const makeFakeMap = () => {
+    const sources = new Map()
+    const layers = new Set()
+    return {
+        sources,
+        layers,
+        flyTo: vi.fn(),
+        fitBounds: vi.fn(),
+        resize: vi.fn(),
+        getZoom: () => 3,
+        getSource: (id) => (sources.has(id) ? {setData: (data) => sources.set(id, data)} : undefined),
+        addSource: vi.fn((id, spec) => sources.set(id, spec.data)),
+        removeSource: vi.fn((id) => sources.delete(id)),
+        getLayer: (id) => (layers.has(id) ? {id} : undefined),
+        addLayer: vi.fn((spec) => layers.add(spec.id)),
+        removeLayer: vi.fn((id) => layers.delete(id)),
+    }
+}
+
+let fakeMap
+
+const renderPage = ({locale = 'zh-TW'} = {}) => {
+    const queryClient = new QueryClient({defaultOptions: {queries: {retry: false}}})
+    const result = render(
+        <QueryClientProvider client={queryClient}>
+            <IntlProvider locale={locale} messages={locale === 'en' ? en : zh}>
+                <BrowserRouter>
+                    <TravelPinsNew/>
+                </BrowserRouter>
+            </IntlProvider>
+        </QueryClientProvider>
+    )
+    act(() => useMapStore.setState({mapInstance: fakeMap, isMapReady: true}))
+    return result
+}
+
+const list = () => screen.getByTestId('travel-pins-list')
+const findItem = async (id) => {
+    await screen.findByText(`Pin ${id}`)
+    return list().querySelector(`[data-pin-id="${id}"]`)
+}
+
+beforeEach(() => {
+    writes = []
+    // 後端照建立時間由新到舊回,與清單的順序相反
+    pinsForRequest = () => [...PINS].reverse()
+    fakeMap = makeFakeMap()
+    window.history.replaceState(null, '', '/travel-pins-new')
+    Element.prototype.scrollIntoView = vi.fn()
+    server.use(
+        http.get('*/travel-pins', () => HttpResponse.json({data: pinsForRequest()})),
+        http.get('*/travel-trips', () => HttpResponse.json({data: [TOKYO, KYOTO]})),
+        http.put('*/travel-pins/day-order', async ({request}) => {
+            const body = await request.json()
+            writes.push({method: 'PUT', url: 'day-order', body})
+            return HttpResponse.json({data: body.pin_ids.map((id, i) => ({...PINS.find((p) => p.id === id), day_order: i + 1}))})
+        }),
+        http.put('*/travel-pins/:id', async ({request, params}) => {
+            const body = await request.json()
+            writes.push({method: 'PUT', id: Number(params.id), body})
+            return HttpResponse.json({data: {...PINS.find((p) => p.id === Number(params.id)), ...body}})
+        }),
+        http.delete('*/travel-pins/:id', ({params}) => {
+            writes.push({method: 'DELETE', id: Number(params.id)})
+            return new HttpResponse(null, {status: 204})
+        }),
+    )
+    useAuthStore.setState({isLoggedIn: false})
+    useModalStore.setState({activeModal: null, modalData: null})
+    useListStore.getState().reset()
+})
+
+afterEach(() => {
+    act(() => useModalStore.getState().closeModal())
+    resetViewport()
+    delete document.elementFromPoint
+})
+
+describe('清單在兩種寬度的擺法(決策 24vsz-1 第 21 點)', () => {
+    it('手機寬:上方有「地圖 / 清單」切換;按「清單」後清單可見、地圖區塊與浮動按鈕不可見', async () => {
+        mockViewport('mobile')
+        renderPage()
+        expect(screen.queryByTestId('travel-pins-list')).toBeNull()
+        expect(screen.getByTestId('travel-pins-map-area')).toBeVisible()
+
+        fireEvent.click(screen.getByRole('tab', {name: zh['travel_pins.list.view_list']}))
+
+        expect(list()).toBeVisible()
+        expect(await within(list()).findByText('Pin 1')).toBeVisible()
+        expect(screen.getByTestId('travel-pins-map-area')).not.toBeVisible()
+        expect(screen.getByTitle(zh['travel_pins.location.get_current_location'])).not.toBeVisible()
+
+        fireEvent.click(screen.getByRole('tab', {name: zh['travel_pins.list.view_map']}))
+        expect(screen.getByTestId('travel-pins-map-area')).toBeVisible()
+        expect(fakeMap.resize).toHaveBeenCalled()
+    })
+
+    it('電腦寬:清單在左欄、地圖在右邊,兩者同時可見,沒有切換', async () => {
+        mockViewport('desktop')
+        renderPage()
+
+        expect(await within(list()).findByText('Pin 1')).toBeVisible()
+        expect(screen.getByTestId('travel-pins-map-area')).toBeVisible()
+        expect(screen.queryByRole('tab', {name: zh['travel_pins.list.view_list']})).toBeNull()
+    })
+})
+
+describe('分段與每一則(決策 24vsz-1 第 21 點)', () => {
+    it('段的順序由新到舊、旅程段標題是旅程名與起訖、段內由早到晚、不屬於任何一趟的照年份穿插', async () => {
+        mockViewport('desktop')
+        renderPage()
+        await within(list()).findByText('Pin 1')
+
+        const sections = [...list().querySelectorAll('section[data-section]')]
+        expect(sections.map((s) => s.dataset.section)).toEqual(['trip-10', 'year-2026', 'trip-11', 'year-2025'])
+
+        const kyotoTitle = screen.getByTestId('trip-title-10')
+        expect(kyotoTitle).toHaveTextContent('京都')
+        expect(kyotoTitle).toHaveTextContent('2027/4/1 – 2027/4/3')
+        expect(sections[1]).toHaveTextContent(zh['travel_pins.list.year_section'].replace('{year}', '2026'))
+
+        expect([...sections[0].querySelectorAll('[data-pin-id]')].map((li) => li.dataset.pinId)).toEqual(['1', '2', '3'])
+    })
+
+    it('一則有照片與長筆記的點:看得到縮圖、標題、日期,筆記去掉 Markdown、截成兩行;沒有照片的是佔位圖', async () => {
+        mockViewport('desktop')
+        renderPage()
+        const item = await findItem(1)
+
+        expect(within(item).getByTestId('pin-list-thumb')).toHaveAttribute('src', 'https://example.com/1.jpg')
+        expect(within(item).getByText('Pin 1')).toBeInTheDocument()
+        expect(within(item).getByText('2027/4/1')).toBeInTheDocument()
+        const note = within(item).getByTestId('pin-list-note')
+        expect(note).toHaveClass('line-clamp-2')
+        expect(note.textContent).toMatch(/^清水寺的夕陽/)
+
+        expect(within(await findItem(2)).getByTestId('pin-list-thumb-placeholder')).toBeInTheDocument()
+    })
+
+    it('只有自己看的點有鎖頭,公開的沒有', async () => {
+        mockViewport('desktop')
+        useAuthStore.setState({isLoggedIn: true})
+        renderPage()
+
+        expect(within(await findItem(3)).getByTestId('pin-list-lock')).toHaveTextContent(zh['travel_pins.visibility.private'])
+        expect(within(await findItem(2)).queryByTestId('pin-list-lock')).toBeNull()
+    })
+})
+
+describe('清單與地圖連動(決策 24vsz-1 第 21 點)', () => {
+    it('手機寬點清單的一則:切回地圖、地圖飛到那個座標、那個點的內容面板打開', async () => {
+        mockViewport('mobile')
+        renderPage()
+        fireEvent.click(screen.getByRole('tab', {name: zh['travel_pins.list.view_list']}))
+        const item = await findItem(4)
+
+        fireEvent.click(within(item).getByRole('button', {name: /Pin 4/}))
+
+        expect(screen.queryByTestId('travel-pins-list')).toBeNull()
+        expect(screen.getByTestId('travel-pins-map-area')).toBeVisible()
+        expect(fakeMap.flyTo).toHaveBeenCalledWith(expect.objectContaining({center: coordsOf(4)}))
+        const sheet = await screen.findByTestId('pin-sheet')
+        expect(within(sheet).getAllByText('Pin 4').length).toBeGreaterThan(0)
+    })
+
+    it('電腦寬點地圖上的一個點(打開它的內容)時,左欄捲到那一則並標示它', async () => {
+        mockViewport('desktop')
+        renderPage()
+        const item = await findItem(6)
+        expect(item).not.toHaveAttribute('aria-current')
+
+        // 地圖上的足跡被點到時 SymbolsManager 走 openPinPopup → openModal('display'),這裡直接觸發同一件事
+        act(() => useModalStore.getState().openModal('display', {pin: {id: 6, title: 'Pin 6'}, pinId: 6}))
+
+        await waitFor(() => expect(item).toHaveAttribute('aria-current', 'true'))
+        expect(item).toHaveClass('bg-indigo-50')
+        expect(Element.prototype.scrollIntoView.mock.contexts).toContain(item)
+    })
+
+    it('手機寬不做「點地圖 → 清單標示」這個方向', async () => {
+        mockViewport('mobile')
+        renderPage()
+        fireEvent.click(screen.getByRole('tab', {name: zh['travel_pins.list.view_list']}))
+        const item = await findItem(6)
+
+        act(() => useModalStore.getState().openModal('display', {pin: {id: 6, title: 'Pin 6'}, pinId: 6}))
+
+        expect(item).not.toHaveAttribute('aria-current')
+    })
+})
+
+describe('顯示一趟旅程(接口;決策 24vsz-1 第 22 點)', () => {
+    it('初始沒有線;點一趟三個點的旅程標題,地圖收到照順序經過三個座標的線與涵蓋三點的範圍;再點一次線被移除', async () => {
+        mockViewport('desktop')
+        useAuthStore.setState({isLoggedIn: true})
+        renderPage()
+        await within(list()).findByText('Pin 1')
+        expect(fakeMap.addSource).not.toHaveBeenCalled()
+        expect(fakeMap.layers.has(TRIP_ROUTE_LAYER_ID)).toBe(false)
+
+        fireEvent.click(screen.getByTestId('trip-title-10'))
+
+        await waitFor(() => expect(fakeMap.layers.has(TRIP_ROUTE_LAYER_ID)).toBe(true))
+        expect(fakeMap.sources.get(TRIP_ROUTE_SOURCE_ID).geometry).toEqual({
+            type: 'LineString', coordinates: [coordsOf(1), coordsOf(2), coordsOf(3)],
+        })
+        expect(fakeMap.fitBounds).toHaveBeenLastCalledWith(
+            [[135.71, 35.01], [135.73, 35.03]],
+            expect.anything(),
+        )
+        expect(screen.getByTestId('trip-title-10')).toHaveAttribute('aria-pressed', 'true')
+
+        fireEvent.click(screen.getByTestId('trip-title-10'))
+
+        await waitFor(() => expect(fakeMap.layers.has(TRIP_ROUTE_LAYER_ID)).toBe(false))
+        expect(fakeMap.sources.has(TRIP_ROUTE_SOURCE_ID)).toBe(false)
+    })
+
+    it('選別趟時換掉;從接口 showTrip 給一趟也畫,清單捲到那一趟的段落;給 null 拿掉', async () => {
+        mockViewport('desktop')
+        useAuthStore.setState({isLoggedIn: true})
+        renderPage()
+        await within(list()).findByText('Pin 1')
+
+        fireEvent.click(screen.getByTestId('trip-title-10'))
+        await waitFor(() => expect(fakeMap.layers.has(TRIP_ROUTE_LAYER_ID)).toBe(true))
+
+        act(() => showTrip(11))
+        // 東京只有一個點:沒有線,地圖縮放到那個點
+        await waitFor(() => expect(fakeMap.layers.has(TRIP_ROUTE_LAYER_ID)).toBe(false))
+        expect(fakeMap.fitBounds).toHaveBeenLastCalledWith([coordsOf(4), coordsOf(4)], expect.anything())
+        expect(Element.prototype.scrollIntoView.mock.contexts).toContain(list().querySelector('section[data-section="trip-11"]'))
+
+        act(() => showTrip(10))
+        await waitFor(() => expect(fakeMap.layers.has(TRIP_ROUTE_LAYER_ID)).toBe(true))
+        act(() => showTrip(null))
+        await waitFor(() => expect(fakeMap.layers.has(TRIP_ROUTE_LAYER_ID)).toBe(false))
+    })
+})
+
+describe('旅程的顯示區(接口;決策 24vsz-1 第 13、14、19、21 點)', () => {
+    it('每一趟的段落裡有掛載點,沒有內容時是空的;放一個測試用的內容進去,清單段落與選了那一趟時地圖旁的卡片都看得到', async () => {
+        mockViewport('desktop')
+        renderPage()
+        await within(list()).findByText('Pin 1')
+
+        const kyotoPanel = screen.getByTestId('trip-panel-list-10')
+        expect(screen.getByTestId('trip-panel-list-11')).toBeInTheDocument()
+        expect(kyotoPanel).toBeEmptyDOMElement()
+        expect(kyotoPanel).toHaveClass('empty:hidden')
+
+        let unregister
+        act(() => {
+            unregister = registerTripPanelSection('test', ({trip, where}) => <p>測試內容 {trip.name} {where}</p>)
+        })
+        expect(within(kyotoPanel).getByText('測試內容 京都 list')).toBeInTheDocument()
+
+        fireEvent.click(screen.getByTestId('trip-title-10'))
+        const card = await screen.findByTestId('selected-trip-card')
+        expect(within(card).getByText('測試內容 京都 map')).toBeInTheDocument()
+
+        act(() => unregister())
+        expect(kyotoPanel).toBeEmptyDOMElement()
+    })
+})
+
+describe('訪客與管理者看到的清單與路線(決策 24vsz-1 第 18、22 點)', () => {
+    it('未登入(後端只回公開的點):清單與路線都沒有私人的點;登入(後端回全部):兩者都有', async () => {
+        mockViewport('desktop')
+        pinsForRequest = () => [...PINS].reverse().filter((p) => p.visibility === 'public')
+        const guest = renderPage()
+        await within(list()).findByText('Pin 1')
+        expect(within(list()).queryByText('Pin 3')).toBeNull()
+
+        fireEvent.click(screen.getByTestId('trip-title-10'))
+        await waitFor(() => expect(fakeMap.layers.has(TRIP_ROUTE_LAYER_ID)).toBe(true))
+        expect(fakeMap.sources.get(TRIP_ROUTE_SOURCE_ID).geometry.coordinates).toEqual([coordsOf(1), coordsOf(2)])
+        guest.unmount()
+
+        fakeMap = makeFakeMap()
+        useListStore.getState().reset()
+        pinsForRequest = () => [...PINS].reverse()
+        useAuthStore.setState({isLoggedIn: true})
+        renderPage()
+        await within(list()).findByText('Pin 3')
+        fireEvent.click(screen.getByTestId('trip-title-10'))
+        await waitFor(() => expect(fakeMap.layers.has(TRIP_ROUTE_LAYER_ID)).toBe(true))
+        expect(fakeMap.sources.get(TRIP_ROUTE_SOURCE_ID).geometry.coordinates).toEqual([coordsOf(1), coordsOf(2), coordsOf(3)])
+    })
+})
+
+describe('同一天之內的拖曳排序(決策 24vsz-1 第 22 點)', () => {
+    const dragOnto = (handle, target) => {
+        document.elementFromPoint = () => target
+        fireEvent.pointerDown(handle)
+        fireEvent.pointerMove(window)
+        fireEvent.pointerUp(window)
+    }
+
+    it('把同一天的第二則拖到第一則之前,送出那一天的新順序,清單跟著換', async () => {
+        mockViewport('desktop')
+        useAuthStore.setState({isLoggedIn: true})
+        renderPage()
+        const first = await findItem(1)
+        const second = await findItem(2)
+
+        dragOnto(within(second).getByRole('button', {name: /拖曳/}), first)
+
+        await waitFor(() => expect(writes).toHaveLength(1))
+        expect(writes[0]).toEqual({method: 'PUT', url: 'day-order', body: {visited_at: '2027-04-01', pin_ids: [2, 1]}})
+        await waitFor(() => {
+            const order = [...list().querySelectorAll('section[data-section="trip-10"] [data-pin-id]')].map((li) => li.dataset.pinId)
+            expect(order).toEqual(['2', '1', '3'])
+        })
+    })
+
+    it('拖到另一天的位置:順序不變、沒有送出', async () => {
+        mockViewport('desktop')
+        useAuthStore.setState({isLoggedIn: true})
+        renderPage()
+        const second = await findItem(2)
+        const otherDay = await findItem(3)
+
+        dragOnto(within(second).getByRole('button', {name: /拖曳/}), otherDay)
+
+        await new Promise((resolve) => setTimeout(resolve, 50))
+        expect(writes).toEqual([])
+        const order = [...list().querySelectorAll('section[data-section="trip-10"] [data-pin-id]')].map((li) => li.dataset.pinId)
+        expect(order).toEqual(['1', '2', '3'])
+    })
+
+    it('把手也收方向鍵;未登入沒有把手', async () => {
+        mockViewport('desktop')
+        useAuthStore.setState({isLoggedIn: true})
+        const admin = renderPage()
+        const first = await findItem(1)
+
+        fireEvent.keyDown(within(first).getByRole('button', {name: /拖曳/}), {key: 'ArrowDown'})
+        await waitFor(() => expect(writes).toHaveLength(1))
+        expect(writes[0].body).toEqual({visited_at: '2027-04-01', pin_ids: [2, 1]})
+        admin.unmount()
+
+        useAuthStore.setState({isLoggedIn: false})
+        renderPage()
+        expect(within(await findItem(1)).queryByRole('button', {name: /拖曳/})).toBeNull()
+    })
+})
+
+describe('選取模式(決策 24vsz-1 第 16、21 點)', () => {
+    const enterSelectMode = async () => {
+        await within(list()).findByText('Pin 1')
+        fireEvent.click(within(list()).getByRole('button', {name: zh['travel_pins.list.select']}))
+    }
+    const tick = (id) => fireEvent.click(within(list()).getByRole('checkbox', {name: zh['travel_pins.list.select_pin'].replace('{title}', `Pin ${id}`)}))
+
+    it('勾兩則後選「歸進」某一趟:兩個點都只帶那一趟送出修改', async () => {
+        mockViewport('mobile')
+        useAuthStore.setState({isLoggedIn: true})
+        renderPage()
+        fireEvent.click(screen.getByRole('tab', {name: zh['travel_pins.list.view_list']}))
+        await enterSelectMode()
+
+        tick(5)
+        tick(6)
+        fireEvent.click(screen.getByRole('button', {name: zh['travel_pins.list.action_assign_trip']}))
+        const sheet = await screen.findByTestId('batch-trip-sheet')
+        fireEvent.click(within(sheet).getByRole('button', {name: /京都/}))
+
+        await waitFor(() => expect(writes).toHaveLength(2))
+        expect(writes).toEqual(expect.arrayContaining([
+            {method: 'PUT', id: 5, body: {travel_trip_id: 10}},
+            {method: 'PUT', id: 6, body: {travel_trip_id: 10}},
+        ]))
+    })
+
+    it('一次切成公開或只有自己看,只送可見性', async () => {
+        mockViewport('desktop')
+        useAuthStore.setState({isLoggedIn: true})
+        renderPage()
+        await enterSelectMode()
+
+        tick(1)
+        tick(3)
+        fireEvent.click(screen.getByRole('button', {name: zh['travel_pins.list.action_make_public']}))
+
+        await waitFor(() => expect(writes).toHaveLength(2))
+        expect(writes).toEqual(expect.arrayContaining([
+            {method: 'PUT', id: 1, body: {visibility: 'public'}},
+            {method: 'PUT', id: 3, body: {visibility: 'public'}},
+        ]))
+    })
+
+    it('勾兩則按刪除:先出現寫明「2」的確認,確認後送出兩個刪除', async () => {
+        mockViewport('desktop')
+        useAuthStore.setState({isLoggedIn: true})
+        renderPage()
+        await enterSelectMode()
+
+        tick(5)
+        tick(6)
+        fireEvent.click(screen.getByRole('button', {name: zh['travel_pins.list.action_delete']}))
+
+        const confirm = await screen.findByRole('dialog')
+        expect(confirm).toHaveTextContent(zh['travel_pins.list.delete_body'].replace('{count}', '2'))
+        expect(writes).toEqual([])
+
+        fireEvent.click(within(confirm).getByRole('button', {name: zh['travel_pins.list.delete_confirm'].replace('{count}', '2')}))
+
+        await waitFor(() => expect(writes).toHaveLength(2))
+        expect(writes).toEqual(expect.arrayContaining([{method: 'DELETE', id: 5}, {method: 'DELETE', id: 6}]))
+    })
+
+    it('沒勾任何一則時動作按不了;未登入沒有選取入口', async () => {
+        mockViewport('desktop')
+        useAuthStore.setState({isLoggedIn: true})
+        const admin = renderPage()
+        await enterSelectMode()
+        expect(screen.getByRole('button', {name: zh['travel_pins.list.action_delete']})).toBeDisabled()
+        admin.unmount()
+
+        useAuthStore.setState({isLoggedIn: false})
+        useListStore.getState().reset()
+        renderPage()
+        await within(list()).findByText('Pin 1')
+        expect(within(list()).queryByRole('button', {name: zh['travel_pins.list.select']})).toBeNull()
+        expect(within(list()).queryByRole('checkbox')).toBeNull()
+    })
+})
+
+describe('手感與翻譯', () => {
+    it('清單、選取模式裡每一個可點的東西都有按下、滑鼠移上、Tab 焦點與 44px 點擊區', async () => {
+        mockViewport('desktop')
+        useAuthStore.setState({isLoggedIn: true})
+        renderPage()
+        await within(list()).findByText('Pin 1')
+        fireEvent.click(within(list()).getByRole('button', {name: zh['travel_pins.list.select']}))
+        fireEvent.click(screen.getByTestId('trip-title-10'))
+
+        expect(clickablesMissingAppFeel(list())).toEqual([])
+        expect(clickablesMissingAppFeel(await screen.findByTestId('selected-trip-card'))).toEqual([])
+
+        mockViewport('mobile')
+    })
+
+    it('手機寬的「地圖 / 清單」切換也有 App 手感', () => {
+        mockViewport('mobile')
+        renderPage()
+        expect(clickablesMissingAppFeel(screen.getByRole('tablist'))).toEqual([])
+    })
+
+    it('這張票新增的字串鍵兩份翻譯檔都有;英文介面看不到未翻譯的鍵名', async () => {
+        const dir = path.resolve(__dirname, '..')
+        const sources = ['components/List/PinList.jsx', 'components/List/PinListItem.jsx', 'components/List/SelectionBar.jsx',
+            'components/List/BatchTripSheet.jsx', 'components/ViewToggle.jsx', 'components/SelectedTripCard.jsx', '../../APIs/travel-pins.js']
+            .map((file) => fs.readFileSync(path.join(dir, file), 'utf8')).join('\n')
+        const keys = [...new Set(sources.match(/travel_pins\.list\.[a-z_]+/g))]
+        expect(keys.length).toBeGreaterThan(20)
+        keys.forEach((key) => {
+            expect(en).toHaveProperty([key])
+            expect(zh).toHaveProperty([key])
+        })
+
+        mockViewport('desktop')
+        useAuthStore.setState({isLoggedIn: true})
+        renderPage({locale: 'en'})
+        await within(list()).findByText('Pin 1')
+        fireEvent.click(within(list()).getByRole('button', {name: en['travel_pins.list.select']}))
+        fireEvent.click(screen.getByTestId('trip-title-10'))
+        await screen.findByTestId('selected-trip-card')
+
+        expect(document.body.textContent).not.toMatch(/travel_pins\./)
+        expect(within(list()).getByText('6 pins')).toBeInTheDocument()
+    })
+})
