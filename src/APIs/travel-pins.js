@@ -283,15 +283,14 @@ const replacePinsInList = (queryClient, pins) => {
     queryClient.setQueryData(TRAVEL_PINS_QUERY_KEYS.list(), (old) => (old ? old.map((pin) => byId.get(pin.id) || pin) : old));
 };
 
-// 同一天之內的手動順序(決策 24vsz-1 第 22 點):{visitedAt, pinIds} 照先後存成 day_order 1、2、3⋯。
-// 先在快取裡換好讓清單立刻照新順序,失敗再換回來。成功與失敗都只動 day_order 這一格,
-// 存檔在途時別的寫入(批次修改、刪除)留下的結果照樣保留。契約正本:後端 TRAVEL_PINS_FRONTEND_API_GUIDE.md〈Day order〉。
 const setDayOrders = (queryClient, orderOf) => {
     queryClient.setQueryData(TRAVEL_PINS_QUERY_KEYS.list(), (old) => (old
         ? old.map((pin) => (orderOf.has(pin.id) ? {...pin, day_order: orderOf.get(pin.id)} : pin))
         : old));
 };
 
+// 同一天之內的手動順序(決策 24vsz-1 第 22 點):{visitedAt, pinIds} 照先後存成 day_order 1、2、3⋯。
+// 先在快取裡換好讓清單立刻照新順序,失敗再換回來。契約正本:後端 TRAVEL_PINS_FRONTEND_API_GUIDE.md〈Day order〉。
 export function useSaveDayOrder() {
     const queryClient = useQueryClient();
     const intl = useIntl();
