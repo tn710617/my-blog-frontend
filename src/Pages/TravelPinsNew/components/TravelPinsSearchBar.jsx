@@ -71,7 +71,9 @@ export default function TravelPinsSearchBar({ onLocationSelect }) {
   const [selectedIndex, setSelectedIndex] = useState(-1);
   const [isFocused, setIsFocused] = useState(false);
   const searchInputRef = useRef(null);
-  const latestQueryRef = useRef('');
+  // 每打一個字、選了一則、清掉都換一代;排隊中與查詢中的地名查詢只在還是同一代時才送出、寫回結果。
+  // 不拿框裡的字比,因為選了一則之後框裡的字可能正好跟打的一樣。
+  const generationRef = useRef(0);
 
   const { data: pins = [] } = useTravelPins();
   const { data: trips = [] } = useTravelTrips();
@@ -91,9 +93,9 @@ export default function TravelPinsSearchBar({ onLocationSelect }) {
 
   // Debounced search function
   const debouncedSearch = useCallback(
-    debounce(async (query) => {
-      // 等待中已經選了一則或清掉了,就不查
-      if (latestQueryRef.current !== query) return;
+    debounce(async (query, generation) => {
+      const isCurrent = () => generationRef.current === generation;
+      if (!isCurrent()) return;
       if (query.length < 2) {
         setPlaces([]);
         return;
@@ -119,13 +121,13 @@ export default function TravelPinsSearchBar({ onLocationSelect }) {
 
         const data = await response.json();
         // 晚回來的舊查詢不蓋掉新的
-        if (latestQueryRef.current === query) setPlaces(data.features || []);
+        if (isCurrent()) setPlaces(data.features || []);
       } catch (error) {
         console.error('Geocoding error:', error);
-        if (latestQueryRef.current === query) setPlaces([]);
+        if (isCurrent()) setPlaces([]);
       } finally {
         // 查詢途中選了一則或清掉時,finishSelection / clearSearch 已經把轉圈停掉
-        if (latestQueryRef.current === query) setIsSearching(false);
+        if (isCurrent()) setIsSearching(false);
       }
     }, 300),
     []
@@ -135,20 +137,20 @@ export default function TravelPinsSearchBar({ onLocationSelect }) {
   const handleInputChange = (e) => {
     const value = e.target.value;
     setSearchQuery(value);
-    latestQueryRef.current = value;
+    generationRef.current += 1;
     setSelectedIndex(-1);
     setIsOpen(true);
     if (value.length < 2) {
       setPlaces([]);
       setIsSearching(false);
     }
-    debouncedSearch(value);
+    debouncedSearch(value, generationRef.current);
   };
 
   // 選了一則:框裡換成它的名字、收起結果、收起手機鍵盤
   const finishSelection = (label) => {
     setSearchQuery(label);
-    latestQueryRef.current = label;
+    generationRef.current += 1;
     setIsSearching(false);
     setIsOpen(false);
     setSelectedIndex(-1);
@@ -228,7 +230,7 @@ export default function TravelPinsSearchBar({ onLocationSelect }) {
   // Clear search
   const clearSearch = () => {
     setSearchQuery('');
-    latestQueryRef.current = '';
+    generationRef.current += 1;
     setIsSearching(false);
     setPlaces([]);
     setIsOpen(false);

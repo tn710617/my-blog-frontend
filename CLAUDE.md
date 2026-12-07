@@ -155,9 +155,9 @@ API 實際 base URL 在 `src/APIs/axios.js` 組成：`${VITE_API_URL}/${VITE_API
 - 守它們的是 `src/Pages/TravelPinsNew/__tests__/TravelPinsList.test.js`(含手感與中英翻譯鍵)與 `__tests__/pinOrder.test.js`。拖曳在手機上的手感要實機才看得出來。
 
 ### 搜尋自己的足跡、鄰近的點收成一顆(決策 24vsz-1 第 23、24 點,票 46vsz)
-- **搜尋框結果分兩區**:上「我的足跡」、下「地名」,某一區沒有結果就連標題都不畫。足跡由 `utils/searchFootprints.js` 在前端已經拿到的地圖點與旅程清單裡找(不另外問後端):點比對標題與筆記、旅程比對名字,不分大小寫、字串裡有就算中;錄音內容不比對。訪客拿到的只有公開的點與至少有一個公開點的旅程,所以搜不到只有自己看的東西。足跡打一個字就開始找;地名照舊兩個字起才向 Mapbox 查,晚回來的舊查詢不蓋掉新的。鍵盤上下鍵依序走過足跡的點、旅程、地名,Enter 選、Esc 收起;電腦寬底下一行操作提示。
+- **搜尋框結果分兩區**:上「我的足跡」、下「地名」,某一區沒有結果就連標題都不畫。足跡由 `utils/searchFootprints.js` 在前端已經拿到的地圖點與旅程清單裡找(不另外問後端):點比對標題與筆記、旅程比對名字,不分大小寫、字串裡有就算中;錄音內容不比對。訪客拿到的只有公開的點與至少有一個公開點的旅程,所以搜不到只有自己看的東西。足跡打一個字就開始找;地名照舊兩個字起才向 Mapbox 查;每打一個字、選了一則、清掉都換一代,排隊中或查詢中的舊一代不送出、不寫回、不留轉圈。鍵盤上下鍵依序走過足跡的點、旅程、地名,Enter 選、Esc 收起;電腦寬底下一行操作提示。
 - **點結果**:足跡裡的點交給 `hooks/useFocusPin.js`(與點清單的一則同一條路:手機寬切回地圖、飛過去、打開內容);旅程呼叫 `stores/listStore.js` 的 `showTrip`(畫線、縮放、出現旅程卡片,見〈清單與旅程路線〉);地名照舊。
-- **收合**:`components/SymbolsManager.jsx` 的地圖點資料來源開 Mapbox 的收合(`utils/pinClusters.js` 的 `CLUSTER_SOURCE_OPTIONS`:半徑 40 像素、縮放 14 以上不收)。收起來的是一顆靛藍色、帶點數的圓(`travel-pins-clusters` 與 `travel-pins-cluster-count` 兩層,直徑至少 44px,滑鼠移上框線加粗);足跡兩層只畫沒被收起來的點,原本的對比色照舊。點圓用 `getClusterExpansionZoom` 放大到它分得開的那一層;點地圖空白處的判斷把圓算成「點到東西」,不會開新增表單。
+- **收合**:`components/SymbolsManager.jsx` 的地圖點資料來源開 Mapbox 的收合(`utils/pinClusters.js` 的 `CLUSTER_SOURCE_OPTIONS`:半徑 40 像素、縮放 14 以上不收)。收起來的是一顆靛藍色、帶點數的圓(`travel-pins-clusters` 與 `travel-pins-cluster-count` 兩層,直徑至少 44px,滑鼠移上框線加粗,手指或滑鼠按下的當下變深色、放開或取消復原);足跡兩層只畫沒被收起來的點,原本的對比色照舊。點圓用 `getClusterExpansionZoom` 放大到它分得開的那一層;點地圖空白處的判斷把圓算成「點到東西」,不會開新增表單。
 - **飛到某一個點時不停在圓上**:`utils/pinClusters.js` 用同一套演算法(supercluster,Mapbox 內部也是它;半徑照 Mapbox 的換法乘 16)算 `revealZoom` —— 那個點至少要放大到哪一層才不在任何一顆圓裡。帶 `?pin=<id>` 的網址、點清單的一則、點搜尋結果,都飛到「原本要飛的層級」與它取大的那一層。改收合的半徑或最大層級只改 `pinClusters.js` 那兩個數字,兩邊一起變。
 - 守它們的是 `src/Pages/TravelPinsNew/__tests__/TravelPinSearchAndClusters.test.js`(含中英翻譯鍵與搜尋結果每一列的手感);收合在真的地圖上長什麼樣、手指點圓的手感,要有 Mapbox token 的環境才看得到。
 

@@ -127,7 +127,7 @@ const makeFakeMap = () => {
         addImage: () => {},
         setLayoutProperty: () => {},
         setFilter: () => {},
-        setFeatureState: () => {},
+        setFeatureState: vi.fn(),
         queryRenderedFeatures: vi.fn(() => []),
         project: ({lng, lat}) => ({x: lng * 10, y: lat * 10}),
     }
@@ -301,6 +301,24 @@ describe('搜尋框:上「我的足跡」、下「地名」(決策 24vsz-1 第 2
         expect(screen.queryByTestId('search-spinner')).toBeNull()
     })
 
+    it('打的字與某一則的名字一模一樣、地名查詢還在等時就選了它:那次地名查詢不送出,轉圈不出現', async () => {
+        const geocodeRequests = []
+        server.use(http.get('https://api.mapbox.com/geocoding/*', ({request}) => {
+            geocodeRequests.push(request.url)
+            return HttpResponse.json({features: []})
+        }))
+        renderPage()
+        await waitFor(() => expect(fakeMap.addSource).toHaveBeenCalled())
+        await waitFor(() => expect(fakeMap.sources.get(SOURCE_ID)?.features?.length).toBe(5))
+        typeSearch('淺草')
+        fireEvent.click(within(await results()).getByText('淺草').closest('button'))
+
+        await new Promise((r) => setTimeout(r, 500))
+        expect(geocodeRequests).toEqual([])
+        expect(screen.queryByTestId('search-spinner')).toBeNull()
+        expect(searchInput()).toHaveValue('淺草')
+    })
+
     it('鍵盤:上下鍵走過足跡與地名、Enter 選、Esc 收起', async () => {
         renderPage()
         await waitFor(() => expect(fakeMap.addSource).toHaveBeenCalled())
@@ -384,6 +402,20 @@ describe('地圖縮小時鄰近的點收成一顆帶數字的圓(決策 24vsz-1 
         expect(fakeMap.easeTo).toHaveBeenCalledWith(expect.objectContaining({center: [135.772, 35.0], zoom: 12}))
         expect(useModalStore.getState().activeModal).toBeNull()
     })
+
+    it.each([['手指', 'touchstart', 'touchend'], ['手指(被取消)', 'touchstart', 'touchcancel'], ['滑鼠', 'mousedown', 'mouseup']])(
+        '按住那顆圓:%s按下的當下圓變深色,放開或取消就復原', async (_who, down, up) => {
+            renderPage()
+            await waitFor(() => expect(fakeMap.handlers[`${down}:${CLUSTER_LAYER_ID}`]).toBeDefined())
+            const paint = fakeMap.layers.get(CLUSTER_LAYER_ID).paint
+            expect(JSON.stringify(paint['circle-color'])).toContain('"pressed"')
+
+            act(() => fakeMap.handlers[`${down}:${CLUSTER_LAYER_ID}`].forEach((fn) => fn({features: [{id: 77}]})))
+            expect(fakeMap.setFeatureState).toHaveBeenLastCalledWith({source: SOURCE_ID, id: 77}, {pressed: true})
+
+            act(() => fakeMap.handlers[up].forEach((fn) => fn({})))
+            expect(fakeMap.setFeatureState).toHaveBeenLastCalledWith({source: SOURCE_ID, id: 77}, {pressed: false})
+        })
 
     it('點單獨的點照舊打開它的內容', async () => {
         renderPage()

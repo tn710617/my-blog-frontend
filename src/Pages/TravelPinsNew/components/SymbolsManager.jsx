@@ -348,15 +348,16 @@ const SymbolsManager = () => {
           filter: hoverFilter(-1), // 起始不顯示任何 feature
         });
 
-        // 收合的圓與圓上的數字。圓的直徑至少 44px(手機點得到);點數越多越大。滑鼠移上時框線加粗。
+        // 收合的圓與圓上的數字。圓的直徑至少 44px(手機點得到);點數越多越大。滑鼠移上時框線加粗,
+        // 手指或滑鼠按下的當下顏色變深(地圖畫布裡沒有 CSS 的 :active,按下狀態用 feature-state 自己做)。
         map.addLayer({
           id: CLUSTER_LAYER_ID,
           type: 'circle',
           source: SOURCE_ID,
           filter: ['has', 'point_count'],
           paint: {
-            'circle-color': '#4f46e5',
-            'circle-opacity': 0.9,
+            'circle-color': ['case', ['boolean', ['feature-state', 'pressed'], false], '#312e81', '#4f46e5'],
+            'circle-opacity': ['case', ['boolean', ['feature-state', 'pressed'], false], 1, 0.9],
             'circle-radius': ['step', ['get', 'point_count'], 22, 10, 26, 50, 30],
             'circle-stroke-color': '#ffffff',
             'circle-stroke-width': ['case', ['boolean', ['feature-state', 'hover'], false], 5, 3],
@@ -443,6 +444,24 @@ const SymbolsManager = () => {
           if (hoveredClusterId != null) setClusterHover(hoveredClusterId, false);
           hoveredClusterId = null;
         };
+        let pressedClusterId = null;
+        const onClusterPress = (e) => {
+          const id = e.features?.[0]?.id;
+          if (id == null) return;
+          pressedClusterId = id;
+          try { map.setFeatureState({ source: SOURCE_ID, id }, { pressed: true }); } catch {}
+        };
+        const onClusterRelease = () => {
+          if (pressedClusterId == null) return;
+          try { map.setFeatureState({ source: SOURCE_ID, id: pressedClusterId }, { pressed: false }); } catch {}
+          pressedClusterId = null;
+        };
+        map.on('mousedown', CLUSTER_LAYER_ID, onClusterPress);
+        map.on('touchstart', CLUSTER_LAYER_ID, onClusterPress);
+        // 放開時手指或滑鼠可能已經不在圓上,所以放開與取消聽整張地圖
+        map.on('mouseup', onClusterRelease);
+        map.on('touchend', onClusterRelease);
+        map.on('touchcancel', onClusterRelease);
         map.on('click', CLUSTER_LAYER_ID, onClusterClick);
         map.on('mousemove', CLUSTER_LAYER_ID, onClusterMove);
         map.on('mouseleave', CLUSTER_LAYER_ID, onClusterLeave);
