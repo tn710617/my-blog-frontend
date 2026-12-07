@@ -99,7 +99,7 @@ API 實際 base URL 在 `src/APIs/axios.js` 組成：`${VITE_API_URL}/${VITE_API
 ### 旅遊地圖頁(決策 23vsz-1 第 3、5 點,票 32vsz)
 - **版面**:`src/Pages/TravelPinsNew/index.jsx` 的地圖區塊(`data-testid="travel-pins-map-area"`)佔滿頁首與底部導覽之間,高度用 `100dvh` 扣掉頁首、手機寬的底部五格與安全區;頁首或底部導覽改高度時這裡的數字跟著改。浮動按鈕(定位、放地圖點、手機手勢切換)是 `absolute`、住在地圖區塊裡;區塊帶 `isolate`,`utils/zIndex.js` 那些大 z-index 只在區塊內比,不會蓋過頁首、底部導覽與底部面板。
 - **搜尋框**:`components/TravelPinsSearchBar.jsx`,浮在地圖上方(手機寬左右留邊、電腦寬靠左上),全站頁首沒有它;選了結果由 `hooks/useFlyToSearchResult.js` 把地圖飛過去。
-- **彈出視窗**:地圖點資訊、新增 / 編輯、刪除確認、離開前確認共用一個底部面板 `components/PinSheet.jsx`(全站的 `BottomSheet`)。在這幾種之間切換時面板不關不開;關閉鈕、Esc、點外面、往下滑、返回鍵都走 `stores/modalStore.ts` 的 `stepBack`:改過內容的表單先問要不要放棄、離開前確認退回表單、沒改過的編輯退回地圖點資訊,其餘(地圖點資訊、刪除確認、新增表單)直接關,所以返回鍵不會離開地圖頁;刪除確認的「取消」鈕另外退回地圖點資訊。守它們的是 `src/Pages/TravelPinsNew/__tests__/TravelPinsPageMobile.test.js`。
+- **彈出視窗**:地圖點資訊、新增 / 編輯、刪除確認、離開前確認、刪除旅程的確認(票 44vsz)共用一個底部面板 `components/PinSheet.jsx`(全站的 `BottomSheet`)。在這幾種之間切換時面板不關不開;關閉鈕、Esc、點外面、往下滑、返回鍵都走 `stores/modalStore.ts` 的 `stepBack`:改過內容的表單先問要不要放棄、離開前確認與刪除旅程的確認退回表單、沒改過的編輯退回地圖點資訊,其餘(地圖點資訊、刪除確認、新增表單)直接關,所以返回鍵不會離開地圖頁;刪除確認的「取消」鈕另外退回地圖點資訊。守它們的是 `src/Pages/TravelPinsNew/__tests__/TravelPinsPageMobile.test.js`。
 
 ### 旅遊標記的照片(決策 23vsz-1 第 9、11、12、14 點,票 33vsz;決策 24vsz-1 第 8~10 點,票 42vsz)
 - **一個點最多十張、三種來源**(決策 24vsz-1 第 8 點推翻了 23vsz-1 第 8 點的「一個點一張」):編輯表單的照片欄 `components/Modals/PhotoField.jsx` —— 每張是縮圖與「移除」,第一張標「封面」;「加照片」(`<input type="file" accept="image/*" multiple>`,一次可選多張,手機由系統問相簿或相機,自拍是開相機後自己切前鏡頭),底下「或貼網址」點了才展開網址欄、按「加入」多一張。滿十張(`MAX_PHOTOS`,與後端 `TravelPin::MAX_PHOTOS` 同一個數)時兩者都不能按並顯示上限說明;一次選的超過空位只加到十張、講明加了幾張。手機與電腦同一套畫面。
@@ -127,8 +127,16 @@ API 實際 base URL 在 `src/APIs/axios.js` 組成：`${VITE_API_URL}/${VITE_API
 - **儲存失敗**:表單不關,照片、筆記與「更多」裡的欄位都留著,儲存鈕上方顯示「沒有送出去」(`role="alert"`)與一顆「再試一次」;送出中儲存鈕與再試鈕都不能按,不會送兩次。
 - 守它們的是 `src/Pages/TravelPinsNew/__tests__/TravelPinQuickCapture.test.js`(含中英翻譯鍵)。手機上的定位權限詢問、真實的定位精度與 Mapbox 反查回來的地名,要正式站 https + 實機才驗得了。
 
+### 旅程:把地圖點收成一趟(決策 24vsz-1 第 5、15、16 點,票 44vsz)
+- **表單的旅程欄** `components/Modals/TripField.jsx`(在表單的「更多」裡、「誰看得到」下面):按下展開一塊原地的清單(不是彈出視窗)—— 上面一個找旅程的框、「不屬於任何一趟」、打了不存在的名字時多一個「建立「…」」、其餘每一趟一列(名字與起訖日期,右邊改名、刪除兩顆)。打新名字選上時只記在表單上,**按儲存才建立**:`EditPinModal.jsx` 先送建立旅程、拿到編號再送地圖點(帶 `travel_trip_id`);建好就記住編號,地圖點那一步失敗重按儲存不會再建一趟。改名在那一列原地改、當場送出。
+- **自動帶上一趟**(第 5 點):新增表單沒動過旅程欄時,帶「造訪日期最近的那個點」(同一天取後建的)的那一趟;那個點不屬於任何一趟、或離今天超過 `TRIP_CARRY_OVER_DAYS`(14 天,往前往後都算,只寫在 `utils/tripCarryOver.js`)就不帶;帶上時欄位下面一行小字說明,可以改掉。帶上來的不算改過(離開時不問)。
+- **刪除旅程**:按某一列的刪除,`PinSheet` 這同一個底部面板換成 `components/Modals/TripDeleteConfirm.jsx`(`modalStore` 的 `modalData.tripDelete`),說明裡面的點會留著、只是不再屬於任何一趟;取消、返回鍵、Esc 都退回表單(`stepBack`),表單內容由 `modalData.draft` 接回來;確認才送出刪除,表單上選著的若正是這一趟就變回不屬於任何一趟。
+- **地圖點內容**:屬於某一趟的點,`DisplayPopup.jsx` 在造訪日期下面多一行「🧳 旅程名 起–訖」;不屬於任何一趟沒有這一行。點的回應只帶 `{id, name}`,起訖從旅程清單拿。訪客也看得到(後端只給訪客至少有一個公開點的旅程)。
+- **資料**:`src/APIs/travel-trips.js`。旅程清單的查詢鍵掛在 `TRAVEL_PINS_QUERY_KEYS.all` 底下,所以登入狀態一變跟著地圖點整組重設;新增、修改、刪除地圖點後也重抓(起訖由點算)。改名、刪除時順手把快取裡那幾個點的 `travel_trip` 換掉。
+- 旅程的 API 契約正本在後端 `TRAVEL_PINS_FRONTEND_API_GUIDE.md`〈Trips〉。守它們的是 `src/Pages/TravelPinsNew/__tests__/TravelTrip.test.js`(含旅程欄每一顆按鈕的手機 App 手感)。
+
 ### 目錄
-- `src/APIs/` —— 依 domain 分檔的 react-query hooks：`auth.js`、`passkeys.js`、`aiKeys.js`、`posts.js`、`categories.js`、`tags.js`、`travel-pins.js`、`motionAudios.js`；底層 `axios.js`（base URL、`withCredentials:true`、XSRF cookie 設定）與 `useAxios.js`（攔截器：401 開登入彈窗、403 導回首頁）。
+- `src/APIs/` —— 依 domain 分檔的 react-query hooks：`auth.js`、`passkeys.js`、`aiKeys.js`、`posts.js`、`categories.js`、`tags.js`、`travel-pins.js`、`travel-trips.js`、`motionAudios.js`；底層 `axios.js`（base URL、`withCredentials:true`、XSRF cookie 設定）與 `useAxios.js`（攔截器：401 開登入彈窗、403 導回首頁）。
 - `src/stores/` —— 所有 Zustand store 集中在 `index.js`（見下）。
 - `src/Pages/` —— 路由級頁面（Posts、SinglePost、CreatePost、EditPost、About、Timeline、TravelPinsNew、MotionDetector、Settings、Passkeys（設定頁的一區）、Demo）。
 - `src/Components/` —— 共用元件（Nav、Layout、LoginModal、ProtectedRoute、Modal、MarkdownEditor、PostMetadata、Footer…）。

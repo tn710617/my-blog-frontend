@@ -8,10 +8,12 @@ import EditPinModal from './Modals/EditPinModal';
 import EscConfirmModal from './Modals/EscConfirmModal';
 import DeleteConfirmationModal from './Modals/DeleteConfirmationModal';
 import PhotoViewer from './PhotoViewer';
+import TripDeleteConfirm from './Modals/TripDeleteConfirm';
 
 const SHEET_TYPES = [MODAL_TYPES.DISPLAY, MODAL_TYPES.FORM, MODAL_TYPES.DELETE, MODAL_TYPES.PHOTO];
 
 // 地圖點的彈出視窗共用一個底部面板,返回鍵只動面板、不離開地圖頁(決策 23vsz-1 第 3 點);
+// 刪除旅程的確認(表單裡按的)也換在同一個面板裡,取消或返回鍵退回表單,表單內容由 modalData.draft 接回來;
 // 照片放大畫面是同一個面板的全螢幕樣子,所以從地圖點資訊點開照片、再返回,歷史紀錄裡始終只有面板那一筆。
 const PinSheet = () => {
     const intl = useIntl();
@@ -22,7 +24,8 @@ const PinSheet = () => {
 
     const isOpen = SHEET_TYPES.includes(activeModal);
     const phase = !isOpen ? null
-        : activeModal === MODAL_TYPES.FORM && modalData?.confirmOpen ? 'confirm' : activeModal;
+        : activeModal === MODAL_TYPES.FORM && modalData?.tripDelete ? 'trip-delete'
+            : activeModal === MODAL_TYPES.FORM && modalData?.confirmOpen ? 'confirm' : activeModal;
 
     const t = (id) => intl.formatMessage({id});
     const pinTitle = (cachedPin || modalData?.pin)?.title || '';
@@ -32,6 +35,7 @@ const PinSheet = () => {
         [MODAL_TYPES.DELETE]: t('travel_pins.delete_modal.title'),
         [MODAL_TYPES.PHOTO]: modalData?.title || pinTitle,
         confirm: t('travel_pins.unsaved_modal.title'),
+        'trip-delete': t('travel_pins.trip.delete_title'),
     };
 
     const lastTitleRef = useRef('');
@@ -43,6 +47,7 @@ const PinSheet = () => {
             {phase === MODAL_TYPES.DISPLAY && <DisplayPopup/>}
             {phase === MODAL_TYPES.FORM && <EditPinModal/>}
             {phase === 'confirm' && <EscConfirmModal/>}
+            {phase === 'trip-delete' && <TripDeleteConfirm/>}
             {phase === MODAL_TYPES.DELETE && <DeleteConfirmationModal/>}
             {phase === MODAL_TYPES.PHOTO && <PhotoViewer/>}
         </BottomSheet>
