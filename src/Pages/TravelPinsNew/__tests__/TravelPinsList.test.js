@@ -582,6 +582,50 @@ describe('同一天之內的拖曳排序(決策 24vsz-1 第 22 點)', () => {
         expect(within(list()).queryByTestId('pin-list-lock')).toBeNull()
     })
 
+    it('選取模式的修改還沒回來時離開選取、排好同一天的順序:那個修改晚到也不把順序換回去,改的那一格照樣換上', async () => {
+        let release
+        const gate = new Promise((resolve) => { release = resolve })
+        server.use(
+            http.put('*/travel-pins/day-order', async ({request}) => {
+                const body = await request.json()
+                writes.push({method: 'PUT', url: 'day-order', body})
+                body.pin_ids.forEach((id, i) => edited.set(id, {...edited.get(id), day_order: i + 1}))
+                return HttpResponse.json({data: body.pin_ids.map(serverPin)})
+            }),
+            http.put('*/travel-pins/:id', async ({request, params}) => {
+                const id = Number(params.id)
+                const body = await request.json()
+                writes.push({method: 'PUT', id, body})
+                edited.set(id, {...edited.get(id), ...body})
+                const response = serverPin(id)
+                await gate
+                return HttpResponse.json({data: response})
+            }),
+        )
+        mockViewport('desktop')
+        useAuthStore.setState({isLoggedIn: true})
+        renderPage()
+        const kyotoDay = () => [...list().querySelectorAll('section[data-section="trip-10"] [data-day="2027-04-01"]')].map((li) => Number(li.dataset.pinId))
+        const tick = (id) => fireEvent.click(within(list()).getByRole('checkbox', {name: zh['travel_pins.list.select_pin'].replace('{title}', `Pin ${id}`)}))
+        await findItem(3)
+
+        fireEvent.click(within(list()).getByRole('button', {name: zh['travel_pins.list.select']}))
+        tick(2)
+        tick(3)
+        fireEvent.click(screen.getByRole('button', {name: zh['travel_pins.list.action_make_public']}))
+        await waitFor(() => expect(writes).toHaveLength(2))
+        fireEvent.click(within(list()).getByRole('button', {name: zh['travel_pins.list.select_done']}))
+
+        dragOnto(within(await findItem(2)).getByRole('button', {name: /拖曳/}), await findItem(1))
+        await waitFor(() => expect(writes).toHaveLength(3))
+        expect(writes[2].body.pin_ids).toEqual([2, 1])
+        await waitFor(() => expect(kyotoDay()).toEqual([2, 1]))
+
+        release()
+        await waitFor(() => expect(within(list()).queryByTestId('pin-list-lock')).toBeNull())
+        expect(kyotoDay()).toEqual([2, 1])
+    })
+
     it('方向鍵只在同一段同一天裡移一格,送出那一天全部的點,清單看得到的先後與送出的一致', async () => {
         // 京都段 4/1 有 1、2,年份段 4/1 有 7:按 2 的上鍵只和 1 換,7 留在原位
         const extra = apiPin(7, {visited_at: '2027-04-01'})

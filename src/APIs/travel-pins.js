@@ -280,7 +280,9 @@ export function useDeleteTravelPin() {
 
 const replacePinsInList = (queryClient, pins) => {
     const byId = new Map(pins.map((pin) => [pin.id, pin]));
-    queryClient.setQueryData(TRAVEL_PINS_QUERY_KEYS.list(), (old) => (old ? old.map((pin) => byId.get(pin.id) || pin) : old));
+    queryClient.setQueryData(TRAVEL_PINS_QUERY_KEYS.list(), (old) => (old
+        ? old.map((pin) => (byId.has(pin.id) ? {...byId.get(pin.id), day_order: pin.day_order} : pin))
+        : old));
 };
 
 const setDayOrders = (queryClient, orderOf) => {
