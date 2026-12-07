@@ -68,7 +68,7 @@ class FakeMediaRecorder {
     }
 }
 
-// 跟 src/main.jsx 一樣包在 StrictMode 裡:開發模式下 effect 會先清一次再掛,錄音 hook 要撐得住(在真的 Chrome 裡量到過卡在「等待麥克風」)
+// 跟 src/main.jsx 一樣包在 StrictMode 裡:開發模式下 effect 會先清一次再掛,錄音 hook 要撐得住,不然會一直停在「等待麥克風」
 const renderPage = (locale = 'zh-TW', messages = zh) => {
     const queryClient = new QueryClient({defaultOptions: {queries: {retry: false}}})
     return render(

@@ -241,7 +241,7 @@ describe('分段與每一則(決策 24vsz-1 第 21 點)', () => {
         expect(within(await findItem(2)).queryByTestId('pin-list-lock')).toBeNull()
     })
 
-    it('有錄音的點,標題那一列(鎖頭旁邊)有一個小圖示並講出幾段;沒有錄音的沒有(上游交辦,來自票 45vsz;票 43vsz)', async () => {
+    it('有錄音的點,標題那一列(鎖頭旁邊)有一個小圖示並講出幾段;沒有錄音的沒有', async () => {
         mockViewport('desktop')
         useAuthStore.setState({isLoggedIn: true})
         const notes = [{id: 71, url: 'https://example.com/a.m4a', duration: 12}, {id: 72, url: 'https://example.com/b.m4a', duration: 30}]
