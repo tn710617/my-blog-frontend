@@ -44,6 +44,11 @@ describe('前端 nginx 的 CSP 標頭', () => {
         expect(policy()['media-src']).toContain('data:')
     })
 
+    it('錄音:表單裡試聽剛錄好的那一段播的是 blob: 網址,送出後的在後端主機', () => {
+        expect(policy()['media-src']).toContain('blob:')
+        expect(policy()['media-src']).toContain('https://blog-api.learn-or-die.com')
+    })
+
     it('違規照舊回報給後端的收集點', () => {
         expect(policy()['report-uri']).toEqual(['https://blog-api.learn-or-die.com/api/v1/csp-reports'])
         expect(policy()['report-to']).toEqual(['csp-endpoint'])

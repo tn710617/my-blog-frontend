@@ -1,4 +1,4 @@
-import React, {useRef} from 'react';
+import React, {useEffect, useRef} from 'react';
 import {useIntl} from 'react-intl';
 import BottomSheet from '../../../Components/BottomSheet';
 import {MODAL_TYPES, useModalStore} from '../stores/modalStore';
@@ -9,6 +9,7 @@ import EscConfirmModal from './Modals/EscConfirmModal';
 import DeleteConfirmationModal from './Modals/DeleteConfirmationModal';
 import PhotoViewer from './PhotoViewer';
 import TripDeleteConfirm from './Modals/TripDeleteConfirm';
+import {stopVoicePlayback} from '../stores/voicePlayerStore';
 
 const SHEET_TYPES = [MODAL_TYPES.DISPLAY, MODAL_TYPES.FORM, MODAL_TYPES.DELETE, MODAL_TYPES.PHOTO];
 
@@ -37,6 +38,13 @@ const PinSheet = () => {
         confirm: t('travel_pins.unsaved_modal.title'),
         'trip-delete': t('travel_pins.trip.delete_title'),
     };
+
+    // 錄音播放的範圍:看同一個點(地圖點內容與照片放大畫面之間切換)時一直播;面板關掉、換到另一個點、
+    // 或換成表單 / 確認畫面時停(決策 24vsz-1 第 11 點)。表單裡的試聽屬於表單那個範圍,離開表單就停。
+    const pinKey = modalData?.pinId ?? modalData?.pin?.id ?? null;
+    const playbackScope = !phase ? null
+        : phase === MODAL_TYPES.DISPLAY || phase === MODAL_TYPES.PHOTO ? `view:${pinKey}` : `${phase}:${pinKey}`;
+    useEffect(() => () => stopVoicePlayback(), [playbackScope]);
 
     const lastTitleRef = useRef('');
     if (phase) lastTitleRef.current = titleOf[phase];

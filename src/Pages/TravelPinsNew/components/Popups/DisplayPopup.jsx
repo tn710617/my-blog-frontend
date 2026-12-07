@@ -8,6 +8,7 @@ import {usePinFromCache} from '../../hooks/useTravelPinsApi';
 import {createModalClasses} from '../../utils/modalStyles';
 import {useAuthStore} from '../../../../stores';
 import PhotoCarousel from './PhotoCarousel';
+import VoiceNotePlayer from '../VoiceNotePlayer';
 import {useTravelTrips} from '../../../../APIs/travel-trips';
 import {useTripDates} from '../Modals/TripField';
 
@@ -34,6 +35,7 @@ const DisplayPopup = () => {
 
     const t = (id) => intl.formatMessage({id});
     const photos = pin.photos || [];
+    const voiceNotes = pin.voice_notes || [];
     const formatDate = (date) => intl.formatDate(new Date(date));
 
     const onFlyTo = () => {
@@ -115,6 +117,22 @@ const DisplayPopup = () => {
                         {t('travel_pins.popup.photo')}
                     </h4>
                     <PhotoCarousel photos={photos} title={pin.title} onOpen={onPhoto}/>
+                </section>
+            )}
+
+            {/* 錄音排在照片正下方:一邊聽一邊滑照片;播放器在 voicePlayerStore,打開照片放大畫面也不停(決策 24vsz-1 第 11 點) */}
+            {voiceNotes.length > 0 && (
+                <section className="space-y-3" data-testid="pin-voice-notes">
+                    <h4 className="text-sm font-bold text-slate-700 uppercase tracking-wide flex items-center gap-2">
+                        <span className="text-base" aria-hidden="true">🎙️</span>
+                        {t('travel_pins.popup.voice_notes')}
+                    </h4>
+                    <ul className="space-y-2">
+                        {voiceNotes.map((note, index) => (
+                            <VoiceNotePlayer key={note.id} noteKey={`pin-${pin.id}-voice-${note.id}`} src={note.url}
+                                             duration={note.duration} index={index}/>
+                        ))}
+                    </ul>
                 </section>
             )}
 

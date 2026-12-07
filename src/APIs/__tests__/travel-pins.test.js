@@ -130,6 +130,7 @@ describe('Travel Pins API Hooks', () => {
           visited_at: '2024-03-15',
           photo_url: 'https://example.com/photo.jpg',
           photos: [{id: 1, url: 'https://example.com/photo.jpg'}],
+          voice_notes: [],
           created_at: '2024-03-15T10:30:00.000000Z',
           updated_at: '2024-03-15T10:30:00.000000Z'
         }
@@ -188,6 +189,7 @@ describe('Travel Pins API Hooks', () => {
         visited_at: '2024-03-15',
         photo_url: 'https://example.com/single.jpg',
         photos: [{id: 1, url: 'https://example.com/single.jpg'}],
+        voice_notes: [],
         created_at: '2024-03-15T10:30:00.000000Z',
         updated_at: '2024-03-15T10:30:00.000000Z'
       });
@@ -594,6 +596,7 @@ describe('Travel Pins API Hooks', () => {
         visited_at: null,
         photo_url: null,
         photos: [],
+        voice_notes: [],
         created_at: '2024-03-15T10:30:00.000000Z',
         updated_at: '2024-03-15T10:30:00.000000Z'
       });

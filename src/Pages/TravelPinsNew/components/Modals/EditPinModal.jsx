@@ -6,6 +6,7 @@ import { useCreateTravelTrip } from '../../../../APIs/travel-trips';
 import { carryOverTripId } from '../../utils/tripCarryOver';
 import { createModalClasses } from '../../utils/modalStyles';
 import PhotoField, { photoItemsFromPin } from './PhotoField';
+import VoiceNoteField, { voiceNoteItemsFromPin } from './VoiceNoteField';
 import PhotoInfoPrompt, { photoDiffers } from './PhotoInfoPrompt';
 import VisibilityField, { VISIBILITY_PRIVATE } from './VisibilityField';
 import TripField from './TripField';
@@ -44,6 +45,14 @@ const EditPinModal = () => {
     setPhotos(next);
     setPhotosChanged(true);
   }, []);
+  // 錄音同照片:這次編輯動過(錄、上傳、移除)才送整份清單(決策 24vsz-1 第 11 點)
+  const [voiceNotes, setVoiceNotes] = useState(() => voiceNoteItemsFromPin(editingPin));
+  const [voiceNotesChanged, setVoiceNotesChanged] = useState(false);
+  const changeVoiceNotes = React.useCallback((next) => {
+    setVoiceNotes(next);
+    setVoiceNotesChanged(true);
+  }, []);
+  const [voiceBusy, setVoiceBusy] = useState(false);
   // 表單上的位置;按了照片提示的「用」會換成照片的拍攝位置(決策 24vsz-1 第 10 點)
   const [coordinates, setCoordinates] = useState(() => modalData?.draft?.coordinates || editingPin?.coordinates || null);
   const [photoSuggestion, setPhotoSuggestion] = useState(null);
@@ -87,6 +96,8 @@ const EditPinModal = () => {
     setVisitedAt(initialVisited);
     setPhotos(draft?.photos ?? photoItemsFromPin(editingPin));
     setPhotosChanged(!!draft?.photosChanged);
+    setVoiceNotes(draft?.voiceNotes ?? voiceNoteItemsFromPin(editingPin));
+    setVoiceNotesChanged(!!draft?.voiceNotesChanged);
     setPhotoSuggestion(draft?.photoSuggestion ?? null);
     setVisibility(draft?.visibility ?? (editingPin?.visibility || VISIBILITY_PRIVATE));
     setTrip(draft && 'trip' in draft ? draft.trip : (editingPin ? { id: editingPin.travel_trip?.id ?? null } : undefined));
@@ -109,6 +120,7 @@ const EditPinModal = () => {
       visibility !== initialRef.visibility ||
       (trip !== undefined && (trip.newName != null || trip.id !== initialRef.tripId)) ||
       photosChanged ||
+      voiceNotesChanged ||
       Boolean(editingPin?.coordinates && coordinates !== editingPin.coordinates)
     );
     const coords = coordinates;
@@ -117,8 +129,8 @@ const EditPinModal = () => {
       ...(capture.locationFallback ? { locationFallback: true } : {}),
       ...(moreOpen ? { moreOpen: true } : {}),
     };
-    updateModalData({ dirty, draft: { title, note, visited_at: visitedAt, photos, photosChanged, photoSuggestion, visibility, trip, coordinates: coords, ...captured } });
-  }, [isOpen, title, note, visitedAt, photos, photosChanged, photoSuggestion, visibility, trip, coordinates, capture, moreOpen, initialRef, updateModalData]);
+    updateModalData({ dirty, draft: { title, note, visited_at: visitedAt, photos, photosChanged, voiceNotes, voiceNotesChanged, photoSuggestion, visibility, trip, coordinates: coords, ...captured } });
+  }, [isOpen, title, note, visitedAt, photos, photosChanged, voiceNotes, voiceNotesChanged, photoSuggestion, visibility, trip, coordinates, capture, moreOpen, initialRef, updateModalData]);
 
   const resizeNote = () => {
     const el = noteRef.current;
@@ -146,6 +158,9 @@ const EditPinModal = () => {
   // 照片跟其他欄位在按儲存時一起送(決策 23vsz-1 第 12 點),送的是排好的整份清單(決策 24vsz-1 第 8 點)。
   // 沒動過照片就不帶:清單一送就是整份取代。
   const photoFields = () => (photosChanged ? { photos } : {});
+  // 錄音一樣按儲存才進主機;按取消什麼都不送,主機上不留這次錄的檔(決策 24vsz-1 第 11 點、決策 23vsz-1 第 12 點)
+  const voiceNoteFields = () => (voiceNotesChanged ? { voice_notes: voiceNotes } : {});
+  const busy = photoBusy || voiceBusy;
 
   // 加照片時讀到拍攝地點或時間,而且與表單上現在的不同,才問要不要套用;不自動蓋(決策 24vsz-1 第 10 點)。
   const onPhotoInfo = React.useCallback((info) => {
@@ -181,7 +196,7 @@ const EditPinModal = () => {
 
   // 儲存失敗要明講(決策 24vsz-1 第 6 點):表單不關、填的與選的都留著,顯示沒有送出與「再試一次」。
   const save = async () => {
-    if (photoBusy || saving) return;
+    if (busy || saving) return;
     if (!coordinates || coordinates.length !== 2) return;
 
     setSaving(true);
@@ -192,6 +207,7 @@ const EditPinModal = () => {
         note,
         visited_at: fromDateInput(visitedAt) || new Date().toISOString().slice(0,10),
         ...photoFields(),
+        ...voiceNoteFields(),
         visibility,
         travel_trip_id: await resolveTripId(),
         coordinates,
@@ -224,7 +240,7 @@ const EditPinModal = () => {
 
   const t = (id) => intl.formatMessage({ id });
 
-  // 第一屏只有加照片、寫一句、儲存與取消;標題、日期、可見性、旅程與座標收在預設收合的「更多」(決策 24vsz-1 第 3 點)。
+  // 第一屏只有加照片、錄音、寫一句、儲存與取消;標題、日期、可見性、旅程與座標收在預設收合的「更多」(決策 24vsz-1 第 3 點)。
   return (
         <form onSubmit={onSubmit} className="pt-2 space-y-5" noValidate>
           {capture.locationFallback && (
@@ -239,6 +255,8 @@ const EditPinModal = () => {
           {photoSuggestion && (
             <PhotoInfoPrompt suggestion={photoSuggestion} onApply={applyPhotoSuggestion} onDismiss={() => setPhotoSuggestion(null)} />
           )}
+
+          <VoiceNoteField value={voiceNotes} onChange={changeVoiceNotes} onBusyChange={setVoiceBusy} />
 
           <div className="space-y-3">
             <label htmlFor="pin-note" className="flex items-center gap-2">
@@ -336,7 +354,7 @@ const EditPinModal = () => {
               <button
                 type="button"
                 onClick={save}
-                disabled={saving || photoBusy}
+                disabled={saving || busy}
                 className="min-h-[44px] shrink-0 rounded-lg bg-red-600 px-4 font-semibold text-white select-none transition-colors hover:bg-red-700 active:bg-red-800 disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
               >
                 {t('travel_pins.form.retry_button')}
@@ -348,7 +366,7 @@ const EditPinModal = () => {
             <button type="button" onClick={onCancel} className={createModalClasses.button('secondary')}>
               {t('travel_pins.form.cancel_button')}
             </button>
-            <button type="submit" disabled={photoBusy || saving} className={`${createModalClasses.button('primary')} disabled:opacity-60`}>
+            <button type="submit" disabled={busy || saving} className={`${createModalClasses.button('primary')} disabled:opacity-60`}>
               {saving ? t('travel_pins.form.saving') : editingPin ? t('travel_pins.form.update_button') : t('travel_pins.form.save_button')}
             </button>
           </div>

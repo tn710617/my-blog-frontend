@@ -26,6 +26,8 @@ const transformPinFromAPI = (apiPin) => {
         photo_url: apiPin.photo_url,
         // 照先後排好、第一張是封面(決策 24vsz-1 第 8 點);每張 {id, url}
         photos: Array.isArray(apiPin.photos) ? apiPin.photos : [],
+        // 照先後排好的錄音,每段 {id, url, duration}(秒;決策 24vsz-1 第 11 點)
+        voice_notes: Array.isArray(apiPin.voice_notes) ? apiPin.voice_notes : [],
         visibility: apiPin.visibility,
         recorded_at: apiPin.recorded_at,
         day_order: apiPin.day_order, // 同一天之內的手動順序,null = 沒排過(決策 24vsz-1 第 22 點)
@@ -43,6 +45,9 @@ const photoItemToAPI = (photo) => {
     return {url: photo.url};
 };
 
+// 一段錄音在請求裡的樣子:原有的用 id 留下、這次錄的或選的檔用 file + duration(後端〈Voice notes〉)
+const voiceNoteItemToAPI = (note) => (note.file ? {file: note.file, duration: note.duration} : {id: note.id});
+
 // Helper function to transform frontend data to API format
 // 照片清單只在呼叫的人帶了 photos 才送:一送就是整份取代,清單裡沒有的那幾張後端會刪掉、連檔一起(決策 24vsz-1 第 8 點、決策 23vsz-1 第 12 點)。
 const transformPinToAPI = (frontendPin) => {
@@ -51,6 +56,8 @@ const transformPinToAPI = (frontendPin) => {
         note: frontendPin.note || null,
         visited_at: frontendPin.visited_at || null,
         ...(Array.isArray(frontendPin.photos) ? {photos: frontendPin.photos.map(photoItemToAPI)} : {}),
+        // 錄音同照片:帶了才送,一送就是整份取代(決策 24vsz-1 第 11 點、決策 23vsz-1 第 12 點)
+        ...(Array.isArray(frontendPin.voice_notes) ? {voice_notes: frontendPin.voice_notes.map(voiceNoteItemToAPI)} : {}),
         ...(frontendPin.visibility ? {visibility: frontendPin.visibility} : {}),
         // 貓掌現場記的點帶按下那一刻、套用了照片的點帶拍攝時間(決策 24vsz-1 第 7、10 點);其餘不帶,後端保留原值
         ...(frontendPin.recorded_at ? {recorded_at: frontendPin.recorded_at} : {}),
@@ -62,20 +69,33 @@ const transformPinToAPI = (frontendPin) => {
 
 const MULTIPART = {headers: {'Content-Type': 'multipart/form-data'}};
 
-const hasPhotoFile = (frontendPin) => Array.isArray(frontendPin.photos) && frontendPin.photos.some((photo) => photo.file);
+const hasUploadFile = (frontendPin) => ['photos', 'voice_notes'].some((field) =>
+    Array.isArray(frontendPin[field]) && frontendPin[field].some((item) => item.file));
 
-// 帶照片檔時整張表單改用 multipart 送,每張照片是 photos[<順序>][id|url|file];修改用 POST + _method=PUT,
-// 因為 PHP 只在 POST 解析 multipart(後端 TRAVEL_PINS_FRONTEND_API_GUIDE.md〈Photos〉)。
-const toPhotoForm = (frontendPin, {isUpdate = false} = {}) => {
+// 帶照片檔或錄音檔時整張表單改用 multipart 送,每張照片是 photos[<順序>][id|url|file]、每段錄音是
+// voice_notes[<順序>][id] 或 voice_notes[<順序>][file] + [duration];修改用 POST + _method=PUT,
+// 因為 PHP 只在 POST 解析 multipart(後端 TRAVEL_PINS_FRONTEND_API_GUIDE.md〈Photos〉〈Voice notes〉)。
+// 清單帶了但是空的(全部移除)送空字串,後端當成空清單。
+const toUploadForm = (frontendPin, {isUpdate = false} = {}) => {
     const form = new FormData();
-    const {photos, ...fields} = transformPinToAPI(frontendPin);
+    const {photos, voice_notes: voiceNotes, ...fields} = transformPinToAPI(frontendPin);
     Object.entries(fields).forEach(([key, value]) => {
         form.append(key, value ?? '');
     });
-    photos.forEach((photo, index) => {
+    if (photos?.length === 0) form.append('photos', '');
+    (photos || []).forEach((photo, index) => {
         if (photo.file) form.append(`photos[${index}][file]`, photo.file, photo.file.name || 'photo.jpg');
         else if (photo.id != null) form.append(`photos[${index}][id]`, String(photo.id));
         else form.append(`photos[${index}][url]`, photo.url);
+    });
+    if (voiceNotes?.length === 0) form.append('voice_notes', '');
+    (voiceNotes || []).forEach((note, index) => {
+        if (note.file) {
+            form.append(`voice_notes[${index}][file]`, note.file, note.file.name || 'voice-note.m4a');
+            form.append(`voice_notes[${index}][duration]`, String(note.duration));
+        } else {
+            form.append(`voice_notes[${index}][id]`, String(note.id));
+        }
     });
     if (isUpdate) form.append('_method', 'PUT');
     return form;
@@ -127,8 +147,8 @@ export function useCreateTravelPin() {
                 throw new Error('Authentication required');
             }
 
-            const response = hasPhotoFile(pinData)
-                ? await axios.post('travel-pins', toPhotoForm(pinData), MULTIPART)
+            const response = hasUploadFile(pinData)
+                ? await axios.post('travel-pins', toUploadForm(pinData), MULTIPART)
                 : await axios.post('travel-pins', transformPinToAPI(pinData));
             return transformPinFromAPI(response.data.data);
         },
@@ -180,8 +200,8 @@ export function useUpdateTravelPin() {
                 throw new Error('Authentication required');
             }
 
-            const response = hasPhotoFile(pinData)
-                ? await axios.post(`travel-pins/${id}`, toPhotoForm(pinData, {isUpdate: true}), MULTIPART)
+            const response = hasUploadFile(pinData)
+                ? await axios.post(`travel-pins/${id}`, toUploadForm(pinData, {isUpdate: true}), MULTIPART)
                 : await axios.put(`travel-pins/${id}`, transformPinToAPI(pinData));
             return transformPinFromAPI(response.data.data);
         },
