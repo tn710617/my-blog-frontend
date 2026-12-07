@@ -369,7 +369,7 @@ const SymbolsManager = () => {
           source: SOURCE_ID,
           filter: ['has', 'point_count'],
           layout: {
-            'text-field': ['get', 'point_count_abbreviated'],
+            'text-field': ['to-string', ['get', 'point_count']],
             'text-font': ['DIN Pro Medium', 'Arial Unicode MS Bold'],
             'text-size': 15,
             'text-allow-overlap': true,

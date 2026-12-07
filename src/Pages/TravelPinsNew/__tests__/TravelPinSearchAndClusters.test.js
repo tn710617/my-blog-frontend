@@ -384,7 +384,24 @@ describe('地圖縮小時鄰近的點收成一顆帶數字的圓(決策 24vsz-1 
         await waitFor(() => expect(fakeMap.layers.get(CLUSTER_LAYER_ID)).toBeDefined())
         expect(fakeMap.layers.get('travel-pins-layer').filter).toEqual(['!', ['has', 'point_count']])
         expect(fakeMap.layers.get(CLUSTER_LAYER_ID).filter).toEqual(['has', 'point_count'])
-        expect(fakeMap.layers.get('travel-pins-cluster-count').layout['text-field']).toEqual(['get', 'point_count_abbreviated'])
+        expect(fakeMap.layers.get('travel-pins-cluster-count').layout['text-field']).toEqual(['to-string', ['get', 'point_count']])
+    })
+
+    it('一千個點以上的圓,數字照樣是精確的點數,不縮寫成 1k', async () => {
+        // 京都附近 1200 個點,彼此相距不到幾十公尺
+        const many = Array.from({length: 1200}, (_, i) => apiPin(100 + i, {
+            latitude: (35 + (i % 40) * 0.0001).toFixed(4), longitude: (135.77 + Math.floor(i / 40) * 0.0001).toFixed(4),
+        }))
+        pinsForRequest = () => many
+        renderPage()
+        await waitFor(() => expect(fakeMap.sourceSpecs.get(SOURCE_ID)?.data.features).toHaveLength(1200))
+        await waitFor(() => expect(fakeMap.layers.get('travel-pins-cluster-count')).toBeDefined())
+
+        const [cluster] = clustersFromSource(fakeMap.sourceSpecs.get(SOURCE_ID), 5).filter((f) => f.properties.cluster)
+        // 圖層的 text-field 是 Mapbox 的運算式;這裡只認它用到的 get 與 to-string 兩種,拿圓的屬性算出圓上會寫的字
+        const evaluate = (expr, props) => (expr[0] === 'get' ? props[expr[1]] : String(evaluate(expr[1], props)))
+        const label = evaluate(fakeMap.layers.get('travel-pins-cluster-count').layout['text-field'], cluster.properties)
+        expect(label).toBe('1200')
     })
 
     it('點那顆圓:地圖放大到那一區(以圓為中心、到它分得開的那一層),不開新增表單', async () => {
