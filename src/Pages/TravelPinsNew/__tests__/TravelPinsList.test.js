@@ -126,7 +126,7 @@ beforeEach(() => {
         http.put('*/travel-pins/day-order', async ({request}) => {
             const body = await request.json()
             writes.push({method: 'PUT', url: 'day-order', body})
-            return HttpResponse.json({data: body.pin_ids.map((id, i) => ({...PINS.find((p) => p.id === id), day_order: i + 1}))})
+            return HttpResponse.json({data: body.pin_ids.map((id, i) => ({...pinsForRequest().find((p) => p.id === id), day_order: i + 1}))})
         }),
         http.put('*/travel-pins/:id', async ({request, params}) => {
             const body = await request.json()
@@ -316,6 +316,36 @@ describe('顯示一趟旅程(接口;決策 24vsz-1 第 22 點)', () => {
         act(() => showTrip(null))
         await waitFor(() => expect(fakeMap.layers.has(TRIP_ROUTE_LAYER_ID)).toBe(false))
     })
+
+    it('showTrip 比地圖點與旅程先到:資料回來、那一段出現時清單仍捲到那一趟的段落', async () => {
+        mockViewport('desktop')
+        let release
+        const gate = new Promise((resolve) => { release = resolve })
+        server.use(
+            http.get('*/travel-pins', async () => { await gate; return HttpResponse.json({data: pinsForRequest()}) }),
+            http.get('*/travel-trips', async () => { await gate; return HttpResponse.json({data: [TOKYO, KYOTO]}) }),
+        )
+        const original = Element.prototype.getBoundingClientRect
+        Element.prototype.getBoundingClientRect = function rect() {
+            if (this.dataset?.testid === 'pin-list') return {top: 100, bottom: 600}
+            if (this.dataset?.section === 'trip-11') return {top: 900, bottom: 1000}
+            return {top: 0, bottom: 0}
+        }
+        try {
+            renderPage()
+            act(() => showTrip(11))
+            expect(list().querySelector('section[data-section="trip-11"]')).toBeNull()
+            expect(Element.prototype.scrollBy).not.toHaveBeenCalled()
+
+            release()
+
+            await within(list()).findByText('Pin 4')
+            await waitFor(() => expect(Element.prototype.scrollBy).toHaveBeenLastCalledWith({top: 800, behavior: 'smooth'}))
+            expect(Element.prototype.scrollBy.mock.contexts).toContain(screen.getByTestId('pin-list'))
+        } finally {
+            Element.prototype.getBoundingClientRect = original
+        }
+    })
 })
 
 describe('旅程的顯示區(接口;決策 24vsz-1 第 13、14、19、21 點)', () => {
@@ -407,6 +437,36 @@ describe('同一天之內的拖曳排序(決策 24vsz-1 第 22 點)', () => {
         expect(writes).toEqual([])
         const order = [...list().querySelectorAll('section[data-section="trip-10"] [data-pin-id]')].map((li) => li.dataset.pinId)
         expect(order).toEqual(['1', '2', '3'])
+    })
+
+    it('同一天分在不同段(旅程段與年份段)的點也能互拖,送出那一天全部的點;拖到別天仍不送', async () => {
+        // 7 與京都的 1、2 同一天(4/1),但不屬於任何一趟,在「2027 年」那一段
+        const extra = apiPin(7, {visited_at: '2027-04-01'})
+        pinsForRequest = () => [...PINS, extra].reverse()
+        mockViewport('desktop')
+        useAuthStore.setState({isLoggedIn: true})
+        renderPage()
+        const loner = await findItem(7)
+        const first = await findItem(1)
+        expect(loner.dataset.section).not.toBe(first.dataset.section)
+        const handle = within(loner).getByRole('button', {name: /拖曳/})
+
+        dragOnto(handle, await findItem(5))
+        await new Promise((resolve) => setTimeout(resolve, 50))
+        expect(writes).toEqual([])
+
+        dragOnto(handle, first)
+
+        await waitFor(() => expect(writes).toHaveLength(1))
+        expect(writes[0]).toEqual({method: 'PUT', url: 'day-order', body: {visited_at: '2027-04-01', pin_ids: [7, 1, 2]}})
+        // 存完之後兩段裡同一天的先後與送出的一致:京都段 1 在 2 前,而 7 排在那一天的第一個
+        await waitFor(() => {
+            const order = [...list().querySelectorAll('section[data-section="trip-10"] [data-pin-id]')].map((li) => li.dataset.pinId)
+            expect(order).toEqual(['1', '2', '3'])
+        })
+        fireEvent.keyDown(within(await findItem(1)).getByRole('button', {name: /拖曳/}), {key: 'ArrowUp'})
+        await waitFor(() => expect(writes).toHaveLength(2))
+        expect(writes[1].body).toEqual({visited_at: '2027-04-01', pin_ids: [1, 7, 2]})
     })
 
     it('把手也收方向鍵;未登入沒有把手', async () => {

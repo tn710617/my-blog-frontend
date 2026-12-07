@@ -9,6 +9,7 @@ import {useListStore} from '../../stores/listStore';
 import {useModalStore} from '../../stores/modalStore';
 import {useFocusPin} from '../../hooks/useFocusPin';
 import {buildPinSections} from '../../utils/pinSections';
+import {sortPins} from '../../utils/pinOrder';
 import {useTripDates} from '../Modals/TripField';
 import TripPanel from '../TripPanel';
 import PinListItem from './PinListItem';
@@ -58,6 +59,13 @@ const PinList = () => {
     const highlightedId = isDesktop ? openPinId : null;
 
     const sections = useMemo(() => buildPinSections(pins, trips), [pins, trips]);
+    // 同一天的全部點(不分段)照現在的先後:手動順序是一天一份,同一天分在旅程段與年份段、或兩趟旅程裡的點也互相排
+    const dayIdsOf = useMemo(() => {
+        const byDay = new Map();
+        sortPins(pins).forEach((pin) => byDay.set(pin.visited_at, [...(byDay.get(pin.visited_at) || []), pin.id]));
+        return byDay;
+    }, [pins]);
+    const shownSectionReady = sections.some((section) => section.key === `trip-${shownTripId}`);
     const {handleProps, dragStateOf} = useDayDrag({onReorder: (variables) => saveDayOrder.mutate(variables)});
     const listRef = useRef(null);
 
@@ -72,11 +80,12 @@ const PinList = () => {
         scrollWithinList(listRef.current, listRef.current?.querySelector(`li[data-pin-id="${highlightedId}"]`), 'nearest');
     }, [highlightedId]);
 
-    // 顯示一趟旅程時清單捲到那一趟的段落(接口:stores/listStore.js 的 showTrip)
+    // 顯示一趟旅程時清單捲到那一趟的段落(接口:stores/listStore.js 的 showTrip)。
+    // showTrip 可能在地圖點與旅程還沒回來時就被呼叫(下游票在頁面一打開時呼叫),所以那一段出現的那一刻也要捲一次。
     useEffect(() => {
-        if (shownTripId == null) return;
+        if (shownTripId == null || !shownSectionReady) return;
         scrollWithinList(listRef.current, listRef.current?.querySelector(`section[data-section="trip-${shownTripId}"]`), 'start');
-    }, [shownTripId]);
+    }, [shownTripId, shownSectionReady]);
 
     const onTripTitle = (tripId) => {
         const showing = shownTripId !== tripId;
@@ -88,12 +97,12 @@ const PinList = () => {
     const canDrag = isLoggedIn && !selectMode;
 
     const renderPins = (section) => section.pins.map((pin) => {
-        const dayIds = section.pins.filter((p) => p.visited_at === pin.visited_at).map((p) => p.id);
+        const dayIds = dayIdsOf.get(pin.visited_at) || [pin.id];
         const handle = canDrag && dayIds.length > 1 ? (
             <button
                 type="button"
                 aria-label={t('travel_pins.list.drag_handle', {title: pin.title})}
-                {...handleProps({pin, section: section.key, dayIds})}
+                {...handleProps({pin, dayIds})}
                 className={`flex min-h-11 w-11 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg text-slate-400 select-none hover:bg-slate-100 hover:text-slate-600 active:cursor-grabbing active:bg-slate-200 ${FOCUS}`}
             >
                 <span aria-hidden="true">⠿</span>
