@@ -4,13 +4,14 @@ import removeMarkdown from 'remove-markdown';
 import {FOCUS} from './listClass';
 
 // 清單的一則(決策 24vsz-1 第 21 點):封面縮圖(回應的 photo_url 就是第一張,沒有照片時是佔位圖)、標題、造訪日期、
-// 筆記前兩行;只有自己看的點有鎖頭(訪客拿不到這種點,所以只有管理者看得到)。
+// 筆記前兩行;只有自己看的點有鎖頭(訪客拿不到這種點,所以只有管理者看得到);有錄音的點在鎖頭旁邊多一個麥克風(票 43vsz)。
 // 選取模式時左邊多一格勾選,點整列是勾 / 取消;管理者在同一天有兩則以上時右邊多一個拖曳把手(dragHandle)。
 const PinListItem = ({pin, sectionKey, highlighted, selectMode, selected, onToggleSelected, onOpen, dragHandle, dragState}) => {
     const intl = useIntl();
     const t = (id, values) => intl.formatMessage({id}, values);
     const note = pin.note ? removeMarkdown(pin.note).trim() : '';
     const isPrivate = pin.visibility === 'private';
+    const voiceCount = pin.voice_notes?.length || 0;
 
     return (
         <li
@@ -49,6 +50,12 @@ const PinListItem = ({pin, sectionKey, highlighted, selectMode, selected, onTogg
                             <span data-testid="pin-list-lock" title={t('travel_pins.visibility.private')}>
                                 <span aria-hidden="true">🔒</span>
                                 <span className="sr-only">{t('travel_pins.visibility.private')}</span>
+                            </span>
+                        )}
+                        {voiceCount > 0 && (
+                            <span data-testid="pin-list-voice" title={t('travel_pins.voice.list_badge', {count: voiceCount})}>
+                                <span aria-hidden="true">🎙️</span>
+                                <span className="sr-only">{t('travel_pins.voice.list_badge', {count: voiceCount})}</span>
                             </span>
                         )}
                         <span className="truncate font-medium text-slate-900">{pin.title}</span>

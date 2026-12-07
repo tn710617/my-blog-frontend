@@ -484,6 +484,7 @@
   "travel_pins.voice.unsupported": "This browser can't record in a web page. Record with your phone's recorder app, then use Upload audio.",
   "travel_pins.voice.record_failed": "Recording didn't start. Try again, or use Upload audio.",
   "travel_pins.voice.reading": "Reading the audio file…",
+  "travel_pins.voice.list_badge": "{count, plural, one {# voice note} other {# voice notes}}",
   "travel_pins.voice.waiting_mic": "Waiting for the microphone… If your browser asks whether this page may use it, choose Allow.",
   "travel_pins.voice.file_too_long": "This file is {length} long, over {minutes} minutes, so it wasn't added.",
   "travel_pins.voice.file_too_large": "This file is over {mb} MB, so it wasn't added.",

@@ -240,6 +240,23 @@ describe('分段與每一則(決策 24vsz-1 第 21 點)', () => {
         expect(within(await findItem(3)).getByTestId('pin-list-lock')).toHaveTextContent(zh['travel_pins.visibility.private'])
         expect(within(await findItem(2)).queryByTestId('pin-list-lock')).toBeNull()
     })
+
+    it('有錄音的點,標題那一列(鎖頭旁邊)有一個小圖示並講出幾段;沒有錄音的沒有(上游交辦,來自票 45vsz;票 43vsz)', async () => {
+        mockViewport('desktop')
+        useAuthStore.setState({isLoggedIn: true})
+        const notes = [{id: 71, url: 'https://example.com/a.m4a', duration: 12}, {id: 72, url: 'https://example.com/b.m4a', duration: 30}]
+        server.use(http.get('*/travel-pins', () => HttpResponse.json({data: PINS.map((pin) => (
+            pin.id === 3 ? {...pin, voice_notes: notes} : pin.id === 1 ? {...pin, voice_notes: []} : pin))})))
+        renderPage()
+
+        const withVoice = await findItem(3)
+        const badge = within(withVoice).getByTestId('pin-list-voice')
+        expect(badge).toHaveTextContent('有 2 段錄音')
+        expect(badge).toHaveAttribute('title', '有 2 段錄音')
+        expect(badge.parentElement).toBe(within(withVoice).getByTestId('pin-list-lock').parentElement)
+        expect(within(await findItem(1)).queryByTestId('pin-list-voice')).toBeNull()
+        expect(within(await findItem(2)).queryByTestId('pin-list-voice')).toBeNull()
+    })
 })
 
 describe('清單與地圖連動(決策 24vsz-1 第 21 點)', () => {

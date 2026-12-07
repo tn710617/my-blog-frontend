@@ -486,6 +486,7 @@
   "travel_pins.voice.unsupported": "這個瀏覽器不支援在網頁裡錄音。可以改用手機內建的錄音 App 錄好,再按「上傳音檔」。",
   "travel_pins.voice.record_failed": "錄音沒有開始,請再試一次,或改用「上傳音檔」。",
   "travel_pins.voice.reading": "讀取音檔中…",
+  "travel_pins.voice.list_badge": "有 {count} 段錄音",
   "travel_pins.voice.waiting_mic": "等待麥克風⋯瀏覽器問要不要讓這個網頁使用麥克風時,請按允許。",
   "travel_pins.voice.file_too_long": "這個音檔長 {length},超過 {minutes} 分鐘,沒有加進來。",
   "travel_pins.voice.file_too_large": "這個音檔超過 {mb} MB,沒有加進來。",
