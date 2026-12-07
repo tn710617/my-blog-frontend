@@ -169,6 +169,9 @@ describe('清單在兩種寬度的擺法(決策 24vsz-1 第 21 點)', () => {
         renderPage()
         expect(screen.queryByTestId('travel-pins-list')).toBeNull()
         expect(screen.getByTestId('travel-pins-map-area')).toBeVisible()
+        expect(screen.getByRole('tablist')).toBeVisible()
+        expect(screen.getByRole('tab', {name: zh['travel_pins.list.view_map']})).toHaveAttribute('aria-selected', 'true')
+        expect(screen.getByRole('tab', {name: zh['travel_pins.list.view_list']})).toHaveAttribute('aria-selected', 'false')
 
         fireEvent.click(screen.getByRole('tab', {name: zh['travel_pins.list.view_list']}))
 
@@ -180,6 +183,11 @@ describe('清單在兩種寬度的擺法(決策 24vsz-1 第 21 點)', () => {
         fireEvent.click(screen.getByRole('tab', {name: zh['travel_pins.list.view_map']}))
         expect(screen.getByTestId('travel-pins-map-area')).toBeVisible()
         expect(fakeMap.resize).toHaveBeenCalled()
+        // 資料回來之後切回地圖:切換列照樣在、可再切到清單
+        expect(screen.getByRole('tablist')).toBeVisible()
+        expect(screen.getByRole('tab', {name: zh['travel_pins.list.view_map']})).toHaveAttribute('aria-selected', 'true')
+        fireEvent.click(screen.getByRole('tab', {name: zh['travel_pins.list.view_list']}))
+        expect(list()).toBeVisible()
     })
 
     it('電腦寬:清單在左欄、地圖在右邊,兩者同時可見,沒有切換', async () => {
