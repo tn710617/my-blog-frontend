@@ -119,7 +119,7 @@ beforeEach(() => {
     pinsForRequest = () => [...PINS].reverse()
     fakeMap = makeFakeMap()
     window.history.replaceState(null, '', '/travel-pins-new')
-    Element.prototype.scrollIntoView = vi.fn()
+    Element.prototype.scrollBy = vi.fn()
     server.use(
         http.get('*/travel-pins', () => HttpResponse.json({data: pinsForRequest()})),
         http.get('*/travel-trips', () => HttpResponse.json({data: [TOKYO, KYOTO]})),
@@ -241,13 +241,17 @@ describe('清單與地圖連動(決策 24vsz-1 第 21 點)', () => {
         renderPage()
         const item = await findItem(6)
         expect(item).not.toHaveAttribute('aria-current')
+        screen.getByTestId('pin-list').getBoundingClientRect = () => ({top: 0, bottom: 500})
+        item.getBoundingClientRect = () => ({top: 700, bottom: 800})
 
         // 地圖上的足跡被點到時 SymbolsManager 走 openPinPopup → openModal('display'),這裡直接觸發同一件事
         act(() => useModalStore.getState().openModal('display', {pin: {id: 6, title: 'Pin 6'}, pinId: 6}))
 
         await waitFor(() => expect(item).toHaveAttribute('aria-current', 'true'))
         expect(item).toHaveClass('bg-indigo-50')
-        expect(Element.prototype.scrollIntoView.mock.contexts).toContain(item)
+        // 那一則在清單可見範圍下面 300px:清單自己往下捲剛好讓它露出來,不捲整頁
+        expect(Element.prototype.scrollBy.mock.contexts).toContain(screen.getByTestId('pin-list'))
+        expect(Element.prototype.scrollBy).toHaveBeenLastCalledWith({top: 300, behavior: 'smooth'})
     })
 
     it('手機寬不做「點地圖 → 清單標示」這個方向', async () => {
@@ -297,12 +301,15 @@ describe('顯示一趟旅程(接口;決策 24vsz-1 第 22 點)', () => {
 
         fireEvent.click(screen.getByTestId('trip-title-10'))
         await waitFor(() => expect(fakeMap.layers.has(TRIP_ROUTE_LAYER_ID)).toBe(true))
+        screen.getByTestId('pin-list').getBoundingClientRect = () => ({top: 100, bottom: 600})
+        list().querySelector('section[data-section="trip-11"]').getBoundingClientRect = () => ({top: 900, bottom: 1000})
 
         act(() => showTrip(11))
         // 東京只有一個點:沒有線,地圖縮放到那個點
         await waitFor(() => expect(fakeMap.layers.has(TRIP_ROUTE_LAYER_ID)).toBe(false))
         expect(fakeMap.fitBounds).toHaveBeenLastCalledWith([coordsOf(4), coordsOf(4)], expect.anything())
-        expect(Element.prototype.scrollIntoView.mock.contexts).toContain(list().querySelector('section[data-section="trip-11"]'))
+        expect(Element.prototype.scrollBy.mock.contexts).toContain(screen.getByTestId('pin-list'))
+        expect(Element.prototype.scrollBy).toHaveBeenLastCalledWith({top: 800, behavior: 'smooth'})
 
         act(() => showTrip(10))
         await waitFor(() => expect(fakeMap.layers.has(TRIP_ROUTE_LAYER_ID)).toBe(true))

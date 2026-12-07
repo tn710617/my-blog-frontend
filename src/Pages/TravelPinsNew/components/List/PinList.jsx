@@ -16,6 +16,22 @@ import SelectionBar from './SelectionBar';
 import {useDayDrag} from './useDayDrag';
 import {FOCUS, QUIET} from './listClass';
 
+// 段標題黏在清單上方(sticky)的高度,捲到一則時讓它露在標題底下
+const STICKY_HEADER_PX = 56;
+
+// 只捲清單自己這一格:scrollIntoView 會連整頁一起捲,把清單的頁首推出畫面。
+// 'start' 讓那一段頂到清單最上面;'nearest' 只在那一則不在可見範圍時捲最少的距離。
+const scrollWithinList = (container, el, align) => {
+    if (!container || !el) return;
+    const box = container.getBoundingClientRect();
+    const rect = el.getBoundingClientRect();
+    let delta = 0;
+    if (align === 'start') delta = rect.top - box.top;
+    else if (rect.top < box.top + STICKY_HEADER_PX) delta = rect.top - box.top - STICKY_HEADER_PX;
+    else if (rect.bottom > box.bottom) delta = rect.bottom - box.bottom;
+    if (delta !== 0) container.scrollBy?.({top: delta, behavior: 'smooth'});
+};
+
 // 旅遊地圖的清單(決策 24vsz-1 第 21、22 點,票 45vsz):手機寬是「清單」那一頁、電腦寬是左欄。
 // 分段與段內順序在 utils/pinSections.js、utils/pinOrder.js;點一則 → useFocusPin;點旅程段標題 → 顯示 / 拿掉那一趟的路線;
 // 電腦寬點了地圖上的足跡(面板打開那個點)→ 這裡捲到那一則並標示。登入後有「選取」模式與同一天之內的拖曳排序。
@@ -53,13 +69,13 @@ const PinList = () => {
     // 電腦寬:點了地圖上的足跡,左欄捲到那一則(決策 24vsz-1 第 21 點;手機寬不做這個方向)
     useEffect(() => {
         if (highlightedId == null) return;
-        listRef.current?.querySelector(`[data-pin-id="${highlightedId}"]`)?.scrollIntoView?.({block: 'nearest', behavior: 'smooth'});
+        scrollWithinList(listRef.current, listRef.current?.querySelector(`li[data-pin-id="${highlightedId}"]`), 'nearest');
     }, [highlightedId]);
 
     // 顯示一趟旅程時清單捲到那一趟的段落(接口:stores/listStore.js 的 showTrip)
     useEffect(() => {
         if (shownTripId == null) return;
-        listRef.current?.querySelector(`[data-section="trip-${shownTripId}"]`)?.scrollIntoView?.({block: 'start', behavior: 'smooth'});
+        scrollWithinList(listRef.current, listRef.current?.querySelector(`section[data-section="trip-${shownTripId}"]`), 'start');
     }, [shownTripId]);
 
     const onTripTitle = (tripId) => {
