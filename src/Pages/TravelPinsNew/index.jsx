@@ -10,6 +10,11 @@ import TravelPinsSearchBar from './components/TravelPinsSearchBar';
 import LocationButton from './components/LocationButton';
 import PlacePinButton from './components/PlacePinButton';
 import PinNotFoundNotice from './components/PinNotFoundNotice';
+import PinList from './components/List/PinList';
+import ViewToggle from './components/ViewToggle';
+import TripRoute from './components/TripRoute';
+import SelectedTripCard from './components/SelectedTripCard';
+import {useListStore} from './stores/listStore';
 import MapboxCooperativeGesturesOverlay from '../../Components/MapboxCooperativeGesturesOverlay';
 import {useFlyToSearchResult} from './hooks/useFlyToSearchResult';
 import {locateOnce, useGeolocation} from './hooks/useGeolocation';
@@ -207,50 +212,85 @@ const TravelPinsNew = () => {
             : {coordinates: centerCoordinates, recorded_at: recordedAt, locationFallback: true});
     }, [isDesktop, isLoggedIn, mapInstance, openNewPinForm, setShowLoginModal]);
 
-    // 地圖佔滿頁首與底部導覽之間,用 100dvh 扣掉兩者的高度與安全區(決策 23vsz-1 第 3 點)。
+    // 清單(決策 24vsz-1 第 21 點):手機寬上方「地圖 / 清單」切換,選清單時清單佔滿原本地圖的區域、地圖區塊(連同浮動按鈕)
+    // 藏起來但不卸下,地圖不必重新載入;電腦寬清單固定在左欄、地圖在右邊。
+    const view = useListStore((s) => s.view);
+    const showList = isDesktop || view === 'list';
+    const hideMap = !isDesktop && view === 'list';
+
+    // 手機寬地圖從藏起來切回來時重新量一次大小
+    React.useEffect(() => {
+        if (!hideMap) {
+            try { mapInstance?.resize?.(); } catch {}
+        }
+    }, [hideMap, mapInstance]);
+
+    // 離開地圖頁時清單回到預設(地圖、沒選旅程、不在選取模式)
+    React.useEffect(() => () => useListStore.getState().reset(), []);
+
+    // 整個頁面佔滿頁首與底部導覽之間,用 100dvh 扣掉兩者的高度與安全區(決策 23vsz-1 第 3 點)。
     return (
         <>
             <div
-                data-testid="travel-pins-map-area"
-                className="relative isolate overflow-hidden h-[calc(100dvh-3.5rem-56px-env(safe-area-inset-top)-env(safe-area-inset-bottom))] lg:h-[calc(100dvh-4rem-env(safe-area-inset-top))]"
+                data-testid="travel-pins-page"
+                className="flex flex-col h-[calc(100dvh-3.5rem-56px-env(safe-area-inset-top)-env(safe-area-inset-bottom))] lg:flex-row lg:h-[calc(100dvh-4rem-env(safe-area-inset-top))]"
             >
-                <MapContainer/>
-                <MapLoadingIndicator/>
-
-                {/* 搜尋框浮在地圖上方、不在全站頁首(決策 23vsz-1 第 5 點) */}
-                <div
-                    className="absolute top-3 inset-x-3 pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] lg:inset-x-auto lg:left-6 lg:top-4 lg:w-96"
-                    style={{zIndex: Z_INDEX.SEARCH}}
-                >
-                    <TravelPinsSearchBar onLocationSelect={flyToSearchResult}/>
-                </div>
-
-                <PinNotFoundNotice/>
-
-                <MobileGestureToggle/>
-
-                {/* SymbolLayer-based pins (no backside flicker) */}
-                <SymbolsManager/>
-
-                {isLoggedIn && (
-                    <PlacePinButton
-                        onPlacePin={handlePlacePin}
-                        disabled={!mapInstance}
-                        isLocating={isLocatingPin}
-                    />
+                {!isDesktop && <ViewToggle/>}
+                {showList && (
+                    <aside
+                        data-testid="travel-pins-list"
+                        aria-label={intl.formatMessage({id: 'travel_pins.list.view_list'})}
+                        className="min-h-0 flex-1 bg-white lg:w-96 lg:flex-none lg:border-r lg:border-slate-200"
+                    >
+                        <PinList/>
+                    </aside>
                 )}
-                <LocationButton
-                    isLocating={isLocating}
-                    locationError={locationError}
-                    onGetCurrentLocation={handleGetCurrentLocation}
-                    onClearLocationError={clearLocationError}
-                />
+                <div
+                    data-testid="travel-pins-map-area"
+                    hidden={hideMap}
+                    className="relative isolate overflow-hidden min-h-0 flex-1"
+                >
+                    <MapContainer/>
+                    <MapLoadingIndicator/>
 
-                <MapboxCooperativeGesturesOverlay
-                    show={showCooperativeOverlay}
-                    onDismiss={() => setShowCooperativeOverlay(false)}
-                    containerEl={mapRootEl}
-                />
+                    {/* 搜尋框浮在地圖上方、不在全站頁首(決策 23vsz-1 第 5 點) */}
+                    <div
+                        className="absolute top-3 inset-x-3 pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] lg:inset-x-auto lg:left-6 lg:top-4 lg:w-96"
+                        style={{zIndex: Z_INDEX.SEARCH}}
+                    >
+                        <TravelPinsSearchBar onLocationSelect={flyToSearchResult}/>
+                    </div>
+
+                    <PinNotFoundNotice/>
+
+                    <MobileGestureToggle/>
+
+                    {/* SymbolLayer-based pins (no backside flicker) */}
+                    <SymbolsManager/>
+
+                    {isLoggedIn && (
+                        <PlacePinButton
+                            onPlacePin={handlePlacePin}
+                            disabled={!mapInstance}
+                            isLocating={isLocatingPin}
+                        />
+                    )}
+                    <LocationButton
+                        isLocating={isLocating}
+                        locationError={locationError}
+                        onGetCurrentLocation={handleGetCurrentLocation}
+                        onClearLocationError={clearLocationError}
+                    />
+
+                    <MapboxCooperativeGesturesOverlay
+                        show={showCooperativeOverlay}
+                        onDismiss={() => setShowCooperativeOverlay(false)}
+                        containerEl={mapRootEl}
+                    />
+
+                    <TripRoute/>
+                    <SelectedTripCard/>
+                </div>
             </div>
 
             <PinSheet/>
