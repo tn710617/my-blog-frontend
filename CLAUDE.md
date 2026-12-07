@@ -97,7 +97,7 @@ API 實際 base URL 在 `src/APIs/axios.js` 組成：`${VITE_API_URL}/${VITE_API
 - 三頁每個連結、按鈕、勾選框與拉桿都要有按下狀態、滑鼠移上回饋、Tab 焦點框與 44px 點擊區,由 `src/testUtils/clickableFeel.js` 的 `clickablesMissingAppFeel` 在 `Timeline.test.js`、`About.test.js`、`MotionDetectorPage.test.js` 各量一次(jsdom 量不到尺寸,44px 看 class)。
 
 ### 旅遊地圖頁(決策 23vsz-1 第 3、5 點,票 32vsz)
-- **版面**:`src/Pages/TravelPinsNew/index.jsx` 的地圖區塊(`data-testid="travel-pins-map-area"`)佔滿頁首與底部導覽之間,高度用 `100dvh` 扣掉頁首、手機寬的底部五格與安全區;頁首或底部導覽改高度時這裡的數字跟著改。浮動按鈕(定位、放地圖點、手機手勢切換)是 `absolute`、住在地圖區塊裡;區塊帶 `isolate`,`utils/zIndex.js` 那些大 z-index 只在區塊內比,不會蓋過頁首、底部導覽與底部面板。
+- **版面**:`src/Pages/TravelPinsNew/index.jsx` 的整頁外框(`data-testid="travel-pins-page"`)佔滿頁首與底部導覽之間,高度用 `100dvh` 扣掉頁首、手機寬的底部五格與安全區;頁首或底部導覽改高度時這裡的數字跟著改。外框裡是清單(見下面〈清單與旅程路線〉)與地圖區塊(`data-testid="travel-pins-map-area"`):手機寬上下排(上方「地圖 / 清單」切換),電腦寬左右排。浮動按鈕(定位、放地圖點、手機手勢切換)是 `absolute`、住在地圖區塊裡;區塊帶 `isolate`,`utils/zIndex.js` 那些大 z-index 只在區塊內比,不會蓋過頁首、底部導覽與底部面板。
 - **搜尋框**:`components/TravelPinsSearchBar.jsx`,浮在地圖上方(手機寬左右留邊、電腦寬靠左上),全站頁首沒有它;選了結果由 `hooks/useFlyToSearchResult.js` 把地圖飛過去。
 - **彈出視窗**:地圖點資訊、新增 / 編輯、刪除確認、離開前確認、刪除旅程的確認(票 44vsz)共用一個底部面板 `components/PinSheet.jsx`(全站的 `BottomSheet`)。在這幾種之間切換時面板不關不開;關閉鈕、Esc、點外面、往下滑、返回鍵都走 `stores/modalStore.ts` 的 `stepBack`:改過內容的表單先問要不要放棄、離開前確認與刪除旅程的確認退回表單、沒改過的編輯退回地圖點資訊,其餘(地圖點資訊、刪除確認、新增表單)直接關,所以返回鍵不會離開地圖頁;刪除確認的「取消」鈕另外退回地圖點資訊。守它們的是 `src/Pages/TravelPinsNew/__tests__/TravelPinsPageMobile.test.js`。
 
@@ -134,6 +134,17 @@ API 實際 base URL 在 `src/APIs/axios.js` 組成：`${VITE_API_URL}/${VITE_API
 - **地圖點內容**:屬於某一趟的點,`DisplayPopup.jsx` 在造訪日期下面多一行「🧳 旅程名 起–訖」;不屬於任何一趟沒有這一行。點的回應只帶 `{id, name}`,起訖從旅程清單拿。訪客也看得到(後端只給訪客至少有一個公開點的旅程)。
 - **資料**:`src/APIs/travel-trips.js`。旅程清單的查詢鍵掛在 `TRAVEL_PINS_QUERY_KEYS.all` 底下,所以登入狀態一變跟著地圖點整組重設;新增、修改、刪除地圖點後也重抓(起訖由點算)。改名、刪除時順手把快取裡那幾個點的 `travel_trip` 換掉。
 - 旅程的 API 契約正本在後端 `TRAVEL_PINS_FRONTEND_API_GUIDE.md`〈Trips〉。守它們的是 `src/Pages/TravelPinsNew/__tests__/TravelTrip.test.js`(含旅程欄每一顆按鈕的手機 App 手感)。
+
+### 清單與旅程路線(決策 24vsz-1 第 21、22 點,票 45vsz)
+- **擺法**:手機寬地圖頁上方一條「地圖 / 清單」切換(`components/ViewToggle.jsx`,選哪一邊記在 `stores/listStore.js` 的 `view`);選清單時清單佔滿原本地圖的區域,地圖區塊帶 `hidden` 藏起來(連同浮動按鈕)但不卸下,切回地圖時 `map.resize()`。電腦寬清單固定在左欄(`lg:w-96`、自己捲動)、地圖在右邊,沒有切換。
+- **分段與順序**:`utils/pinSections.js` —— 每趟旅程一段(標題是旅程名與起訖,起訖用旅程清單給的),不屬於任何一趟的點照年份各成一段,段與段照各自最晚的造訪日期由新到舊穿插;段裡照 `utils/pinOrder.js`:造訪日期由早到晚,同一天先照管理者拖過的 `day_order`、再照背後記的 `recorded_at`、沒有時間的排最後照建立先後。路線用同一份順序。
+- **每一則**(`components/List/PinListItem.jsx`):封面縮圖(`photo_url`;沒有照片是 📍 佔位圖)、標題、造訪日期(照 UTC 排曆日)、筆記去掉 Markdown 後的前兩行(`line-clamp-2`)、只有自己看的點有 🔒。有錄音、有影片的小圖示這張票還沒有(43vsz、47vsz 加)。
+- **連動**:點一則 → `hooks/useFocusPin.js`(手機寬先切回地圖,地圖飛過去,打開那個點的內容面板,與點地圖上的足跡同一個 `PinSheet`)。電腦寬點地圖上的足跡 → 面板打開那個點,左欄就捲到那一則並標示(`aria-current`);手機寬不做這個方向。
+- **顯示一趟旅程(交給 46vsz、48vsz 的接口)**:`stores/listStore.js` 的 `showTrip(tripId | null)`。清單上點旅程段標題是開 / 關(手機寬開的時候切回地圖)。`components/TripRoute.jsx` 把那一趟的點照清單順序用直線連起來(`utils/tripRoute.js`,線畫在足跡圖層底下)、`fitBounds` 到整趟;只有一個點就只縮放、不畫線;`null` 拿掉線。平常地圖上沒有線。點的清單本來就只有讀者看得到的,所以訪客的線只連公開的點。選了一趟時地圖旁浮一張卡片(`components/SelectedTripCard.jsx`:旅程名、起訖、「收起路線」),清單捲到那一趟的段落;`showTrip` 比地圖點與旅程先到時,等那一段出現才捲(`PinList.jsx`)。
+- **旅程的顯示區(交給 47vsz、48vsz 的接口)**:`stores/tripPanelStore.js` 的 `registerTripPanelSection(key, Component)`(回傳取消登記的函式);`components/TripPanel.jsx` 把登記的每一塊依序畫在清單每一趟段標題底下(`where="list"`)與上面那張卡片裡(`where="map"`),Component 拿到 `{trip, where}`。沒有人登記時掛載點是空的、`empty:hidden` 不佔位置。
+- **同一天之內的拖曳排序**(登入後、同一段裡同一天有兩則以上才有把手):`components/List/useDayDrag.js` 用 pointer 事件自己算(滑鼠與手指同一套,把手 `touch-none`),放開時只有同一天、同一段的那一則算數,被拖的換到它的位置,送出那一天全部的點、只換這一段的那幾個(手動順序一天一份);拖到別天或別一段(別一趟,或不屬於任何一趟)都彈回、什麼都不送,改歸屬走選取模式的「歸進」(決策 24vsz-1 第 16、22 點)。把手也收上下方向鍵。一次只存一份:上一次還沒回來時把手停用、拖或按方向鍵都不送(失敗時換回送出前的順序,兩份同時在途會讓舊的失敗蓋掉新的)。存檔 `useSaveDayOrder`(`src/APIs/travel-pins.js`,先換快取、失敗換回來;成功或失敗都只動 `day_order` 一格,在途期間選取模式的修改與刪除照樣留著);契約正本在後端 `TRAVEL_PINS_FRONTEND_API_GUIDE.md`〈Day order〉。
+- **選取模式**(登入後清單右上「選取」):每一則多一格勾選,點整列是勾 / 取消;底部動作列(`components/List/SelectionBar.jsx`)勾了至少一則才能按 —— 歸進旅程(`BatchTripSheet.jsx`,共用 `BottomSheet`:選一趟、不屬於任何一趟,或打新名字先建一趟)、設成公開、設成只有自己看、刪除(`ConfirmSheet`,寫明幾個)。後端沒有批次端點,`useBatchUpdateTravelPins` / `useBatchDeleteTravelPins` 一個點一個請求、只送要改的那一格,失敗幾個講幾個;成功的換進快取時保留快取裡的 `day_order`(同一天的順序只由排序存檔改)。登出時離開選取模式。
+- 守它們的是 `src/Pages/TravelPinsNew/__tests__/TravelPinsList.test.js`(含手感與中英翻譯鍵)與 `__tests__/pinOrder.test.js`。拖曳在手機上的手感要實機才看得出來。
 
 ### 目錄
 - `src/APIs/` —— 依 domain 分檔的 react-query hooks：`auth.js`、`passkeys.js`、`aiKeys.js`、`posts.js`、`categories.js`、`tags.js`、`travel-pins.js`、`travel-trips.js`、`motionAudios.js`；底層 `axios.js`（base URL、`withCredentials:true`、XSRF cookie 設定）與 `useAxios.js`（攔截器：401 開登入彈窗、403 導回首頁）。
@@ -175,6 +186,7 @@ API 實際 base URL 在 `src/APIs/axios.js` 組成：`${VITE_API_URL}/${VITE_API
 - **動作偵測頁 `/motion-detector`**(票 28vsz):要登入(照上一條寫 localStorage、`is-logged-in` 回 204),音檔清單 `motion-audios` 在 route 裡假造(要紅字就回 500)。開發模式下音檔清單載入完,上方才多出「播放等級」那一排,啟用鈕會往下移 —— 等那一排出現再量按鈕位置,否則滑鼠按在鈕外。按住 3 秒用 `page.mouse.down()` → 等 3.2 秒 → `mouse.up()`;2026-11-19 量到:桌機寬 1280 時在按住中呼叫 `page.screenshot` 會讓按住被取消(截下來已是放開的畫面),手機寬 390 沒有這個問題,所以「按滿 3 秒」那張用手機寬拍。
 - **文章列表與文章頁**(票 34vsz):照上面「要真實文章內容」那一條把 `posts?…`、`posts/<id>`、`categories`、`tags` 存成 JSON 轉給它;要看刪除確認就照「要登入」那一條寫 localStorage、`is-logged-in` 回 204。開發模式右下角那顆圓形圖示是 TanStack Query 的開發工具(只在 dev 出現),手機寬時會蓋住底部導覽的「關於」;截圖前用 `addInitScript` 注入一段 CSS 把 `.tsqd-open-btn-container` 藏起來。
 - **寫文章、改文章、設定頁**(票 36vsz):照「要登入」那一條寫 localStorage、`is-logged-in` 回 204,`categories`、`tags`、`posts/<id>`(改文章)、`posts/drafts`、`ai-keys`、`passkeys` 都在 `context.route(/\/undefined\//, …)` 裡假造。要看確認面板就點某一列的「刪除」/「撤銷」。手機鍵盤在 Playwright 裡叫不出來,按鈕列浮到鍵盤上方那一段只有元件測試守,實機要在手機上看。
+- **旅遊地圖頁的清單與路線**(票 45vsz):沒有後端時照下一條開地圖頁,把 `travel-pins`、`travel-trips` 在 `context.route(/\/undefined\//, …)` 裡假造;手機寬按上方「清單」。地圖底圖出不來,線畫不出來;要拍「選了一趟」就點旅程段標題,地圖旁的卡片照樣出來。要看選取模式與拖曳把手照「要登入」那一條寫 localStorage、`is-logged-in` 回 204。
 - **旅遊地圖頁 `/travel-pins-new`**(票 32vsz):worktree 沒有 `VITE_MAPBOX_TOKEN`,地圖底圖出不來,地圖區塊顯示「Map Load Error」,但版面、搜尋框、浮動按鈕、彈出視窗都照常;2026-12-05 量到。搜尋結果把 `api.mapbox.com/geocoding` 用 `context.route` 假造。地圖沒載入就點不到地圖點,要拍底部面板就在 dev 模式下從頁面裡 `await import('/src/Pages/TravelPinsNew/stores/modalStore.ts')`、呼叫 `useModalStore.getState().openModal('display' | 'form' | 'delete', {pin, pinId})`(Vite dev 給的是同一個模組實體);返回鍵用 `page.goBack()`。放地圖點鈕要登入(照上面寫 localStorage)。
 - **照片欄與照片放大畫面**(票 33vsz、42vsz):照上一條開地圖頁、寫 localStorage 登入;照片欄用 `openModal('form', {draft: {coordinates: [121.5, 25.0]}})`(新增)或 `openModal('form', {pin})`(編輯,`pin.photos` 給 `[{id, url}]`,給十張就看得到滿十張的樣子),選檔用 Playwright 的 `setInputFiles` 對 `[data-testid="photo-file-input"]`(可一次給多個檔;dev 模式下縮小用的是真的瀏覽器畫布)。要看「要用這個位置和日期嗎?」的提示,給一張帶 GPS 與拍攝時間的 JPEG(用 `src/testUtils/jpegWithExif.js` 的寫法自己組一張只有檔頭的,或用手機拍的原圖;只有檔頭的那種瀏覽器縮不了,照片欄會多一行「讀不了」,提示照樣出現)。地圖點內容的多張照片用 `openModal('display', {pin, pinId})`、`pin.photos` 給三張;放大畫面用 `openModal('photo', {photos, index, title, pin, pinId})`,照片網址指向 scratchpad 裡 `python3 -m http.server` 開出來的圖。要看「照片無法顯示」就給一個打不開的網址。
 - **幾個踩過的坑**（票 10）：
