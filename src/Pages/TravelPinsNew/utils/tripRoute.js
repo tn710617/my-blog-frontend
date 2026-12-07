@@ -3,7 +3,7 @@
 export const TRIP_ROUTE_SOURCE_ID = 'travel-trip-route';
 export const TRIP_ROUTE_LAYER_ID = 'travel-trip-route-line';
 
-// 路線畫在地圖點圖示的下面,線不會蓋住可以點的足跡
+// 路線圖層插在足跡圖層前面(addLayer 的 beforeId),所以畫在足跡底下;足跡圖層還沒建時就疊在最上面
 const PIN_LAYER_ID = 'travel-pins-layer';
 
 const lineFeature = (coordinates) => ({
