@@ -78,7 +78,7 @@ const VoiceNoteField = ({value, onChange, onBusyChange}) => {
         try {
             const duration = await readAudioDuration(file);
             if (isLongerThanLimit(duration)) {
-                setUploadError(t('travel_pins.voice.file_too_long', {minutes: VOICE_NOTE_MAX_SECONDS / 60, length: formatClock(duration)}));
+                setUploadError(t('travel_pins.voice.file_too_long', {minutes: VOICE_NOTE_MAX_SECONDS / 60, length: formatClock(Math.ceil(duration))}));
                 return;
             }
             add(file, duration);

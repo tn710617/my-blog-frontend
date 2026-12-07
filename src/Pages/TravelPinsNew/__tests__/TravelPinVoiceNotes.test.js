@@ -364,6 +364,28 @@ describe('錄音欄:上傳現成的音檔(決策 24vsz-1 第 11 點)', () => {
         expect(notes(sheet)).toHaveLength(0)
     })
 
+    it('只超過三分鐘一點點(180.5 秒)的音檔也擋下,說明裡的長度進位成 3:01', async () => {
+        readAudioDuration.mockResolvedValue(180.5)
+        renderPage()
+        const sheet = await openNewForm()
+
+        pickAudio(sheet, audioFile('long.m4a'))
+
+        expect(await within(sheet).findByText('這個音檔長 3:01,超過 3 分鐘,沒有加進來。')).toBeInTheDocument()
+        expect(notes(sheet)).toHaveLength(0)
+    })
+
+    it('剛好三分鐘的音檔:加得進去', async () => {
+        readAudioDuration.mockResolvedValue(180)
+        renderPage()
+        const sheet = await openNewForm()
+
+        pickAudio(sheet, audioFile('full.m4a'))
+
+        await waitFor(() => expect(notes(sheet)).toHaveLength(1))
+        expect(within(sheet).getByTestId('voice-note-time')).toHaveTextContent('3:00')
+    })
+
     it('超過 10 MB 的音檔:不讀長度就擋下並說明', async () => {
         renderPage()
         const sheet = await openNewForm()

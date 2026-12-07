@@ -1,9 +1,8 @@
 // 地圖點錄音的上限與共用小工具(決策 24vsz-1 第 11 點)。數字與後端 TravelPin 的同名常數是同一組:
-// MAX_VOICE_NOTES、VOICE_NOTE_MAX_SECONDS、VOICE_NOTE_DURATION_TOLERANCE_SECONDS、VOICE_NOTE_MAX_KILOBYTES。
+// MAX_VOICE_NOTES、VOICE_NOTE_MAX_SECONDS、VOICE_NOTE_MAX_KILOBYTES。每段最長三分鐘,180 秒整算數、多一點都不收。
 
 export const MAX_VOICE_NOTES = 5;
 export const VOICE_NOTE_MAX_SECONDS = 180;
-export const VOICE_NOTE_DURATION_TOLERANCE_SECONDS = 1;
 export const VOICE_NOTE_MAX_BYTES = 10240 * 1024;
 
 // 錄之前先問瀏覽器支援哪種,照這個順序挑第一個:MP4 / AAC 在 Safari 與 Chrome 都播得出來,所以排最前;
@@ -41,4 +40,4 @@ export const formatClock = (seconds) => {
     return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
 };
 
-export const isLongerThanLimit = (seconds) => seconds > VOICE_NOTE_MAX_SECONDS + VOICE_NOTE_DURATION_TOLERANCE_SECONDS;
+export const isLongerThanLimit = (seconds) => seconds > VOICE_NOTE_MAX_SECONDS;
