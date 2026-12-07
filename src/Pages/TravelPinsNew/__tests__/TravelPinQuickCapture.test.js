@@ -374,7 +374,7 @@ describe('儲存失敗要明講(決策 24vsz-1 第 6 點)', () => {
     it('失敗時表單不關、內容還在、顯示沒有送出與「再試一次」;再試成功只多送一個請求並顯示那個點', async () => {
         failNextWrites = 1
         renderPage()
-        act(() => useModalStore.getState().openModal('form', {draft: {coordinates: [121.5, 25.0], photo: {url: 'https://example.com/a.jpg', file: null, preview: null, changed: true}}}))
+        act(() => useModalStore.getState().openModal('form', {draft: {coordinates: [121.5, 25.0], photos: [{key: 'k1', url: 'https://example.com/a.jpg'}], photosChanged: true}}))
         const sheet = await formSheet()
 
         fireEvent.change(noteBox(sheet), {target: {value: '訊號很差'}})
@@ -391,7 +391,7 @@ describe('儲存失敗要明講(決策 24vsz-1 第 6 點)', () => {
 
         await waitFor(() => expect(useModalStore.getState().activeModal).toBe('display'))
         expect(writes).toHaveLength(2)
-        expect(writes[1].body).toMatchObject({note: '訊號很差', photo_url: 'https://example.com/a.jpg'})
+        expect(writes[1].body).toMatchObject({note: '訊號很差', photos: [{url: 'https://example.com/a.jpg'}]})
         expect(useModalStore.getState().modalData.pinId).toBe(9)
     })
 

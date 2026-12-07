@@ -104,6 +104,7 @@ describe('Travel Pins API Hooks', () => {
               longitude: '121.56447200',
               visited_at: '2024-03-15',
               photo_url: 'https://example.com/photo.jpg',
+              photos: [{id: 1, url: 'https://example.com/photo.jpg'}],
               created_at: '2024-03-15T10:30:00.000000Z',
               updated_at: '2024-03-15T10:30:00.000000Z'
             }
@@ -128,6 +129,7 @@ describe('Travel Pins API Hooks', () => {
           coordinates: [121.56447200, 25.03396400], // [lng, lat]
           visited_at: '2024-03-15',
           photo_url: 'https://example.com/photo.jpg',
+          photos: [{id: 1, url: 'https://example.com/photo.jpg'}],
           created_at: '2024-03-15T10:30:00.000000Z',
           updated_at: '2024-03-15T10:30:00.000000Z'
         }
@@ -162,6 +164,7 @@ describe('Travel Pins API Hooks', () => {
             longitude: '121.56447200',
             visited_at: '2024-03-15',
             photo_url: 'https://example.com/single.jpg',
+            photos: [{id: 1, url: 'https://example.com/single.jpg'}],
             created_at: '2024-03-15T10:30:00.000000Z',
             updated_at: '2024-03-15T10:30:00.000000Z'
           }
@@ -184,6 +187,7 @@ describe('Travel Pins API Hooks', () => {
         coordinates: [121.56447200, 25.03396400], // [lng, lat]
         visited_at: '2024-03-15',
         photo_url: 'https://example.com/single.jpg',
+        photos: [{id: 1, url: 'https://example.com/single.jpg'}],
         created_at: '2024-03-15T10:30:00.000000Z',
         updated_at: '2024-03-15T10:30:00.000000Z'
       });
@@ -237,6 +241,7 @@ describe('Travel Pins API Hooks', () => {
             longitude: '-74.0060',
             visited_at: '2024-03-20',
             photo_url: null,
+            photos: [],
             created_at: '2024-03-20T10:30:00.000000Z',
             updated_at: '2024-03-20T10:30:00.000000Z'
           }
@@ -321,6 +326,7 @@ describe('Travel Pins API Hooks', () => {
             longitude: '121.56447200',
             visited_at: '2024-03-15',
             photo_url: 'https://example.com/updated.jpg',
+            photos: [{id: 1, url: 'https://example.com/updated.jpg'}],
             created_at: '2024-03-15T10:30:00.000000Z',
             updated_at: '2024-03-20T15:45:00.000000Z'
           }
@@ -338,7 +344,7 @@ describe('Travel Pins API Hooks', () => {
           title: 'Updated Pin',
           note: 'Updated note',
           coordinates: [121.56447200, 25.03396400],
-          photo_url: 'https://example.com/updated.jpg'
+          photos: [{id: 1, url: 'https://example.com/updated.jpg'}, {url: 'https://example.com/new.jpg'}],
         }
       };
 
@@ -350,7 +356,7 @@ describe('Travel Pins API Hooks', () => {
         latitude: 25.03396400,
         longitude: 121.56447200,
         visited_at: null,
-        photo_url: 'https://example.com/updated.jpg'
+        photos: [{id: 1}, {url: 'https://example.com/new.jpg'}],
       });
 
       expect(toast.success).toHaveBeenCalled();
@@ -563,6 +569,7 @@ describe('Travel Pins API Hooks', () => {
               longitude: '121.56447200',
               visited_at: null,
               photo_url: null,
+              photos: [],
               created_at: '2024-03-15T10:30:00.000000Z',
               updated_at: '2024-03-15T10:30:00.000000Z'
             }
@@ -586,6 +593,7 @@ describe('Travel Pins API Hooks', () => {
         coordinates: [121.56447200, 25.03396400],
         visited_at: null,
         photo_url: null,
+        photos: [],
         created_at: '2024-03-15T10:30:00.000000Z',
         updated_at: '2024-03-15T10:30:00.000000Z'
       });
