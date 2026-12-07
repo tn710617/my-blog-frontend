@@ -146,7 +146,7 @@ API 實際 base URL 在 `src/APIs/axios.js` 組成：`${VITE_API_URL}/${VITE_API
 ### 清單與旅程路線(決策 24vsz-1 第 21、22 點,票 45vsz)
 - **擺法**:手機寬地圖頁上方一條「地圖 / 清單」切換(`components/ViewToggle.jsx`,選哪一邊記在 `stores/listStore.js` 的 `view`);選清單時清單佔滿原本地圖的區域,地圖區塊帶 `hidden` 藏起來(連同浮動按鈕)但不卸下,切回地圖時 `map.resize()`。電腦寬清單固定在左欄(`lg:w-96`、自己捲動)、地圖在右邊,沒有切換。
 - **分段與順序**:`utils/pinSections.js` —— 每趟旅程一段(標題是旅程名與起訖,起訖用旅程清單給的),不屬於任何一趟的點照年份各成一段,段與段照各自最晚的造訪日期由新到舊穿插;段裡照 `utils/pinOrder.js`:造訪日期由早到晚,同一天先照管理者拖過的 `day_order`、再照背後記的 `recorded_at`、沒有時間的排最後照建立先後。路線用同一份順序。
-- **每一則**(`components/List/PinListItem.jsx`):封面縮圖(`photo_url`;沒有照片是 📍 佔位圖)、標題、造訪日期(照 UTC 排曆日)、筆記去掉 Markdown 後的前兩行(`line-clamp-2`)、只有自己看的點有 🔒。有錄音、有影片的小圖示這張票還沒有(43vsz、47vsz 加)。
+- **每一則**(`components/List/PinListItem.jsx`):封面縮圖(`photo_url`;沒有照片是 📍 佔位圖)、標題、造訪日期(照 UTC 排曆日)、筆記去掉 Markdown 後的前兩行(`line-clamp-2`)、只有自己看的點有 🔒,有錄音的點在它旁邊有 🎙️(票 43vsz 加,見〈旅遊標記的錄音〉)。有影片的小圖示還沒有(47vsz 加)。
 - **連動**:點一則 → `hooks/useFocusPin.js`(手機寬先切回地圖,地圖飛過去,打開那個點的內容面板,與點地圖上的足跡同一個 `PinSheet`)。電腦寬點地圖上的足跡 → 面板打開那個點,左欄就捲到那一則並標示(`aria-current`);手機寬不做這個方向。
 - **顯示一趟旅程(交給 46vsz、48vsz 的接口)**:`stores/listStore.js` 的 `showTrip(tripId | null)`。清單上點旅程段標題是開 / 關(手機寬開的時候切回地圖)。`components/TripRoute.jsx` 把那一趟的點照清單順序用直線連起來(`utils/tripRoute.js`,線畫在足跡圖層底下)、`fitBounds` 到整趟;只有一個點就只縮放、不畫線;`null` 拿掉線。平常地圖上沒有線。點的清單本來就只有讀者看得到的,所以訪客的線只連公開的點。選了一趟時地圖旁浮一張卡片(`components/SelectedTripCard.jsx`:旅程名、起訖、「收起路線」),清單捲到那一趟的段落;`showTrip` 比地圖點與旅程先到時,等那一段出現才捲(`PinList.jsx`)。
 - **旅程的顯示區(交給 47vsz、48vsz 的接口)**:`stores/tripPanelStore.js` 的 `registerTripPanelSection(key, Component)`(回傳取消登記的函式);`components/TripPanel.jsx` 把登記的每一塊依序畫在清單每一趟段標題底下(`where="list"`)與上面那張卡片裡(`where="map"`),Component 拿到 `{trip, where}`。沒有人登記時掛載點是空的、`empty:hidden` 不佔位置。
