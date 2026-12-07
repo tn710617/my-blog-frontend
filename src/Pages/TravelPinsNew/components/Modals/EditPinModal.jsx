@@ -109,7 +109,7 @@ const EditPinModal = () => {
       visibility !== initialRef.visibility ||
       (trip !== undefined && (trip.newName != null || trip.id !== initialRef.tripId)) ||
       photosChanged ||
-      (editingPin?.coordinates && coordinates !== editingPin.coordinates)
+      Boolean(editingPin?.coordinates && coordinates !== editingPin.coordinates)
     );
     const coords = coordinates;
     const captured = {
