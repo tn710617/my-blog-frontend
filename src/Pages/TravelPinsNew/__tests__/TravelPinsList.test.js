@@ -453,40 +453,41 @@ describe('同一天之內的拖曳排序(決策 24vsz-1 第 22 點)', () => {
         expect(order).toEqual(['1', '2', '3'])
     })
 
-    it('同一天分在不同段的點也能互拖:被拖的那一則搬進目標那一段,清單看得到的先後與送出的一致;拖到別天仍不送', async () => {
-        // 7 與京都的 1、2 同一天(4/1),但不屬於任何一趟,在「2027 年」那一段
-        const extra = apiPin(7, {visited_at: '2027-04-01'})
-        pinsForRequest = () => [...PINS, extra].reverse()
+    it('拖到同一天但在別一段的那一則上:彈回,不送順序也不送地圖點修改、清單不變;同一段裡照樣排,各段看得到的先後與送出的一致', async () => {
+        // 4/1 分在三段:京都段 1、2,東京段 8,「2027 年」段 7
+        const extra = [apiPin(7, {visited_at: '2027-04-01'}), apiPin(8, {...inTokyo, visited_at: '2027-04-01'})]
+        pinsForRequest = () => [...PINS, ...extra].reverse()
         mockViewport('desktop')
         useAuthStore.setState({isLoggedIn: true})
         renderPage()
+        const second = await findItem(2)
         const loner = await findItem(7)
-        const first = await findItem(1)
-        expect(loner.dataset.section).toBe('year-2027')
-        expect(first.dataset.section).toBe('trip-10')
-        const handle = within(loner).getByRole('button', {name: /拖曳/})
+        const tokyo = await findItem(8)
+        expect(new Set([second.dataset.section, loner.dataset.section, tokyo.dataset.section]).size).toBe(3)
+        const dayOrderOnScreen = () => [...list().querySelectorAll('[data-day="2027-04-01"]')].map((li) => Number(li.dataset.pinId))
+        const before = dayOrderOnScreen()
+        const handle = within(second).getByRole('button', {name: /拖曳/})
 
-        dragOnto(handle, await findItem(5))
+        dragOnto(handle, loner)
+        dragOnto(handle, tokyo)
         await new Promise((resolve) => setTimeout(resolve, 50))
         expect(writes).toEqual([])
+        expect(dayOrderOnScreen()).toEqual(before)
+        expect(loner.dataset.section).toBe('year-2027')
+        expect(tokyo.dataset.section).toBe('trip-11')
 
-        dragOnto(handle, first)
+        dragOnto(handle, await findItem(1))
 
-        await waitFor(() => expect(writes).toHaveLength(2))
-        expect(writes[0]).toEqual({method: 'PUT', id: 7, body: {travel_trip_id: 10}})
-        expect(writes[1]).toEqual({method: 'PUT', url: 'day-order', body: {visited_at: '2027-04-01', pin_ids: [7, 1, 2]}})
-        const dayOrderOnScreen = () => [...list().querySelectorAll('[data-day="2027-04-01"]')].map((li) => Number(li.dataset.pinId))
-        await waitFor(() => expect(dayOrderOnScreen()).toEqual([7, 1, 2]))
-        expect(list().querySelector('[data-pin-id="7"]').dataset.section).toBe('trip-10')
-        expect(list().querySelector('section[data-section="year-2027"]')).toBeNull()
-
-        // 重新載入(後端記得歸屬與順序)仍是同一個先後
-        await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)) })
+        await waitFor(() => expect(writes).toHaveLength(1))
+        expect(writes[0]).toEqual({method: 'PUT', url: 'day-order', body: {visited_at: '2027-04-01', pin_ids: [2, 1, 7, 8]}})
+        const kyotoOnScreen = () => [...list().querySelectorAll('section[data-section="trip-10"] [data-day="2027-04-01"]')].map((li) => Number(li.dataset.pinId))
+        await waitFor(() => expect(kyotoOnScreen()).toEqual([2, 1]))
+        // 重新載入(後端記得順序)仍是同一個先後
         const reloaded = renderPage()
         await waitFor(() => {
-            const order = [...reloaded.container.querySelectorAll('[data-testid="travel-pins-list"] [data-day="2027-04-01"]')]
+            const order = [...reloaded.container.querySelectorAll('section[data-section="trip-10"] [data-day="2027-04-01"]')]
                 .map((li) => Number(li.dataset.pinId))
-            expect(order).toEqual([7, 1, 2])
+            expect(order).toEqual([2, 1])
         })
     })
 
@@ -507,10 +508,8 @@ describe('同一天之內的拖曳排序(決策 24vsz-1 第 22 點)', () => {
             const order = [...list().querySelectorAll('[data-day="2027-04-01"]')].map((li) => Number(li.dataset.pinId))
             expect(order).toEqual([2, 1, 7])
         })
-        // 年份段只有 7 一則:它的上下鍵不送任何東西
-        fireEvent.keyDown(within(await findItem(7)).getByRole('button', {name: /拖曳/}), {key: 'ArrowUp'})
-        await new Promise((resolve) => setTimeout(resolve, 50))
-        expect(writes).toHaveLength(1)
+        // 年份段那一天只有 7 一則:沒有把手
+        expect(within(await findItem(7)).queryByRole('button', {name: /拖曳/})).toBeNull()
     })
 
     it('把手也收方向鍵;未登入沒有把手', async () => {

@@ -4,7 +4,7 @@ import useIsDesktop from '../../../../hooks/useIsDesktop';
 import {useAuthStore} from '../../../../stores';
 import {useTravelPins} from '../../hooks/useTravelPinsApi';
 import {useTravelTrips} from '../../../../APIs/travel-trips';
-import {useBatchUpdateTravelPins, useSaveDayOrder} from '../../../../APIs/travel-pins';
+import {useSaveDayOrder} from '../../../../APIs/travel-pins';
 import {useListStore} from '../../stores/listStore';
 import {useModalStore} from '../../stores/modalStore';
 import {useFocusPin} from '../../hooks/useFocusPin';
@@ -46,7 +46,6 @@ const PinList = () => {
     const tripDates = useTripDates();
     const focusPin = useFocusPin();
     const saveDayOrder = useSaveDayOrder();
-    const moveToSection = useBatchUpdateTravelPins();
 
     const shownTripId = useListStore((s) => s.shownTripId);
     const toggleTrip = useListStore((s) => s.toggleTrip);
@@ -60,25 +59,14 @@ const PinList = () => {
     const highlightedId = isDesktop ? openPinId : null;
 
     const sections = useMemo(() => buildPinSections(pins, trips), [pins, trips]);
-    // 同一天的全部點(不分段)照現在的先後:手動順序是一天一份,同一天分在旅程段與年份段、或兩趟旅程裡的點也互相排
+    // 同一天的全部點照現在的先後:手動順序是一天一份,拖完送出整天、只換這一段的那幾個
     const dayIdsOf = useMemo(() => {
         const byDay = new Map();
         sortPins(pins).forEach((pin) => byDay.set(pin.visited_at, [...(byDay.get(pin.visited_at) || []), pin.id]));
         return byDay;
     }, [pins]);
     const shownSectionReady = sections.some((section) => section.key === `trip-${shownTripId}`);
-    // 拖到別一段同一天的那一則上:先把被拖的點歸進那一段(那一趟,或不屬於任何一趟),再存那一天的先後 ——
-    // 段是照旅程分的,不搬過去清單上就看不到存下來的順序(決策 24vsz-1 第 21、22 點)。
-    const onReorder = ({visitedAt, pinIds, pinId, fromSection, toSection}) => {
-        const save = () => saveDayOrder.mutate({visitedAt, pinIds});
-        if (!toSection || toSection === fromSection) return save();
-        const target = sections.find((section) => section.key === toSection);
-        const tripId = target?.kind === 'trip' ? target.trip.id : null;
-        return moveToSection.mutate({ids: [pinId], changes: {travel_trip_id: tripId}}, {
-            onSuccess: ({failed}) => { if (!failed) save(); },
-        });
-    };
-    const {handleProps, dragStateOf} = useDayDrag({onReorder});
+    const {handleProps, dragStateOf} = useDayDrag({onReorder: (variables) => saveDayOrder.mutate(variables)});
     const listRef = useRef(null);
 
     // 登出時離開選取模式(勾著的點訪客看不到)
@@ -111,7 +99,7 @@ const PinList = () => {
     const renderPins = (section) => section.pins.map((pin) => {
         const dayIds = dayIdsOf.get(pin.visited_at) || [pin.id];
         const sectionDayIds = section.pins.filter((p) => p.visited_at === pin.visited_at).map((p) => p.id);
-        const handle = canDrag && dayIds.length > 1 ? (
+        const handle = canDrag && sectionDayIds.length > 1 ? (
             <button
                 type="button"
                 aria-label={t('travel_pins.list.drag_handle', {title: pin.title})}

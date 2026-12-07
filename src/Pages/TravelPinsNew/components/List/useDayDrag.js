@@ -2,10 +2,11 @@ import {useCallback, useEffect, useRef, useState} from 'react';
 
 // 管理者在清單裡拖曳調整同一個造訪日期之內的先後(決策 24vsz-1 第 22 點)。
 // 用 pointer 事件自己算,滑鼠與手指同一套:按住把手 → 移到哪一則就以 elementFromPoint 找到那一則的 <li>
-// (帶 data-pin-id / data-day / data-section)→ 放開時,只有同一天的那一則才算數,被拖的那一則換到它在那一天的位置;
-// 拖到別的日期或清單外,什麼都不送。落在別一段同一天的那一則上,呼叫的人把被拖的那一則搬進那一段,
-// 清單上才看得到新的先後(段是照旅程分的)。把手也收上下方向鍵,只在同一段同一天裡一次移一格,所以看得到的先後與存的一致。
-// 存檔由呼叫的人做:onReorder({visitedAt, pinIds, pinId, fromSection, toSection}),pinIds 是那一天全部的點(不分段)、照新順序。
+// (帶 data-pin-id / data-day / data-section)→ 放開時,只有同一天、同一段的那一則才算數,被拖的那一則換到它的位置;
+// 拖到別的日期、別一段或清單外,彈回、什麼都不送(改歸屬走選取模式的「歸進」,決策 24vsz-1 第 16、22 點)。
+// 把手也收上下方向鍵,一次移一格。
+// 存檔由呼叫的人做:onReorder({visitedAt, pinIds}),pinIds 是那一天全部的點、只有這一段的那幾個換了位置,
+// 所以同一天在別段的點相對先後不變,每一段看得到的先後都與存的一致。
 const moveItem = (ids, from, to) => {
     const next = [...ids];
     const [moved] = next.splice(from, 1);
@@ -13,8 +14,14 @@ const moveItem = (ids, from, to) => {
     return next;
 };
 
+const reorderWithinSection = ({dayIds, sectionDayIds}, from, to) => {
+    const moved = moveItem(sectionDayIds, from, to);
+    let next = 0;
+    return dayIds.map((id) => (sectionDayIds.includes(id) ? moved[next++] : id));
+};
+
 export const useDayDrag = ({onReorder}) => {
-    const [drag, setDrag] = useState(null); // {pinId, day, section, dayIds}
+    const [drag, setDrag] = useState(null); // {pinId, day, section, dayIds, sectionDayIds}
     const [overId, setOverId] = useState(null);
     const dragRef = useRef(null);
     const overRef = useRef(null);
@@ -32,16 +39,10 @@ export const useDayDrag = ({onReorder}) => {
         overRef.current = null;
         setDrag(null);
         setOverId(null);
-        if (commit && current && target != null && target.id !== current.pinId) {
-            const from = current.dayIds.indexOf(current.pinId);
-            const to = current.dayIds.indexOf(target.id);
-            onReorder({
-                visitedAt: current.day,
-                pinIds: moveItem(current.dayIds, from, to),
-                pinId: current.pinId,
-                fromSection: current.section,
-                toSection: target.section,
-            });
+        if (commit && current && target != null && target !== current.pinId) {
+            const from = current.sectionDayIds.indexOf(current.pinId);
+            const to = current.sectionDayIds.indexOf(target);
+            onReorder({visitedAt: current.day, pinIds: reorderWithinSection(current, from, to)});
         }
     }, [onReorder]);
 
@@ -49,9 +50,9 @@ export const useDayDrag = ({onReorder}) => {
         if (!drag) return undefined;
         const onMove = (event) => {
             const el = document.elementFromPoint?.(event.clientX ?? 0, event.clientY ?? 0)?.closest?.('[data-pin-id]');
-            const sameDay = el && el.dataset.day === drag.day;
-            overRef.current = sameDay ? {id: Number(el.dataset.pinId), section: el.dataset.section} : null;
-            setOverId(overRef.current?.id ?? null);
+            const sameDayAndSection = el && el.dataset.day === drag.day && el.dataset.section === drag.section;
+            overRef.current = sameDayAndSection ? Number(el.dataset.pinId) : null;
+            setOverId(overRef.current);
         };
         const onUp = () => finish(true);
         const onCancel = () => finish(false);
@@ -68,7 +69,7 @@ export const useDayDrag = ({onReorder}) => {
     const handleProps = useCallback(({pin, section, dayIds, sectionDayIds}) => ({
         onPointerDown: (event) => {
             event.preventDefault();
-            start({pinId: pin.id, day: pin.visited_at, section, dayIds});
+            start({pinId: pin.id, day: pin.visited_at, section, dayIds, sectionDayIds});
         },
         onKeyDown: (event) => {
             const step = event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0;
@@ -77,10 +78,7 @@ export const useDayDrag = ({onReorder}) => {
             const from = sectionDayIds.indexOf(pin.id);
             const to = from + step;
             if (to < 0 || to >= sectionDayIds.length) return;
-            const moved = moveItem(sectionDayIds, from, to);
-            let next = 0;
-            const pinIds = dayIds.map((id) => (sectionDayIds.includes(id) ? moved[next++] : id));
-            onReorder({visitedAt: pin.visited_at, pinIds, pinId: pin.id, fromSection: section, toSection: section});
+            onReorder({visitedAt: pin.visited_at, pinIds: reorderWithinSection({dayIds, sectionDayIds}, from, to)});
         },
     }), [onReorder]);
 
