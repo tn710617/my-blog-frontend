@@ -98,7 +98,7 @@ API 實際 base URL 在 `src/APIs/axios.js` 組成：`${VITE_API_URL}/${VITE_API
 
 ### 旅遊地圖頁(決策 23vsz-1 第 3、5 點,票 32vsz)
 - **版面**:`src/Pages/TravelPinsNew/index.jsx` 的整頁外框(`data-testid="travel-pins-page"`)佔滿頁首與底部導覽之間,高度用 `100dvh` 扣掉頁首、手機寬的底部五格與安全區;頁首或底部導覽改高度時這裡的數字跟著改。外框裡是清單(見下面〈清單與旅程路線〉)與地圖區塊(`data-testid="travel-pins-map-area"`):手機寬上下排(上方「地圖 / 清單」切換),電腦寬左右排。浮動按鈕(定位、放地圖點、手機手勢切換)是 `absolute`、住在地圖區塊裡;區塊帶 `isolate`,`utils/zIndex.js` 那些大 z-index 只在區塊內比,不會蓋過頁首、底部導覽與底部面板。
-- **搜尋框**:`components/TravelPinsSearchBar.jsx`,浮在地圖上方(手機寬左右留邊、電腦寬靠左上),全站頁首沒有它;選了結果由 `hooks/useFlyToSearchResult.js` 把地圖飛過去。
+- **搜尋框**:`components/TravelPinsSearchBar.jsx`,浮在地圖上方(手機寬左右留邊、電腦寬靠左上),全站頁首沒有它;選了地名由 `hooks/useFlyToSearchResult.js` 把地圖飛過去。結果分兩區(見下面〈搜尋自己的足跡、鄰近的點收成一顆〉)。
 - **彈出視窗**:地圖點資訊、新增 / 編輯、刪除確認、離開前確認、刪除旅程的確認(票 44vsz)共用一個底部面板 `components/PinSheet.jsx`(全站的 `BottomSheet`)。在這幾種之間切換時面板不關不開;關閉鈕、Esc、點外面、往下滑、返回鍵都走 `stores/modalStore.ts` 的 `stepBack`:改過內容的表單先問要不要放棄、離開前確認與刪除旅程的確認退回表單、沒改過的編輯退回地圖點資訊,其餘(地圖點資訊、刪除確認、新增表單)直接關,所以返回鍵不會離開地圖頁;刪除確認的「取消」鈕另外退回地圖點資訊。守它們的是 `src/Pages/TravelPinsNew/__tests__/TravelPinsPageMobile.test.js`。
 
 ### 旅遊標記的照片(決策 23vsz-1 第 9、11、12、14 點,票 33vsz;決策 24vsz-1 第 8~10 點,票 42vsz)
@@ -153,6 +153,13 @@ API 實際 base URL 在 `src/APIs/axios.js` 組成：`${VITE_API_URL}/${VITE_API
 - **同一天之內的拖曳排序**(登入後、同一段裡同一天有兩則以上才有把手):`components/List/useDayDrag.js` 用 pointer 事件自己算(滑鼠與手指同一套,把手 `touch-none`),放開時只有同一天、同一段的那一則算數,被拖的換到它的位置,送出那一天全部的點、只換這一段的那幾個(手動順序一天一份);拖到別天或別一段(別一趟,或不屬於任何一趟)都彈回、什麼都不送,改歸屬走選取模式的「歸進」(決策 24vsz-1 第 16、22 點)。把手也收上下方向鍵。一次只存一份:上一次還沒回來時把手停用、拖或按方向鍵都不送(失敗時換回送出前的順序,兩份同時在途會讓舊的失敗蓋掉新的)。存檔 `useSaveDayOrder`(`src/APIs/travel-pins.js`,先換快取、失敗換回來;成功或失敗都只動 `day_order` 一格,在途期間選取模式的修改與刪除照樣留著);契約正本在後端 `TRAVEL_PINS_FRONTEND_API_GUIDE.md`〈Day order〉。
 - **選取模式**(登入後清單右上「選取」):每一則多一格勾選,點整列是勾 / 取消;底部動作列(`components/List/SelectionBar.jsx`)勾了至少一則才能按 —— 歸進旅程(`BatchTripSheet.jsx`,共用 `BottomSheet`:選一趟、不屬於任何一趟,或打新名字先建一趟)、設成公開、設成只有自己看、刪除(`ConfirmSheet`,寫明幾個)。後端沒有批次端點,`useBatchUpdateTravelPins` / `useBatchDeleteTravelPins` 一個點一個請求、只送要改的那一格,失敗幾個講幾個;成功的換進快取時保留快取裡的 `day_order`(同一天的順序只由排序存檔改)。登出時離開選取模式。
 - 守它們的是 `src/Pages/TravelPinsNew/__tests__/TravelPinsList.test.js`(含手感與中英翻譯鍵)與 `__tests__/pinOrder.test.js`。拖曳在手機上的手感要實機才看得出來。
+
+### 搜尋自己的足跡、鄰近的點收成一顆(決策 24vsz-1 第 23、24 點,票 46vsz)
+- **搜尋框結果分兩區**:上「我的足跡」、下「地名」,某一區沒有結果就連標題都不畫。足跡由 `utils/searchFootprints.js` 在前端已經拿到的地圖點與旅程清單裡找(不另外問後端):點比對標題與筆記、旅程比對名字,不分大小寫、字串裡有就算中;錄音內容不比對。訪客拿到的只有公開的點與至少有一個公開點的旅程,所以搜不到只有自己看的東西。足跡打一個字就開始找;地名照舊兩個字起才向 Mapbox 查,晚回來的舊查詢不蓋掉新的。鍵盤上下鍵依序走過足跡的點、旅程、地名,Enter 選、Esc 收起;電腦寬底下一行操作提示。
+- **點結果**:足跡裡的點交給 `hooks/useFocusPin.js`(與點清單的一則同一條路:手機寬切回地圖、飛過去、打開內容);旅程呼叫 `stores/listStore.js` 的 `showTrip`(畫線、縮放、出現旅程卡片,見〈清單與旅程路線〉);地名照舊。
+- **收合**:`components/SymbolsManager.jsx` 的地圖點資料來源開 Mapbox 的收合(`utils/pinClusters.js` 的 `CLUSTER_SOURCE_OPTIONS`:半徑 40 像素、縮放 14 以上不收)。收起來的是一顆靛藍色、帶點數的圓(`travel-pins-clusters` 與 `travel-pins-cluster-count` 兩層,直徑至少 44px,滑鼠移上框線加粗);足跡兩層只畫沒被收起來的點,原本的對比色照舊。點圓用 `getClusterExpansionZoom` 放大到它分得開的那一層;點地圖空白處的判斷把圓算成「點到東西」,不會開新增表單。
+- **飛到某一個點時不停在圓上**:`utils/pinClusters.js` 用同一套演算法(supercluster,Mapbox 內部也是它;半徑照 Mapbox 的換法乘 16)算 `revealZoom` —— 那個點至少要放大到哪一層才不在任何一顆圓裡。帶 `?pin=<id>` 的網址、點清單的一則、點搜尋結果,都飛到「原本要飛的層級」與它取大的那一層。改收合的半徑或最大層級只改 `pinClusters.js` 那兩個數字,兩邊一起變。
+- 守它們的是 `src/Pages/TravelPinsNew/__tests__/TravelPinSearchAndClusters.test.js`(含中英翻譯鍵與搜尋結果每一列的手感);收合在真的地圖上長什麼樣、手指點圓的手感,要有 Mapbox token 的環境才看得到。
 
 ### 目錄
 - `src/APIs/` —— 依 domain 分檔的 react-query hooks：`auth.js`、`passkeys.js`、`aiKeys.js`、`posts.js`、`categories.js`、`tags.js`、`travel-pins.js`、`travel-trips.js`、`motionAudios.js`；底層 `axios.js`（base URL、`withCredentials:true`、XSRF cookie 設定）與 `useAxios.js`（攔截器：401 開登入彈窗、403 導回首頁）。

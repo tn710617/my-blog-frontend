@@ -10,10 +10,18 @@ import { setDisplayPopupCloser, clearDisplayPopupCloser, setDisplayPopupOpener }
 import { copyPinUrlToClipboard, getPinIdFromUrl } from '../utils/urlUtils';
 import { useAuthStore, useLoginModalStore } from '../../../stores';
 import {ZOOM_LEVELS} from "../utils";
+import {CLUSTER_SOURCE_OPTIONS, revealZoom} from '../utils/pinClusters';
 
-const SOURCE_ID = 'travel-pins-source';
+export const SOURCE_ID = 'travel-pins-source';
 const LAYER_ID = 'travel-pins-layer';
 const HOVER_LAYER_ID = 'travel-pins-layer-hover';
+export const CLUSTER_LAYER_ID = 'travel-pins-clusters';
+export const CLUSTER_COUNT_LAYER_ID = 'travel-pins-cluster-count';
+
+// 收合後的圓(決策 24vsz-1 第 24 點)。足跡兩層只畫沒被收起來的點;圓的 id 是 Mapbox 另外編的號,會跟地圖點的編號撞,
+// 所以 hover 層的條件同時排除圓。
+const NOT_CLUSTER = ['!', ['has', 'point_count']];
+const hoverFilter = (fid) => ['all', NOT_CLUSTER, ['==', ['id'], fid]];
 
 // Build a simple footprint SVG (28x28) with the given color
 const buildFootprintSVG = (color) => `
@@ -147,6 +155,7 @@ const buildFeatureCollection = (pins, map, assignedColorsRef) => {
       properties: {
         icon,
         title: pin.title || '',
+        pin_id: pin.id,
       },
       geometry: {
         type: 'Point',
@@ -296,6 +305,7 @@ const SymbolsManager = () => {
         map.addSource(SOURCE_ID, {
           type: 'geojson',
           data,
+          ...CLUSTER_SOURCE_OPTIONS,
         });
       } else {
         source.setData(data);
@@ -318,6 +328,7 @@ const SymbolsManager = () => {
           paint: {
             'icon-opacity': 1.0,
           },
+          filter: NOT_CLUSTER,
         });
 
         // Hover 層：放大且降低不透明度，只顯示目前 hover 的 feature
@@ -334,12 +345,42 @@ const SymbolsManager = () => {
           paint: {
             'icon-opacity': 0.65,
           },
-          filter: ['==', ['id'], -1], // 起始不顯示任何 feature
+          filter: hoverFilter(-1), // 起始不顯示任何 feature
+        });
+
+        // 收合的圓與圓上的數字。圓的直徑至少 44px(手機點得到);點數越多越大。滑鼠移上時框線加粗。
+        map.addLayer({
+          id: CLUSTER_LAYER_ID,
+          type: 'circle',
+          source: SOURCE_ID,
+          filter: ['has', 'point_count'],
+          paint: {
+            'circle-color': '#4f46e5',
+            'circle-opacity': 0.9,
+            'circle-radius': ['step', ['get', 'point_count'], 22, 10, 26, 50, 30],
+            'circle-stroke-color': '#ffffff',
+            'circle-stroke-width': ['case', ['boolean', ['feature-state', 'hover'], false], 5, 3],
+          },
+        });
+        map.addLayer({
+          id: CLUSTER_COUNT_LAYER_ID,
+          type: 'symbol',
+          source: SOURCE_ID,
+          filter: ['has', 'point_count'],
+          layout: {
+            'text-field': ['get', 'point_count_abbreviated'],
+            'text-font': ['DIN Pro Medium', 'Arial Unicode MS Bold'],
+            'text-size': 15,
+            'text-allow-overlap': true,
+          },
+          paint: {
+            'text-color': '#ffffff',
+          },
         });
 
         const setHoverFilter = (fid) => {
           try {
-            map.setFilter(HOVER_LAYER_ID, ['==', ['id'], fid]);
+            map.setFilter(HOVER_LAYER_ID, hoverFilter(fid));
           } catch {}
         };
 
@@ -366,11 +407,45 @@ const SymbolsManager = () => {
         const onClick = (e) => {
           const f = e.features?.[0];
           if (!f) return;
-          const pinId = f.id;
+          const pinId = f.properties?.pin_id ?? f.id;
           openPinPopup(map, pinId);
         };
         map.on('click', LAYER_ID, onClick);
         map.on('click', HOVER_LAYER_ID, onClick);
+
+        // 點一顆圓:放大到它分得開的那一層、以它為中心
+        const onClusterClick = (e) => {
+          const f = e.features?.[0];
+          const clusterId = f?.properties?.cluster_id;
+          if (clusterId == null) return;
+          const center = f.geometry?.coordinates;
+          try {
+            map.getSource(SOURCE_ID).getClusterExpansionZoom(clusterId, (err, zoom) => {
+              if (err || zoom == null) return;
+              try { map.easeTo({ center, zoom, duration: 600 }); } catch {}
+            });
+          } catch {}
+        };
+        let hoveredClusterId = null;
+        const setClusterHover = (id, hover) => {
+          try { map.setFeatureState({ source: SOURCE_ID, id }, { hover }); } catch {}
+        };
+        const onClusterMove = (e) => {
+          map.getCanvas().style.cursor = 'pointer';
+          const id = e.features?.[0]?.id;
+          if (id == null || id === hoveredClusterId) return;
+          if (hoveredClusterId != null) setClusterHover(hoveredClusterId, false);
+          hoveredClusterId = id;
+          setClusterHover(id, true);
+        };
+        const onClusterLeave = () => {
+          map.getCanvas().style.cursor = '';
+          if (hoveredClusterId != null) setClusterHover(hoveredClusterId, false);
+          hoveredClusterId = null;
+        };
+        map.on('click', CLUSTER_LAYER_ID, onClusterClick);
+        map.on('mousemove', CLUSTER_LAYER_ID, onClusterMove);
+        map.on('mouseleave', CLUSTER_LAYER_ID, onClusterLeave);
         // 等圖示實際可用後，再將 icon 切換為 per-feature 屬性，避免任何缺圖評估
         const allIconsReady = () => {
           try {
@@ -430,7 +505,7 @@ const SymbolsManager = () => {
     // Map background click to create new pin (avoid when clicking on symbols)
     const onMapBackgroundClick = (e) => {
       try {
-        const hits = map.queryRenderedFeatures(e.point, { layers: [LAYER_ID, HOVER_LAYER_ID] });
+        const hits = map.queryRenderedFeatures(e.point, { layers: [LAYER_ID, HOVER_LAYER_ID, CLUSTER_LAYER_ID] });
         if (hits && hits.length) return; // symbol click handled elsewhere
       } catch {}
 
@@ -476,6 +551,8 @@ const SymbolsManager = () => {
         
         // 安全移除圖層和來源 - 檢查每個方法是否存在
         if (typeof map.getLayer === 'function' && typeof map.removeLayer === 'function') {
+          if (map.getLayer(CLUSTER_COUNT_LAYER_ID)) map.removeLayer(CLUSTER_COUNT_LAYER_ID);
+          if (map.getLayer(CLUSTER_LAYER_ID)) map.removeLayer(CLUSTER_LAYER_ID);
           if (map.getLayer(HOVER_LAYER_ID)) map.removeLayer(HOVER_LAYER_ID);
           if (map.getLayer(LAYER_ID)) map.removeLayer(LAYER_ID);
         }
@@ -523,7 +600,8 @@ const SymbolsManager = () => {
     deepLinkHandledRef.current = true;
 
     try {
-      const targetZoom = ZOOM_LEVELS.CITY;
+      // 那個點在城市層級若還收在一顆圓裡,就放大到它分得開的那一層(決策 24vsz-1 第 24 點)
+      const targetZoom = revealZoom(pins, pin.id, ZOOM_LEVELS.CITY);
       mapInstance.flyTo({ center: pin.coordinates, zoom: targetZoom, duration: 900 });
 
       // 確保只執行一次開啟動作；若相機未移動成功，再補一次導航
