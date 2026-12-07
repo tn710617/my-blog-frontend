@@ -92,6 +92,8 @@ export default function TravelPinsSearchBar({ onLocationSelect }) {
   // Debounced search function
   const debouncedSearch = useCallback(
     debounce(async (query) => {
+      // 等待中已經選了一則或清掉了,就不查
+      if (latestQueryRef.current !== query) return;
       if (query.length < 2) {
         setPlaces([]);
         return;
@@ -122,6 +124,7 @@ export default function TravelPinsSearchBar({ onLocationSelect }) {
         console.error('Geocoding error:', error);
         if (latestQueryRef.current === query) setPlaces([]);
       } finally {
+        // 查詢途中選了一則或清掉時,finishSelection / clearSearch 已經把轉圈停掉
         if (latestQueryRef.current === query) setIsSearching(false);
       }
     }, 300),
@@ -146,6 +149,7 @@ export default function TravelPinsSearchBar({ onLocationSelect }) {
   const finishSelection = (label) => {
     setSearchQuery(label);
     latestQueryRef.current = label;
+    setIsSearching(false);
     setIsOpen(false);
     setSelectedIndex(-1);
     searchInputRef.current?.blur();
@@ -225,6 +229,7 @@ export default function TravelPinsSearchBar({ onLocationSelect }) {
   const clearSearch = () => {
     setSearchQuery('');
     latestQueryRef.current = '';
+    setIsSearching(false);
     setPlaces([]);
     setIsOpen(false);
     setSelectedIndex(-1);
@@ -333,7 +338,7 @@ export default function TravelPinsSearchBar({ onLocationSelect }) {
             isFocused ? 'text-blue-500' : 'text-gray-400'
           }`}>
             {isSearching ? (
-              <div className="animate-spin w-5 h-5 border-2 border-blue-500 border-t-transparent rounded-full"></div>
+              <div data-testid="search-spinner" className="animate-spin w-5 h-5 border-2 border-blue-500 border-t-transparent rounded-full"></div>
             ) : (
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="m21 21-6-6m2-5a7 7 0 1 1-14 0 7 7 0 0 1 14 0z" />

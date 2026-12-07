@@ -291,6 +291,16 @@ describe('搜尋框:上「我的足跡」、下「地名」(決策 24vsz-1 第 2
         expect(await screen.findByTestId('selected-trip-card')).toHaveTextContent(COFFEE_TRIP.name)
     })
 
+    it('打完字馬上選一則:地名查詢回來之後轉圈也停下來', async () => {
+        renderPage()
+        await waitFor(() => expect(fakeMap.addSource).toHaveBeenCalled())
+        typeSearch('巡禮')
+        fireEvent.click(within(await results()).getByText(COFFEE_TRIP.name).closest('button'))
+
+        await new Promise((r) => setTimeout(r, 500))
+        expect(screen.queryByTestId('search-spinner')).toBeNull()
+    })
+
     it('鍵盤:上下鍵走過足跡與地名、Enter 選、Esc 收起', async () => {
         renderPage()
         await waitFor(() => expect(fakeMap.addSource).toHaveBeenCalled())
