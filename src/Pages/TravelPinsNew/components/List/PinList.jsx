@@ -66,7 +66,14 @@ const PinList = () => {
         return byDay;
     }, [pins]);
     const shownSectionReady = sections.some((section) => section.key === `trip-${shownTripId}`);
-    const {handleProps, dragStateOf} = useDayDrag({onReorder: (variables) => saveDayOrder.mutate(variables)});
+    const savingRef = useRef(false);
+    const saving = saveDayOrder.isPending;
+    const onReorder = (variables) => {
+        if (savingRef.current) return;
+        savingRef.current = true;
+        saveDayOrder.mutate(variables, {onSettled: () => { savingRef.current = false; }});
+    };
+    const {handleProps, dragStateOf} = useDayDrag({onReorder, disabled: saving});
     const listRef = useRef(null);
 
     // 登出時離開選取模式(勾著的點訪客看不到)
@@ -103,8 +110,9 @@ const PinList = () => {
             <button
                 type="button"
                 aria-label={t('travel_pins.list.drag_handle', {title: pin.title})}
+                disabled={saving}
                 {...handleProps({pin, section: section.key, dayIds, sectionDayIds})}
-                className={`flex min-h-11 w-11 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg text-slate-400 select-none hover:bg-slate-100 hover:text-slate-600 active:cursor-grabbing active:bg-slate-200 ${FOCUS}`}
+                className={`flex min-h-11 w-11 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg text-slate-400 select-none hover:bg-slate-100 hover:text-slate-600 active:cursor-grabbing active:bg-slate-200 disabled:cursor-wait disabled:opacity-40 ${FOCUS}`}
             >
                 <span aria-hidden="true">⠿</span>
             </button>

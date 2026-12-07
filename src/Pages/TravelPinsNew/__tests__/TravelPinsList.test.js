@@ -499,6 +499,51 @@ describe('同一天之內的拖曳排序(決策 24vsz-1 第 22 點)', () => {
         })
     })
 
+    it('上一次的順序還在存:把手停用、再拖或按方向鍵都不送;那一次失敗換回原樣後才能再排,較新的排序不會被舊的失敗蓋掉', async () => {
+        // 京都段 4/1 有 1、2、7
+        pinsForRequest = () => [...PINS, apiPin(7, {...inKyoto, visited_at: '2027-04-01'})].reverse()
+        let release
+        const gate = new Promise((resolve) => { release = resolve })
+        let calls = 0
+        server.use(http.put('*/travel-pins/day-order', async ({request}) => {
+            const body = await request.json()
+            writes.push({method: 'PUT', url: 'day-order', body})
+            calls += 1
+            if (calls === 1) {
+                await gate
+                return HttpResponse.json({message: 'boom'}, {status: 500})
+            }
+            body.pin_ids.forEach((id, i) => edited.set(id, {...edited.get(id), day_order: i + 1}))
+            return HttpResponse.json({data: body.pin_ids.map(serverPin)})
+        }))
+        mockViewport('desktop')
+        useAuthStore.setState({isLoggedIn: true})
+        renderPage()
+        const kyotoDay = () => [...list().querySelectorAll('section[data-section="trip-10"] [data-day="2027-04-01"]')].map((li) => Number(li.dataset.pinId))
+        const handleOf = async (id) => within(await findItem(id)).getByRole('button', {name: /拖曳/})
+        await findItem(7)
+
+        dragOnto(await handleOf(2), await findItem(1))
+        await waitFor(() => expect(writes).toHaveLength(1))
+        expect(writes[0].body.pin_ids).toEqual([2, 1, 7])
+        await waitFor(() => expect(kyotoDay()).toEqual([2, 1, 7]))
+        await waitFor(async () => expect(await handleOf(7)).toBeDisabled())
+
+        fireEvent.keyDown(await handleOf(7), {key: 'ArrowUp'})
+        dragOnto(await handleOf(7), await findItem(2))
+        await new Promise((resolve) => setTimeout(resolve, 50))
+        expect(writes).toHaveLength(1)
+
+        release()
+        await waitFor(() => expect(kyotoDay()).toEqual([1, 2, 7]))
+        await waitFor(async () => expect(await handleOf(7)).not.toBeDisabled())
+
+        fireEvent.keyDown(await handleOf(7), {key: 'ArrowUp'})
+        await waitFor(() => expect(writes).toHaveLength(2))
+        expect(writes[1].body.pin_ids).toEqual([1, 7, 2])
+        await waitFor(() => expect(kyotoDay()).toEqual([1, 7, 2]))
+    })
+
     it('方向鍵只在同一段同一天裡移一格,送出那一天全部的點,清單看得到的先後與送出的一致', async () => {
         // 京都段 4/1 有 1、2,年份段 4/1 有 7:按 2 的上鍵只和 1 換,7 留在原位
         const extra = apiPin(7, {visited_at: '2027-04-01'})

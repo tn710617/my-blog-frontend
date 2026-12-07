@@ -20,7 +20,7 @@ const reorderWithinSection = ({dayIds, sectionDayIds}, from, to) => {
     return dayIds.map((id) => (sectionDayIds.includes(id) ? moved[next++] : id));
 };
 
-export const useDayDrag = ({onReorder}) => {
+export const useDayDrag = ({onReorder, disabled = false}) => {
     const [drag, setDrag] = useState(null); // {pinId, day, section, dayIds, sectionDayIds}
     const [overId, setOverId] = useState(null);
     const dragRef = useRef(null);
@@ -69,18 +69,20 @@ export const useDayDrag = ({onReorder}) => {
     const handleProps = useCallback(({pin, section, dayIds, sectionDayIds}) => ({
         onPointerDown: (event) => {
             event.preventDefault();
+            if (disabled) return;
             start({pinId: pin.id, day: pin.visited_at, section, dayIds, sectionDayIds});
         },
         onKeyDown: (event) => {
             const step = event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0;
             if (!step) return;
             event.preventDefault();
+            if (disabled) return;
             const from = sectionDayIds.indexOf(pin.id);
             const to = from + step;
             if (to < 0 || to >= sectionDayIds.length) return;
             onReorder({visitedAt: pin.visited_at, pinIds: reorderWithinSection({dayIds, sectionDayIds}, from, to)});
         },
-    }), [onReorder]);
+    }), [onReorder, disabled]);
 
     const dragStateOf = (pinId) => (drag?.pinId === pinId ? 'dragging' : overId === pinId ? 'over' : undefined);
 
