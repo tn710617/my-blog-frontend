@@ -283,7 +283,7 @@ const replacePinsInList = (queryClient, pins) => {
     queryClient.setQueryData(TRAVEL_PINS_QUERY_KEYS.list(), (old) => (old ? old.map((pin) => byId.get(pin.id) || pin) : old));
 };
 
-// 同一天之內的手動順序(決策 24vsz-1 第 22 點,票 45vsz):{visitedAt, pinIds} 照先後存成 day_order 1、2、3⋯。
+// 同一天之內的手動順序(決策 24vsz-1 第 22 點):{visitedAt, pinIds} 照先後存成 day_order 1、2、3⋯。
 // 先在快取裡換好讓清單立刻照新順序,失敗再換回來。契約正本:後端 TRAVEL_PINS_FRONTEND_API_GUIDE.md〈Day order〉。
 export function useSaveDayOrder() {
     const queryClient = useQueryClient();
@@ -311,7 +311,7 @@ export function useSaveDayOrder() {
     });
 }
 
-// 清單「選取」模式的批次動作(決策 24vsz-1 第 16、21 點,票 45vsz):後端沒有批次端點,一個點一個請求,
+// 清單「選取」模式的批次動作(決策 24vsz-1 第 16、21 點):後端沒有批次端點,一個點一個請求,
 // 只送要改的那一格(changes = {travel_trip_id} 或 {visibility}),其他欄位不動;每個點照舊各自驗證。
 // 有幾個失敗就講幾個,成功的照樣換進快取。
 export function useBatchUpdateTravelPins() {

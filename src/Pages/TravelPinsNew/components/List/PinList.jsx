@@ -4,7 +4,7 @@ import useIsDesktop from '../../../../hooks/useIsDesktop';
 import {useAuthStore} from '../../../../stores';
 import {useTravelPins} from '../../hooks/useTravelPinsApi';
 import {useTravelTrips} from '../../../../APIs/travel-trips';
-import {useSaveDayOrder} from '../../../../APIs/travel-pins';
+import {useBatchUpdateTravelPins, useSaveDayOrder} from '../../../../APIs/travel-pins';
 import {useListStore} from '../../stores/listStore';
 import {useModalStore} from '../../stores/modalStore';
 import {useFocusPin} from '../../hooks/useFocusPin';
@@ -33,7 +33,7 @@ const scrollWithinList = (container, el, align) => {
     if (delta !== 0) container.scrollBy?.({top: delta, behavior: 'smooth'});
 };
 
-// 旅遊地圖的清單(決策 24vsz-1 第 21、22 點,票 45vsz):手機寬是「清單」那一頁、電腦寬是左欄。
+// 旅遊地圖的清單(決策 24vsz-1 第 21、22 點):手機寬是「清單」那一頁、電腦寬是左欄。
 // 分段與段內順序在 utils/pinSections.js、utils/pinOrder.js;點一則 → useFocusPin;點旅程段標題 → 顯示 / 拿掉那一趟的路線;
 // 電腦寬點了地圖上的足跡(面板打開那個點)→ 這裡捲到那一則並標示。登入後有「選取」模式與同一天之內的拖曳排序。
 const PinList = () => {
@@ -46,6 +46,7 @@ const PinList = () => {
     const tripDates = useTripDates();
     const focusPin = useFocusPin();
     const saveDayOrder = useSaveDayOrder();
+    const moveToSection = useBatchUpdateTravelPins();
 
     const shownTripId = useListStore((s) => s.shownTripId);
     const toggleTrip = useListStore((s) => s.toggleTrip);
@@ -66,7 +67,18 @@ const PinList = () => {
         return byDay;
     }, [pins]);
     const shownSectionReady = sections.some((section) => section.key === `trip-${shownTripId}`);
-    const {handleProps, dragStateOf} = useDayDrag({onReorder: (variables) => saveDayOrder.mutate(variables)});
+    // 拖到別一段同一天的那一則上:先把被拖的點歸進那一段(那一趟,或不屬於任何一趟),再存那一天的先後 ——
+    // 段是照旅程分的,不搬過去清單上就看不到存下來的順序(決策 24vsz-1 第 21、22 點)。
+    const onReorder = ({visitedAt, pinIds, pinId, fromSection, toSection}) => {
+        const save = () => saveDayOrder.mutate({visitedAt, pinIds});
+        if (!toSection || toSection === fromSection) return save();
+        const target = sections.find((section) => section.key === toSection);
+        const tripId = target?.kind === 'trip' ? target.trip.id : null;
+        return moveToSection.mutate({ids: [pinId], changes: {travel_trip_id: tripId}}, {
+            onSuccess: ({failed}) => { if (!failed) save(); },
+        });
+    };
+    const {handleProps, dragStateOf} = useDayDrag({onReorder});
     const listRef = useRef(null);
 
     // 登出時離開選取模式(勾著的點訪客看不到)
@@ -81,7 +93,7 @@ const PinList = () => {
     }, [highlightedId]);
 
     // 顯示一趟旅程時清單捲到那一趟的段落(接口:stores/listStore.js 的 showTrip)。
-    // showTrip 可能在地圖點與旅程還沒回來時就被呼叫(下游票在頁面一打開時呼叫),所以那一段出現的那一刻也要捲一次。
+    // showTrip 可能在地圖點與旅程還沒回來時就被呼叫(例如頁面一打開就呼叫),所以那一段出現的那一刻也要捲一次。
     useEffect(() => {
         if (shownTripId == null || !shownSectionReady) return;
         scrollWithinList(listRef.current, listRef.current?.querySelector(`section[data-section="trip-${shownTripId}"]`), 'start');
@@ -98,11 +110,12 @@ const PinList = () => {
 
     const renderPins = (section) => section.pins.map((pin) => {
         const dayIds = dayIdsOf.get(pin.visited_at) || [pin.id];
+        const sectionDayIds = section.pins.filter((p) => p.visited_at === pin.visited_at).map((p) => p.id);
         const handle = canDrag && dayIds.length > 1 ? (
             <button
                 type="button"
                 aria-label={t('travel_pins.list.drag_handle', {title: pin.title})}
-                {...handleProps({pin, dayIds})}
+                {...handleProps({pin, section: section.key, dayIds, sectionDayIds})}
                 className={`flex min-h-11 w-11 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg text-slate-400 select-none hover:bg-slate-100 hover:text-slate-600 active:cursor-grabbing active:bg-slate-200 ${FOCUS}`}
             >
                 <span aria-hidden="true">⠿</span>

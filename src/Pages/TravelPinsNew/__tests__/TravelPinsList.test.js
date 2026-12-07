@@ -31,7 +31,7 @@ import {registerTripPanelSection} from '../stores/tripPanelStore'
 import {TRIP_ROUTE_SOURCE_ID, TRIP_ROUTE_LAYER_ID} from '../utils/tripRoute'
 import {useAuthStore} from '../../../stores'
 
-// 清單與旅程路線(決策 24vsz-1 第 21、22 點,票 45vsz)。地圖本身在 jsdom 裡起不來(mapbox-gl 換成空殼),
+// 清單與旅程路線(決策 24vsz-1 第 21、22 點)。地圖本身在 jsdom 裡起不來(mapbox-gl 換成空殼),
 // 「地圖收到的指令」由 fakeMap 記下來:飛到哪、縮放到哪個範圍、畫了 / 拿掉哪條線。
 
 const KYOTO = {id: 10, name: '京都', started_on: '2027-04-01', ended_on: '2027-04-03'}
@@ -70,6 +70,17 @@ const coordsOf = (id) => [Number(`135.7${id}`), Number(`35.0${id}`)]
 
 let writes
 let pinsForRequest
+// 模擬後端記得寫過的欄位:之後的讀取與排序回應都帶著它們
+let edited
+const serverPin = (id) => {
+    const pin = {...pinsForRequest().find((p) => p.id === id), ...edited.get(id)}
+    if ('travel_trip_id' in pin) {
+        const trip = [KYOTO, TOKYO].find((t) => t.id === pin.travel_trip_id)
+        pin.travel_trip = trip ? {id: trip.id, name: trip.name} : null
+        delete pin.travel_trip_id
+    }
+    return pin
+}
 
 const makeFakeMap = () => {
     const sources = new Map()
@@ -115,23 +126,26 @@ const findItem = async (id) => {
 
 beforeEach(() => {
     writes = []
+    edited = new Map()
     // 後端照建立時間由新到舊回,與清單的順序相反
     pinsForRequest = () => [...PINS].reverse()
     fakeMap = makeFakeMap()
     window.history.replaceState(null, '', '/travel-pins-new')
     Element.prototype.scrollBy = vi.fn()
     server.use(
-        http.get('*/travel-pins', () => HttpResponse.json({data: pinsForRequest()})),
+        http.get('*/travel-pins', () => HttpResponse.json({data: pinsForRequest().map((pin) => serverPin(pin.id))})),
         http.get('*/travel-trips', () => HttpResponse.json({data: [TOKYO, KYOTO]})),
         http.put('*/travel-pins/day-order', async ({request}) => {
             const body = await request.json()
             writes.push({method: 'PUT', url: 'day-order', body})
-            return HttpResponse.json({data: body.pin_ids.map((id, i) => ({...pinsForRequest().find((p) => p.id === id), day_order: i + 1}))})
+            body.pin_ids.forEach((id, i) => edited.set(id, {...edited.get(id), day_order: i + 1}))
+            return HttpResponse.json({data: body.pin_ids.map(serverPin)})
         }),
         http.put('*/travel-pins/:id', async ({request, params}) => {
             const body = await request.json()
             writes.push({method: 'PUT', id: Number(params.id), body})
-            return HttpResponse.json({data: {...PINS.find((p) => p.id === Number(params.id)), ...body}})
+            edited.set(Number(params.id), {...edited.get(Number(params.id)), ...body})
+            return HttpResponse.json({data: serverPin(Number(params.id))})
         }),
         http.delete('*/travel-pins/:id', ({params}) => {
             writes.push({method: 'DELETE', id: Number(params.id)})
@@ -439,7 +453,7 @@ describe('同一天之內的拖曳排序(決策 24vsz-1 第 22 點)', () => {
         expect(order).toEqual(['1', '2', '3'])
     })
 
-    it('同一天分在不同段(旅程段與年份段)的點也能互拖,送出那一天全部的點;拖到別天仍不送', async () => {
+    it('同一天分在不同段的點也能互拖:被拖的那一則搬進目標那一段,清單看得到的先後與送出的一致;拖到別天仍不送', async () => {
         // 7 與京都的 1、2 同一天(4/1),但不屬於任何一趟,在「2027 年」那一段
         const extra = apiPin(7, {visited_at: '2027-04-01'})
         pinsForRequest = () => [...PINS, extra].reverse()
@@ -448,7 +462,8 @@ describe('同一天之內的拖曳排序(決策 24vsz-1 第 22 點)', () => {
         renderPage()
         const loner = await findItem(7)
         const first = await findItem(1)
-        expect(loner.dataset.section).not.toBe(first.dataset.section)
+        expect(loner.dataset.section).toBe('year-2027')
+        expect(first.dataset.section).toBe('trip-10')
         const handle = within(loner).getByRole('button', {name: /拖曳/})
 
         dragOnto(handle, await findItem(5))
@@ -457,16 +472,45 @@ describe('同一天之內的拖曳排序(決策 24vsz-1 第 22 點)', () => {
 
         dragOnto(handle, first)
 
-        await waitFor(() => expect(writes).toHaveLength(1))
-        expect(writes[0]).toEqual({method: 'PUT', url: 'day-order', body: {visited_at: '2027-04-01', pin_ids: [7, 1, 2]}})
-        // 存完之後兩段裡同一天的先後與送出的一致:京都段 1 在 2 前,而 7 排在那一天的第一個
-        await waitFor(() => {
-            const order = [...list().querySelectorAll('section[data-section="trip-10"] [data-pin-id]')].map((li) => li.dataset.pinId)
-            expect(order).toEqual(['1', '2', '3'])
-        })
-        fireEvent.keyDown(within(await findItem(1)).getByRole('button', {name: /拖曳/}), {key: 'ArrowUp'})
         await waitFor(() => expect(writes).toHaveLength(2))
-        expect(writes[1].body).toEqual({visited_at: '2027-04-01', pin_ids: [1, 7, 2]})
+        expect(writes[0]).toEqual({method: 'PUT', id: 7, body: {travel_trip_id: 10}})
+        expect(writes[1]).toEqual({method: 'PUT', url: 'day-order', body: {visited_at: '2027-04-01', pin_ids: [7, 1, 2]}})
+        const dayOrderOnScreen = () => [...list().querySelectorAll('[data-day="2027-04-01"]')].map((li) => Number(li.dataset.pinId))
+        await waitFor(() => expect(dayOrderOnScreen()).toEqual([7, 1, 2]))
+        expect(list().querySelector('[data-pin-id="7"]').dataset.section).toBe('trip-10')
+        expect(list().querySelector('section[data-section="year-2027"]')).toBeNull()
+
+        // 重新載入(後端記得歸屬與順序)仍是同一個先後
+        await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)) })
+        const reloaded = renderPage()
+        await waitFor(() => {
+            const order = [...reloaded.container.querySelectorAll('[data-testid="travel-pins-list"] [data-day="2027-04-01"]')]
+                .map((li) => Number(li.dataset.pinId))
+            expect(order).toEqual([7, 1, 2])
+        })
+    })
+
+    it('方向鍵只在同一段同一天裡移一格,送出那一天全部的點,清單看得到的先後與送出的一致', async () => {
+        // 京都段 4/1 有 1、2,年份段 4/1 有 7:按 2 的上鍵只和 1 換,7 留在原位
+        const extra = apiPin(7, {visited_at: '2027-04-01'})
+        pinsForRequest = () => [...PINS, extra].reverse()
+        mockViewport('desktop')
+        useAuthStore.setState({isLoggedIn: true})
+        renderPage()
+        await findItem(7)
+
+        fireEvent.keyDown(within(await findItem(2)).getByRole('button', {name: /拖曳/}), {key: 'ArrowUp'})
+
+        await waitFor(() => expect(writes).toHaveLength(1))
+        expect(writes[0].body).toEqual({visited_at: '2027-04-01', pin_ids: [2, 1, 7]})
+        await waitFor(() => {
+            const order = [...list().querySelectorAll('[data-day="2027-04-01"]')].map((li) => Number(li.dataset.pinId))
+            expect(order).toEqual([2, 1, 7])
+        })
+        // 年份段只有 7 一則:它的上下鍵不送任何東西
+        fireEvent.keyDown(within(await findItem(7)).getByRole('button', {name: /拖曳/}), {key: 'ArrowUp'})
+        await new Promise((resolve) => setTimeout(resolve, 50))
+        expect(writes).toHaveLength(1)
     })
 
     it('把手也收方向鍵;未登入沒有把手', async () => {

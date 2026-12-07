@@ -8,7 +8,7 @@ import {FOCUS, PRIMARY} from './listClass';
 const ROW = `flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-3 text-left select-none transition-colors hover:bg-slate-100 active:bg-slate-200 disabled:opacity-50 ${FOCUS}`;
 
 // 「歸進旅程」的底部面板(決策 24vsz-1 第 16 點):選一趟,勾著的點全部歸進去;選「不屬於任何一趟」就全部拿出來;
-// 也可以打一個新名字,先建立那一趟再歸進去(旅程只要一個名字,同 44vsz 的旅程欄)。
+// 也可以打一個新名字,先建立那一趟再歸進去。
 const BatchTripSheet = ({open, count, onClose, onPick, busy}) => {
     const intl = useIntl();
     const t = (id, values) => intl.formatMessage({id}, values);
