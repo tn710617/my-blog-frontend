@@ -5,8 +5,8 @@ export const MAX_VOICE_NOTES = 5;
 export const VOICE_NOTE_MAX_SECONDS = 180;
 export const VOICE_NOTE_MAX_BYTES = 10240 * 1024;
 
-// 錄之前先問瀏覽器支援哪種,照這個順序挑第一個:MP4 / AAC 在 Safari 與 Chrome 都播得出來,所以排最前;
-// 錄不了它的瀏覽器才退到 WebM / Opus(Safari 播 WebM 有失敗的回報)。
+// 錄之前先問瀏覽器支援哪種,照這個順序挑第一個:Safari 與 Chrome 錄音的預設格式不同,互播要處理(決策 24vsz-1 第 11 點),
+// 所以先挑 MP4 / AAC,錄不了它的瀏覽器才退到 WebM / Opus。
 export const RECORDING_MIME_TYPES = [
     'audio/mp4;codecs=mp4a.40.2',
     'audio/mp4',
