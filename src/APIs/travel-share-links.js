@@ -24,7 +24,7 @@ export function useShareLink(kind, id, options = {}) {
     });
 }
 
-// 已有有效連結時後端回同一個,不會換掉
+// 已有有效連結時後端回同一個(契約〈Private share links〉),不換新的
 export function useCreateShareLink(kind, id) {
     const queryClient = useQueryClient();
     const intl = useIntl();
