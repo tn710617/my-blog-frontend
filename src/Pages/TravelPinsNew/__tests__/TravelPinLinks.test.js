@@ -108,6 +108,7 @@ beforeEach(() => {
             ]
             // 模擬的後端不比對標題,只有這一串回空的,拿來量「沒有符合的文章」
             if (search === 'nothing-matches-this') return HttpResponse.json({data: []})
+            if (search === 'server-breaks') return HttpResponse.json({message: 'boom'}, {status: 500})
             return HttpResponse.json({data: all.filter((p) => p.locale === locale)})
         }),
         http.put('*/travel-pins/:id', async ({request, params}) => {
@@ -227,6 +228,13 @@ describe('表單「更多」裡的文章欄(決策 24vsz-1 第 14 點)', () => {
         expect(writes.calls[0].body.post_ids).toEqual([POST_B.id])
     })
 
+    it('找文章失敗時當場說明,不是安靜地什麼都不列', async () => {
+        const sheet = await openEditForm()
+        fireEvent.change(postInput(sheet), {target: {value: 'server-breaks'}})
+        expect(await within(sheet).findByRole('alert')).toHaveTextContent(zh['travel_pins.links.post_search_error'])
+        expect(within(sheet).queryAllByTestId('post-search-result')).toHaveLength(0)
+    })
+
     it('移除一篇;已連的不再出現在搜尋結果裡;滿五篇不能再找', async () => {
         const five = [31, 32, 33, 34, 35].map((id) => ({id, title: `Post ${id}`, locale: 'en', is_unpublished: false}))
         let sheet = await openEditForm(apiPin(7, {posts: [POST_A]}))
@@ -275,6 +283,13 @@ describe('地圖點內容上的影片(決策 24vsz-1 第 13 點)', () => {
         expect(links[0]).toHaveAttribute('target', '_blank')
         expect(links[0].getAttribute('rel')).toContain('noopener')
         expect(links[1]).toHaveAttribute('href', 'https://www.youtube.com/watch?v=bbbbbbbbbb2')
+    })
+
+    it('後端認不出編號的那一支不畫縮圖', async () => {
+        renderPage()
+        const pin = asFrontendPin(apiPin(7, {videos: [video('aaaaaaaaaa1'), {url: 'https://example.com/x', youtube_id: null}]}))
+        const sheet = await openSheetAt('display', {pin, pinId: pin.id})
+        expect(within(sheet).getAllByTestId('video-thumbnail')).toHaveLength(1)
     })
 
     it('沒有影片的點沒有影片那一區;縮圖與「到 YouTube 看」有手機 App 手感', async () => {

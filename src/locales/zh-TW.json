@@ -523,5 +523,6 @@
   "travel_pins.links.trip_save": "儲存影片與文章",
   "travel_pins.links.trip_saving": "儲存中…",
   "travel_pins.links.trip_cancel": "取消",
-  "travel_pins.links.trip_save_error": "旅程的影片與文章沒有存成功,請再試一次"
+  "travel_pins.links.trip_save_error": "旅程的影片與文章沒有存成功,請再試一次",
+  "travel_pins.links.post_search_error": "找文章時出了問題,請改幾個字再找一次"
 }

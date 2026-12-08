@@ -6,7 +6,7 @@ import {MAX_POSTS} from '../../utils/travelLinks';
 import {FOCUS, HEADING, ICON_BUTTON, INPUT} from './linkClass';
 import UnpublishedBadge from './UnpublishedBadge';
 
-// 連文章(決策 24vsz-1 第 14 點):打文章標題的幾個字,從符合的文章挑,不貼網址,所以不會貼錯;加到五篇、可移除。
+// 連文章(決策 24vsz-1 第 14 點):打文章標題的幾個字,從符合的文章挑,存的是後端給的文章編號、不是貼上的網址;加到五篇、可移除。
 // value 是照先後排的 [{id, title, locale, is_unpublished?}],送出時只送編號。
 const PostLinksField = ({value, onChange}) => {
     const intl = useIntl();
@@ -15,7 +15,7 @@ const PostLinksField = ({value, onChange}) => {
     const [text, setText] = useState('');
     const search = useDebounce(text, 300);
     const full = value.length >= MAX_POSTS;
-    const {data: found = [], isFetching, isSuccess} = usePostPicker(full ? '' : search);
+    const {data: found = [], isFetching, isSuccess, isError} = usePostPicker(full ? '' : search);
     const linkedIds = new Set(value.map((post) => post.id));
     const results = found.filter((post) => !linkedIds.has(post.id));
     const showResults = !full && search.trim().length > 0 && text.trim().length > 0;
@@ -63,6 +63,7 @@ const PostLinksField = ({value, onChange}) => {
                 <div aria-live="polite">
                     {isFetching && results.length === 0 && <p className="text-sm text-slate-500">{t('travel_pins.links.post_searching')}</p>}
                     {!isFetching && isSuccess && results.length === 0 && <p className="text-sm text-slate-500">{t('travel_pins.links.post_no_results')}</p>}
+                    {!isFetching && isError && <p role="alert" className="text-sm text-red-600">{t('travel_pins.links.post_search_error')}</p>}
                     {results.length > 0 && (
                         <ul className="max-h-60 space-y-1 overflow-y-auto overscroll-contain rounded-lg border border-slate-200 bg-white p-1">
                             {results.map((post) => (

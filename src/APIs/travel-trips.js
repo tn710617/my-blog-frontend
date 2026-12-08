@@ -75,7 +75,7 @@ export function useUpdateTravelTripLinks() {
     });
 }
 
-// 刪旅程只拆分組:裡面的點留著、變回不屬於任何一趟(第 16 點)
+// 刪旅程拆掉分組:裡面的點留著、變回不屬於任何一趟(第 16 點);那一趟自己的影片與文章連結由後端一起刪掉(票 47vsz)
 export function useDeleteTravelTrip() {
     const queryClient = useQueryClient();
     const intl = useIntl();

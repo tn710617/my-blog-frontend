@@ -521,5 +521,6 @@
   "travel_pins.links.trip_save": "Save videos and posts",
   "travel_pins.links.trip_saving": "Saving…",
   "travel_pins.links.trip_cancel": "Cancel",
-  "travel_pins.links.trip_save_error": "The trip's videos and posts were not saved. Please try again."
+  "travel_pins.links.trip_save_error": "The trip's videos and posts were not saved. Please try again.",
+  "travel_pins.links.post_search_error": "Searching posts failed. Change the words and try again."
 }

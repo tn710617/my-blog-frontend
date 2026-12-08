@@ -4,7 +4,7 @@ import {youtubeEmbedUrl, youtubeThumbnailUrl, youtubeWatchUrl} from '../../utils
 import {FOCUS, HEADING} from './linkClass';
 
 // 地圖點內容與旅程顯示區的影片(決策 24vsz-1 第 13 點)。每支先是一張縮圖,點了才在原地換成播放器並開始播,
-// 沒點的不載入播放器,掛了好幾支的點不會把頁面拖慢;同時只開一支。
+// 沒點的不載入播放器(__tests__/TravelPinLinks.test.js 斷言點之前頁面裡沒有播放器框),掛了好幾支的點只多幾張縮圖;同時只開一支。
 // 每支旁邊固定一顆「到 YouTube 看」(新分頁):YouTube 設成「私人」的影片內嵌播不出來、iPhone 瀏覽器裡的 360 影片
 // 不能轉視角,這兩種都靠它去 YouTube 看,所以不能省。
 // compact:地圖旁那張卡片(只佔地圖區塊不到一半高)用,縮圖兩欄,點開播放的那一支佔滿一列,地圖不被一張大縮圖蓋住。
@@ -12,8 +12,10 @@ const TravelVideos = ({videos, title, compact = false}) => {
     const intl = useIntl();
     const t = (id, values) => intl.formatMessage({id}, values);
     const [playing, setPlaying] = useState(null);
+    // 後端認不出編號的那一支(存進去之後規則才變)沒有縮圖可畫,不顯示
+    videos = (videos || []).filter((video) => video.youtube_id);
 
-    if (!videos?.length) return null;
+    if (!videos.length) return null;
 
     return (
         <section className="space-y-3" data-testid="travel-videos">

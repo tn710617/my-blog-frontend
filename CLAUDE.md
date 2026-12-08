@@ -130,7 +130,7 @@ API 實際 base URL 在 `src/APIs/axios.js` 組成：`${VITE_API_URL}/${VITE_API
 ### 現場記一筆:貓掌鈕、表單第一屏、標題可不填、存失敗明講、背後記時間(決策 24vsz-1 第 2~4、6、7 點,票 39vsz)
 - **貓掌鈕**(`components/PlacePinButton.jsx`,位置由 `index.jsx` 的 `handlePlacePin` 決定):手機寬(`useIsDesktop` 為否)按下去用 `hooks/useGeolocation.js` 的 `locateOnce` 問一次手機定位,以定位回來的位置開新增表單、地圖飛過去;定位中貓掌鈕轉圈、不能連按。拿不到定位(被拒絕、逾時、裝置不支援)退回地圖畫面中心,表單最上面一行提示位置可能要調。電腦寬照舊以地圖畫面中心開表單、不定位。點地圖空白處(`SymbolsManager.jsx`)與定位鈕的行為沒動。
 - **背後記的時間**:手機寬按貓掌的那一刻(`new Date().toISOString()`)放進表單草稿的 `recorded_at`,儲存新點時一起送;定位失敗退回地圖中心的那一筆照樣帶(它仍是現場記的)。電腦寬貓掌、點地圖空白處、編輯既有的點都不帶。這一格的 API 契約正本在後端 `TRAVEL_PINS_FRONTEND_API_GUIDE.md`〈Recorded time〉。
-- **表單**(`components/Modals/EditPinModal.jsx`,新增與編輯同一張):第一屏是照片欄、筆記、取消與儲存;標題、造訪日期、可見性(`VisibilityField`)、既有點的座標收在預設收合的「更多」裡(`aria-expanded`),沒展開時那些欄位不在畫面上。
+- **表單**(`components/Modals/EditPinModal.jsx`,新增與編輯同一張):第一屏是照片欄、筆記、取消與儲存;標題、造訪日期、可見性(`VisibilityField`)、旅程(票 44vsz)、影片與文章(票 47vsz)、既有點的座標收在預設收合的「更多」裡(`aria-expanded`),沒展開時那些欄位不在畫面上。
 - **標題可以不填**:按儲存時標題是空的,就由 `utils/placeTitle.js` 以座標向 Mapbox 反查最近的一個地名、送出「<地名>附近」;查不到、失敗或五秒內沒回,改用日期時間(`YYYY-MM-DD HH:mm`,有記下來的時間用那一刻,否則用按儲存的那一刻)。存好之後照常在「更多」裡改標題。
 - **儲存失敗**:表單不關,照片、筆記與「更多」裡的欄位都留著,儲存鈕上方顯示「沒有送出去」(`role="alert"`)與一顆「再試一次」;送出中儲存鈕與再試鈕都不能按,不會送兩次。
 - 守它們的是 `src/Pages/TravelPinsNew/__tests__/TravelPinQuickCapture.test.js`(含中英翻譯鍵)。手機上的定位權限詢問、真實的定位精度與 Mapbox 反查回來的地名,要正式站 https + 實機才驗得了。
