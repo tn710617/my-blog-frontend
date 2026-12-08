@@ -10,6 +10,8 @@ import VoiceNoteField, { voiceNoteItemsFromPin } from './VoiceNoteField';
 import PhotoInfoPrompt, { photoDiffers } from './PhotoInfoPrompt';
 import VisibilityField, { VISIBILITY_PRIVATE } from './VisibilityField';
 import TripField from './TripField';
+import VideoLinksField from '../Links/VideoLinksField';
+import PostLinksField from '../Links/PostLinksField';
 import { placeTitle } from '../../utils/placeTitle';
 
 const toDateInput = (iso) => {
@@ -53,6 +55,19 @@ const EditPinModal = () => {
     setVoiceNotesChanged(true);
   }, []);
   const [voiceBusy, setVoiceBusy] = useState(false);
+  // 影片連結與文章連結(決策 24vsz-1 第 13、14 點):動過才送整份,沒動就不帶、後端不動
+  const [videos, setVideos] = useState(() => editingPin?.videos || []);
+  const [videosChanged, setVideosChanged] = useState(false);
+  const changeVideos = React.useCallback((next) => {
+    setVideos(next);
+    setVideosChanged(true);
+  }, []);
+  const [posts, setPosts] = useState(() => editingPin?.posts || []);
+  const [postsChanged, setPostsChanged] = useState(false);
+  const changePosts = React.useCallback((next) => {
+    setPosts(next);
+    setPostsChanged(true);
+  }, []);
   // 表單上的位置;按了照片提示的「用」會換成照片的拍攝位置(決策 24vsz-1 第 10 點)
   const [coordinates, setCoordinates] = useState(() => modalData?.draft?.coordinates || editingPin?.coordinates || null);
   const [photoSuggestion, setPhotoSuggestion] = useState(null);
@@ -98,6 +113,10 @@ const EditPinModal = () => {
     setPhotosChanged(!!draft?.photosChanged);
     setVoiceNotes(draft?.voiceNotes ?? voiceNoteItemsFromPin(editingPin));
     setVoiceNotesChanged(!!draft?.voiceNotesChanged);
+    setVideos(draft?.videos ?? (editingPin?.videos || []));
+    setVideosChanged(!!draft?.videosChanged);
+    setPosts(draft?.posts ?? (editingPin?.posts || []));
+    setPostsChanged(!!draft?.postsChanged);
     setPhotoSuggestion(draft?.photoSuggestion ?? null);
     setVisibility(draft?.visibility ?? (editingPin?.visibility || VISIBILITY_PRIVATE));
     setTrip(draft && 'trip' in draft ? draft.trip : (editingPin ? { id: editingPin.travel_trip?.id ?? null } : undefined));
@@ -121,6 +140,8 @@ const EditPinModal = () => {
       (trip !== undefined && (trip.newName != null || trip.id !== initialRef.tripId)) ||
       photosChanged ||
       voiceNotesChanged ||
+      videosChanged ||
+      postsChanged ||
       Boolean(editingPin?.coordinates && coordinates !== editingPin.coordinates)
     );
     const coords = coordinates;
@@ -129,8 +150,8 @@ const EditPinModal = () => {
       ...(capture.locationFallback ? { locationFallback: true } : {}),
       ...(moreOpen ? { moreOpen: true } : {}),
     };
-    updateModalData({ dirty, draft: { title, note, visited_at: visitedAt, photos, photosChanged, voiceNotes, voiceNotesChanged, photoSuggestion, visibility, trip, coordinates: coords, ...captured } });
-  }, [isOpen, title, note, visitedAt, photos, photosChanged, voiceNotes, voiceNotesChanged, photoSuggestion, visibility, trip, coordinates, capture, moreOpen, initialRef, updateModalData]);
+    updateModalData({ dirty, draft: { title, note, visited_at: visitedAt, photos, photosChanged, voiceNotes, voiceNotesChanged, photoSuggestion, visibility, trip, coordinates: coords, videos, videosChanged, posts, postsChanged, ...captured } });
+  }, [isOpen, title, note, visitedAt, photos, photosChanged, voiceNotes, voiceNotesChanged, videos, videosChanged, posts, postsChanged, photoSuggestion, visibility, trip, coordinates, capture, moreOpen, initialRef, updateModalData]);
 
   const resizeNote = () => {
     const el = noteRef.current;
@@ -160,6 +181,10 @@ const EditPinModal = () => {
   const photoFields = () => (photosChanged ? { photos } : {});
   // 錄音一樣按儲存才進主機;按取消什麼都不送,主機上不留這次錄的檔(決策 24vsz-1 第 11 點、決策 23vsz-1 第 12 點)
   const voiceNoteFields = () => (voiceNotesChanged ? { voice_notes: voiceNotes } : {});
+  const linkFields = () => ({
+    ...(videosChanged ? { video_urls: videos.map((video) => video.url) } : {}),
+    ...(postsChanged ? { post_ids: posts.map((post) => post.id) } : {}),
+  });
   const busy = photoBusy || voiceBusy;
 
   // 加照片時讀到拍攝地點或時間,而且與表單上現在的不同,才問要不要套用;不自動蓋(決策 24vsz-1 第 10 點)。
@@ -208,6 +233,7 @@ const EditPinModal = () => {
         visited_at: fromDateInput(visitedAt) || new Date().toISOString().slice(0,10),
         ...photoFields(),
         ...voiceNoteFields(),
+        ...linkFields(),
         visibility,
         travel_trip_id: await resolveTripId(),
         coordinates,
@@ -240,7 +266,7 @@ const EditPinModal = () => {
 
   const t = (id) => intl.formatMessage({ id });
 
-  // 第一屏只有加照片、錄音、寫一句、儲存與取消;標題、日期、可見性、旅程與座標收在預設收合的「更多」(決策 24vsz-1 第 3 點)。
+  // 第一屏只有加照片、錄音、寫一句、儲存與取消;標題、日期、可見性、旅程、影片、文章與座標收在預設收合的「更多」(決策 24vsz-1 第 3、13、14 點)。
   return (
         <form onSubmit={onSubmit} className="pt-2 space-y-5" noValidate>
           {capture.locationFallback && (
@@ -321,6 +347,10 @@ const EditPinModal = () => {
                   onChange={setTrip}
                   onRequestDelete={(target) => updateModalData({ tripDelete: target })}
                 />
+
+                <VideoLinksField value={videos} onChange={changeVideos} />
+
+                <PostLinksField value={posts} onChange={changePosts} />
 
                 {editingPin && coordinates && (
                   <div className="space-y-3">

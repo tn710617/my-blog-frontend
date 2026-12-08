@@ -13,6 +13,8 @@ import PhotoCarousel from './PhotoCarousel';
 import VoiceNotePlayer from '../VoiceNotePlayer';
 import {useTravelTrips} from '../../../../APIs/travel-trips';
 import {useTripDates} from '../Modals/TripField';
+import TravelVideos from '../Links/TravelVideos';
+import RelatedTravelPosts from '../Links/RelatedTravelPosts';
 
 // 至少 44px、按下有變化、長按不選字(決策 23vsz-1 第 3 點採用的手機 App 體驗標準)。
 const ACTION_BUTTON = "flex-1 min-h-[44px] font-medium py-2.5 px-4 rounded-lg transition-colors text-sm flex items-center justify-center gap-2 select-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500";
@@ -141,6 +143,10 @@ const DisplayPopup = () => {
                     </ul>
                 </section>
             )}
+
+            {/* 影片與相關文章排在照片、錄音之後(決策 24vsz-1 第 13、14 點);換一個點時整塊重掛,播放器跟著收起 */}
+            <TravelVideos key={`videos-${pin.id}`} videos={pin.videos} title={pin.title}/>
+            <RelatedTravelPosts posts={pin.posts}/>
 
             {/* 只有自己看的點可以用非公開連結分享給朋友;公開的點用下面一般的複製連結就好(決策 24vsz-1 第 19 點) */}
             {isLoggedIn && pin.visibility === 'private' && <ShareLinkControls kind="pin" id={pin.id}/>}

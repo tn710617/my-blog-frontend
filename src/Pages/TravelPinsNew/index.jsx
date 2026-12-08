@@ -12,13 +12,14 @@ import PlacePinButton from './components/PlacePinButton';
 import PinNotFoundNotice from './components/PinNotFoundNotice';
 import ShareLinkNotice from './components/Share/ShareLinkNotice';
 import TripShareLinkSection from './components/Share/TripShareLinkSection';
-import {registerTripPanelSection} from './stores/tripPanelStore';
 import {useShareLinkPage} from './hooks/useShareLinkPage';
 import PinList from './components/List/PinList';
 import ViewToggle from './components/ViewToggle';
 import TripRoute from './components/TripRoute';
 import SelectedTripCard from './components/SelectedTripCard';
 import {useListStore} from './stores/listStore';
+import {registerTripPanelSection} from './stores/tripPanelStore';
+import TripLinksSection from './components/Links/TripLinksSection';
 import MapboxCooperativeGesturesOverlay from '../../Components/MapboxCooperativeGesturesOverlay';
 import {useFlyToSearchResult} from './hooks/useFlyToSearchResult';
 import {locateOnce, useGeolocation} from './hooks/useGeolocation';
@@ -47,6 +48,9 @@ const TravelPinsNew = () => {
     const queryClient = useQueryClient();
 
     // 看得到哪些點跟著登入狀態變:登出後畫面上不能還留著只有自己看的點,開著的面板也一起關(決策 24vsz-1 第 18 點)
+    // 旅程的影片與文章掛在「旅程的顯示區」(決策 24vsz-1 第 13、14 點)
+    React.useEffect(() => registerTripPanelSection('links', TripLinksSection), []);
+
     const previousIsLoggedInRef = React.useRef(isLoggedIn);
     React.useEffect(() => {
         if (previousIsLoggedInRef.current === isLoggedIn) return;
