@@ -51,6 +51,35 @@ export const clearPinFromUrl = () => {
 };
 
 // Copy pin URL to clipboard with feedback
+// 非公開連結的網址(決策 24vsz-1 第 19 點):地圖頁加 share=<識別碼>,不帶點或旅程的編號
+export const generateShareUrl = (token, baseUrl = window.location.origin) => {
+  const url = new URL(TRAVEL_PINS_PATH, baseUrl);
+  url.searchParams.set('share', token);
+  return url.href;
+};
+
+// 把一段網址放進剪貼簿;瀏覽器不給剪貼簿時退回舊的 execCommand 做法
+export const copyTextToClipboard = async (text) => {
+  try {
+    await navigator.clipboard.writeText(text);
+    return { success: true };
+  } catch {
+    try {
+      const textArea = document.createElement('textarea');
+      textArea.value = text;
+      textArea.style.position = 'fixed';
+      textArea.style.opacity = '0';
+      document.body.appendChild(textArea);
+      textArea.select();
+      const copied = document.execCommand('copy');
+      document.body.removeChild(textArea);
+      return { success: copied !== false };
+    } catch {
+      return { success: false };
+    }
+  }
+};
+
 export const copyPinUrlToClipboard = async (pinId) => {
   try {
     const url = generatePinUrl(pinId);

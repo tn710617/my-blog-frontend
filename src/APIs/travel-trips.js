@@ -1,24 +1,34 @@
+import {useMemo} from "react";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import {useIntl} from "react-intl";
 import toast from "react-hot-toast";
 import useAxios from "./useAxios";
-import {TRAVEL_PINS_QUERY_KEYS} from "./travel-pins";
+import {TRAVEL_PINS_QUERY_KEYS, useSharedContent} from "./travel-pins";
 
 // 旅程(決策 24vsz-1 第 15、16 點)。查詢鍵掛在旅遊標記底下:登入狀態一變,地圖頁把 TRAVEL_PINS_QUERY_KEYS.all
 // 整組重設,旅程清單跟著重抓(訪客只拿得到裡面至少有一個公開點的旅程,第 18 點)。
 // API 契約正本:後端 TRAVEL_PINS_FRONTEND_API_GUIDE.md〈Trips〉。
 export const TRAVEL_TRIPS_QUERY_KEY = [...TRAVEL_PINS_QUERY_KEYS.all, 'trips'];
 
-// 新建的在前;每一趟 {id, name, started_on, ended_on, videos, posts},沒有點的旅程起訖是 null
+// 新建的在前;每一趟 {id, name, started_on, ended_on, videos, posts},沒有點的旅程起訖是 null。
+// 網址帶一趟旅程的非公開連結時,那一趟換成連結讀回來的版本(起訖照全部的點算;訪客清單裡可能沒有它,決策 24vsz-1 第 19 點)。
 export function useTravelTrips(options = {}) {
     const axios = useAxios();
+    const {data: shared} = useSharedContent();
 
-    return useQuery({
+    const query = useQuery({
         queryKey: TRAVEL_TRIPS_QUERY_KEY,
         queryFn: async () => (await axios.get('travel-trips')).data.data,
         staleTime: 5 * 60 * 1000,
         ...options,
     });
+
+    const sharedTrip = shared?.type === 'trip' ? shared.trip : null;
+    const data = useMemo(() => {
+        if (!sharedTrip || query.data === undefined) return query.data;
+        return [sharedTrip, ...query.data.filter((trip) => trip.id !== sharedTrip.id)];
+    }, [query.data, sharedTrip]);
+    return sharedTrip ? {...query, data} : query;
 }
 
 // 點的回應只帶 {id, name},改名或刪除後把快取裡那幾個點一起換掉,畫面不必等重抓

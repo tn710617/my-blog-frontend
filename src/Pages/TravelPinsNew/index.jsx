@@ -10,6 +10,9 @@ import TravelPinsSearchBar from './components/TravelPinsSearchBar';
 import LocationButton from './components/LocationButton';
 import PlacePinButton from './components/PlacePinButton';
 import PinNotFoundNotice from './components/PinNotFoundNotice';
+import ShareLinkNotice from './components/Share/ShareLinkNotice';
+import TripShareLinkSection from './components/Share/TripShareLinkSection';
+import {useShareLinkPage} from './hooks/useShareLinkPage';
 import PinList from './components/List/PinList';
 import ViewToggle from './components/ViewToggle';
 import TripRoute from './components/TripRoute';
@@ -58,6 +61,10 @@ const TravelPinsNew = () => {
 
 
     const flyToSearchResult = useFlyToSearchResult();
+
+    // 非公開連結(決策 24vsz-1 第 19 點):網址帶 share 時打開被分享的點或那一趟;旅程的分享開關放進旅程的顯示區
+    useShareLinkPage();
+    React.useEffect(() => registerTripPanelSection('share-link', TripShareLinkSection), []);
 
     // Geolocation hook for GPS positioning
     const {isLocating, locationError, getCurrentLocation, clearLocationError} = useGeolocation();
@@ -267,6 +274,7 @@ const TravelPinsNew = () => {
                     </div>
 
                     <PinNotFoundNotice/>
+                    <ShareLinkNotice/>
 
                     <MobileGestureToggle/>
 

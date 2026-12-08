@@ -122,7 +122,7 @@ API 實際 base URL 在 `src/APIs/axios.js` 組成：`${VITE_API_URL}/${VITE_API
 
 ### 旅遊標記的可見性:只有自己看 / 公開(決策 24vsz-1 第 17、18 點,票 40vsz)
 - **表單**:新增與編輯表單多一個「誰看得到」兩格分段選擇 `components/Modals/VisibilityField.jsx`(只有自己看 / 公開,底下一行說明跟著換;票 39vsz 起收在表單的「更多」裡);新增時預設只有自己看,編輯時顯示那個點現在的值,切過就算改過(離開前會問)。按儲存時跟其他欄位一起送 `visibility`(`src/APIs/travel-pins.js`)。
-- **地圖點內容**:只有自己看的點,`components/Popups/DisplayPopup.jsx` 最上面有一個深色的「🔒 只有自己看」標示;公開的沒有。訪客拿不到私人點,所以只有登入的管理者看得到這個標示。
+- **地圖點內容**:只有自己看的點,`components/Popups/DisplayPopup.jsx` 最上面有一個深色的「🔒 只有自己看」標示;公開的沒有。一般訪客拿不到私人點,看得到這個標示的是登入的管理者,以及拿非公開連結打開的人(見〈非公開連結〉)。
 - **找不到**:網址帶 `?pin=<id>` 而後端對那個點回 404(不存在,或訪客碰到只有自己看的點,後端兩者回同一種)時,`components/PinNotFoundNotice.jsx` 在搜尋框下方浮一行「找不到這個地圖點」(可關),不開任何點。
 - **登入狀態一變就重抓清單**:`index.jsx` 在登入 / 登出時把旅遊標記的查詢整組重設、登出時順手關掉開著的面板,登出後地圖上與面板裡都不留著私人點。
 - 可見性那一格的 API 契約正本在後端 `TRAVEL_PINS_FRONTEND_API_GUIDE.md`〈Visibility〉。守它們的是 `src/Pages/TravelPinsNew/__tests__/TravelPinVisibility.test.js`。
@@ -170,8 +170,16 @@ API 實際 base URL 在 `src/APIs/axios.js` 組成：`${VITE_API_URL}/${VITE_API
 - **CSP**:播放器從不留 cookie 的 `www.youtube-nocookie.com` 載入,`deployment/nginx/blog.learn-or-die.com.conf` 的 `$csp_frame` 因此多了它(套用到伺服器由需求方親手做);縮圖在 `img-src` 原本的 `https:` 裡。由 `src/__tests__/cspHeader.test.js` 守。
 - 守它們的是 `src/Pages/TravelPinsNew/__tests__/TravelPinLinks.test.js`(含網址辨認、中英翻譯鍵與每顆按鈕的手機 App 手感)。私人影片在內嵌播放器裡的樣子、iPhone 上 360 影片與內嵌播放,jsdom 量不到,要正式站 + 實機才驗得了。
 
+### 非公開連結:把只有自己看的點或一整趟分享給朋友(決策 24vsz-1 第 19、22 點,票 48vsz)
+- **網址**:`/travel-pins-new?share=<識別碼>`(`utils/urlUtils.js` 的 `generateShareUrl`),不帶點或旅程的編號;`?pin=<編號>` 照舊只開得到讀者看得到的點。
+- **管理**:`components/Share/ShareLinkControls.jsx`(產生、網址、複製、關掉;有連結時顯示「這個點 / 這一趟目前有一個分享連結」)。地圖點內容(`DisplayPopup.jsx`)只在登入、而且點是只有自己看時顯示它,公開的點用原本的複製連結。旅程的那一塊用 45vsz 的接口 `registerTripPanelSection('share-link', …)` 登記(`components/Share/TripShareLinkSection.jsx`,在 `index.jsx` 登記),只畫在選了那一趟時地圖旁的卡片裡(`where="map"`),清單每一趟段標題底下不畫 —— 畫的話一打開清單就要替每一趟各查一次。資料是 `src/APIs/travel-share-links.js`。
+- **拿連結的人**:`src/APIs/travel-pins.js` 的 `useSharedContent` 照網址的 `share` 讀 `GET travel-share-links/<識別碼>`,`useTravelPins` 把被分享的點併進一般清單、`useTravelTrips` 把那一趟換成連結讀回來的版本(起訖照全部的點算),所以地圖、清單、路線都只比一般訪客多出被分享的那一份。`hooks/useShareLinkPage.js`:點的連結打開那個點的內容、地圖有了就飛過去;旅程的連結呼叫 `showTrip`(45vsz 的接口)畫線、縮放、清單捲到那一段。拿連結的人複製那個私人點時,給的是分享網址。影片與文章連結(票 47vsz)照一般訪客顯示:地圖點內容與旅程卡片裡的 `TripLinksSection` 都看得到,文章只有後端給的公開、不是草稿的那幾篇;編輯、刪除與「編輯影片與文章」都要登入才出現,拿連結的人沒有。
+- **失效**:後端對不存在與已關掉的識別碼回同一個 404,`components/Share/ShareLinkNotice.jsx` 在搜尋框下浮一行「這個分享連結已失效或不存在」(可關),其餘照一般訪客。
+- **不外流**:帶 `share` 時頁面加 `<meta name="robots" content="noindex, nofollow">` 與 `<meta name="referrer" content="strict-origin">`(往外只送網域;不用 `no-referrer`,因為限定網域的地圖金鑰靠來源網域認),離開地圖頁拿掉;這樣打開的那一次不載 GA(`src/googleAnalytics.js`,GA 會把整個網址送到 Google)。照片與錄音檔本身不受連結保護(決策 24vsz-1 第 20 點)。
+- API 契約正本在後端 `TRAVEL_PINS_FRONTEND_API_GUIDE.md`〈Private share links〉。守它們的是 `src/Pages/TravelPinsNew/__tests__/TravelShareLink.test.js`(含中英翻譯鍵與按鈕手感)與 `src/__tests__/googleAnalytics.test.js`。
+
 ### 目錄
-- `src/APIs/` —— 依 domain 分檔的 react-query hooks：`auth.js`、`passkeys.js`、`aiKeys.js`、`posts.js`、`categories.js`、`tags.js`、`travel-pins.js`、`travel-trips.js`、`motionAudios.js`；底層 `axios.js`（base URL、`withCredentials:true`、XSRF cookie 設定）與 `useAxios.js`（攔截器：401 開登入彈窗、403 導回首頁）。
+- `src/APIs/` —— 依 domain 分檔的 react-query hooks：`auth.js`、`passkeys.js`、`aiKeys.js`、`posts.js`、`categories.js`、`tags.js`、`travel-pins.js`、`travel-trips.js`、`travel-share-links.js`、`motionAudios.js`；底層 `axios.js`（base URL、`withCredentials:true`、XSRF cookie 設定）與 `useAxios.js`（攔截器：401 開登入彈窗、403 導回首頁）。
 - `src/stores/` —— 所有 Zustand store 集中在 `index.js`（見下）。
 - `src/Pages/` —— 路由級頁面（Posts、SinglePost、CreatePost、EditPost、About、Timeline、TravelPinsNew、MotionDetector、Settings、Passkeys（設定頁的一區）、Demo）。
 - `src/Components/` —— 共用元件（Nav、Layout、LoginModal、ProtectedRoute、Modal、MarkdownEditor、PostMetadata、Footer…）。
@@ -216,6 +224,7 @@ API 實際 base URL 在 `src/APIs/axios.js` 組成：`${VITE_API_URL}/${VITE_API
 - **照片欄與照片放大畫面**(票 33vsz、42vsz):照上一條開地圖頁、寫 localStorage 登入;照片欄用 `openModal('form', {draft: {coordinates: [121.5, 25.0]}})`(新增)或 `openModal('form', {pin})`(編輯,`pin.photos` 給 `[{id, url}]`,給十張就看得到滿十張的樣子),選檔用 Playwright 的 `setInputFiles` 對 `[data-testid="photo-file-input"]`(可一次給多個檔;dev 模式下縮小用的是真的瀏覽器畫布)。要看「要用這個位置和日期嗎?」的提示,給一張帶 GPS 與拍攝時間的 JPEG(用 `src/testUtils/jpegWithExif.js` 的寫法自己組一張只有檔頭的,或用手機拍的原圖;只有檔頭的那種瀏覽器縮不了,照片欄會多一行「讀不了」,提示照樣出現)。地圖點內容的多張照片用 `openModal('display', {pin, pinId})`、`pin.photos` 給三張;放大畫面用 `openModal('photo', {photos, index, title, pin, pinId})`,照片網址指向 scratchpad 裡 `python3 -m http.server` 開出來的圖。要看「照片無法顯示」就給一個打不開的網址。
 - **錄音欄與地圖點內容的錄音**(票 43vsz):照上一條開表單或地圖點內容;`pin.voice_notes` 給 `[{id, url, duration}]`(網址指向 scratchpad 裡 `python3 -m http.server` 開出來的音檔)。要拍「錄音中」或讓瀏覽器真的錄一段:2026-12-07 票 43vsz 量到在需求方的 Mac 上用 headless 的 Google Chrome,`getUserMedia` 不回(加 `--use-fake-ui-for-media-stream --use-fake-device-for-media-stream` 也一樣,停在「等待麥克風」);改用 `addInitScript` 把 `navigator.mediaDevices.getUserMedia` 換成回傳 `AudioContext` 振盪器接 `createMediaStreamDestination()` 的那條 stream(啟動參數加 `--autoplay-policy=no-user-gesture-required`),之後的 `MediaRecorder` 編碼仍是瀏覽器自己的。上傳用 `setInputFiles` 對 `[data-testid="voice-file-input"]`。
 - **影片與文章連結**(票 47vsz):照上一條開地圖頁、寫 localStorage 登入;`travel-pins` 每個點給 `videos: [{url, youtube_id}]`、`posts: [{id, title, locale, is_unpublished}]`,`travel-trips` 每一趟也給這兩格,文章挑選打的 `posts?search=…&locale=…` 在 route 裡照 `locale` 回 `{data: [{id, post_title, locale, is_public}]}`。縮圖(`i.ytimg.com`)與點開後的播放器(`www.youtube-nocookie.com`)是真的向 YouTube 拿,用公開的範例影片編號就拍得到(2026-12-08 量到在 headless Chromium 裡點開會真的播)。表單用 `openModal('form', {pin})` 後按「更多」;點內容用 `openModal('display', {pin, pinId})`,電腦寬左欄清單的旅程顯示區也有縮圖,點播放時要限定在 `[data-testid="pin-sheet"]` 裡,否則點到面板後面那一張(它是 `inert`、點不到)。手機寬按上方「地圖 / 清單」那一條是 `role="tab"`。
+- **非公開連結**(票 48vsz):照上面開地圖頁、在 `context.route(/\/undefined\//, …)` 裡假造 `travel-share-links/<識別碼>`(回 `{data: {type: 'pin', pin}}` 或 `{data: {type: 'trip', trip, pins}}`,要看失效就回 404)與管理用的 `travel-pins/<id>/share-link`、`travel-trips/<id>/share-link`(GET 回 `{data: null}` 或 `{data: {token, created_at}}`,POST 回 201)。分享頁開 `/travel-pins-new?share=<識別碼>`、不要寫登入的 localStorage;管理那一側照「要登入」那一條,私人點用 `openModal('display', {pin, pinId})`(`pin.visibility: 'private'`),旅程的那一塊在 dev 模式下 `await import('/src/Pages/TravelPinsNew/stores/listStore.js')` 後呼叫 `useListStore.getState().showTrip(<id>)`,卡片裡就有。
 - **幾個踩過的坑**（票 10）：
   - **改了程式要重啟自己的 dev 容器**：2026-11-12 票 10 在 macOS 上量到 bind mount 沒把檔案異動事件送進容器，Vite 與 Tailwind 都拿不到新內容（新寫的 class 沒出現在 CSS 裡、舊的程式還在跑），`docker restart <自己的容器>` 之後才準。HMR 的 websocket 也連不上（它找 `:3000`，對外是別的連接埠），不影響截圖。
   - **只差 `#錨點` 的 `page.goto` 沒有重新載入頁面**（票 10 量到：瀏覽器當成同頁跳錨點）：要量「帶錨點進來」先 `goto('about:blank')` 再 goto。

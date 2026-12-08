@@ -32,6 +32,16 @@ describe('startGoogleAnalytics', () => {
         expect(typeof window.gtag).toBe('function')
     })
 
+    it('帶非公開連結的旅遊地圖頁不載 GA,識別碼不送到 Google', () => {
+        startGoogleAnalytics('G-TEST123', {pathname: '/travel-pins-new', search: '?share=AbC123'})
+
+        expect(gtagScripts()).toHaveLength(0)
+        expect(window.dataLayer).toBeUndefined()
+
+        startGoogleAnalytics('G-TEST123', {pathname: '/travel-pins-new', search: '?pin=3'})
+        expect(gtagScripts()).toHaveLength(1)
+    })
+
     it.each([undefined, ''])('GA 編號是 %j 時什麼都不載(開發環境沒有設)', (gaId) => {
         startGoogleAnalytics(gaId)
 
