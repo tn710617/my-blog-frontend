@@ -3,7 +3,6 @@ import {useIntl} from 'react-intl';
 import {useSharedContent} from '../../../../APIs/travel-pins';
 import {Z_INDEX} from '../../utils/zIndex';
 
-// 網址帶的非公開連結不存在或已關掉(後端兩者回同一個 404)時,明講失效;地圖頁其餘照一般訪客(決策 24vsz-1 第 19 點)。
 // 外觀與 PinNotFoundNotice 同一套。
 const ShareLinkNotice = () => {
     const intl = useIntl();

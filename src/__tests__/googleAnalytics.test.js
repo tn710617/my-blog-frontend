@@ -32,7 +32,7 @@ describe('startGoogleAnalytics', () => {
         expect(typeof window.gtag).toBe('function')
     })
 
-    it('帶非公開連結的旅遊地圖頁不載 GA,識別碼不送到 Google(決策 24vsz-1 第 19 點)', () => {
+    it('帶非公開連結的旅遊地圖頁不載 GA,識別碼不送到 Google', () => {
         startGoogleAnalytics('G-TEST123', {pathname: '/travel-pins-new', search: '?share=AbC123'})
 
         expect(gtagScripts()).toHaveLength(0)

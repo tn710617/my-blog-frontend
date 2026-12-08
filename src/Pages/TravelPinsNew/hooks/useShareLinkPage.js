@@ -5,10 +5,9 @@ import {useListStore} from '../stores/listStore';
 import {useModalStore} from '../stores/modalStore';
 import {ZOOM_LEVELS} from '../utils';
 
-// 帶非公開連結打開地圖頁時(決策 24vsz-1 第 19、22 點):
-// - 地圖點的連結:打開那個點的內容,地圖準備好就飛過去;
-// - 旅程的連結:「顯示一趟旅程」(畫線、縮放到整趟、清單捲到那一段);
-// - 頁面帶不收錄的標記,並把往外送的來源網址收成只有網域,識別碼不跟著出去。
+// 帶非公開連結打開地圖頁時:
+// - 地圖點的連結:打開那個點的內容,地圖準備好就飛過去(決策 24vsz-1 第 19 點);
+// - 旅程的連結:「顯示一趟旅程」(畫線、縮放到整趟、清單捲到那一段;決策 24vsz-1 第 22 點)。
 export const useShareLinkPage = () => {
     const [token] = useState(() => getShareTokenFromUrl());
     const {data: shared} = useSharedContent();
