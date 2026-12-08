@@ -8,7 +8,7 @@ import VideoLinksField from './VideoLinksField';
 import PostLinksField from './PostLinksField';
 import {PRIMARY_BUTTON, SECONDARY_BUTTON} from './linkClass';
 
-// 旅程的影片與文章(決策 24vsz-1 第 13、14 點),登記在 45vsz 交出的「旅程的顯示區」(stores/tripPanelStore.js),
+// 旅程的影片與文章(決策 24vsz-1 第 13、14 點),登記在「旅程的顯示區」(stores/tripPanelStore.js 的 registerTripPanelSection),
 // 所以清單每一趟段標題底下與選了那一趟時地圖旁的卡片兩處都有。訪客看得到縮圖與相關文章;
 // 登入的管理者多一顆「編輯影片與文章」,在原地展開兩個欄位(不另開彈出視窗),儲存送出那一趟的修改。
 const TripLinks = ({trip, where}) => {

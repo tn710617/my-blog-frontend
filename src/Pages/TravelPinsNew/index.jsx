@@ -45,7 +45,7 @@ const TravelPinsNew = () => {
     const queryClient = useQueryClient();
 
     // 看得到哪些點跟著登入狀態變:登出後畫面上不能還留著只有自己看的點,開著的面板也一起關(決策 24vsz-1 第 18 點)
-    // 旅程的影片與文章掛在 45vsz 交出的「旅程的顯示區」(決策 24vsz-1 第 13、14 點)
+    // 旅程的影片與文章掛在「旅程的顯示區」(決策 24vsz-1 第 13、14 點)
     React.useEffect(() => registerTripPanelSection('links', TripLinksSection), []);
 
     const previousIsLoggedInRef = React.useRef(isLoggedIn);
