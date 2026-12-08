@@ -49,6 +49,11 @@ describe('前端 nginx 的 CSP 標頭', () => {
         expect(policy()['media-src']).toContain('https://blog-api.learn-or-die.com')
     })
 
+    it('旅遊地圖的影片:播放器從不留 cookie 的 YouTube 網域載入,縮圖從 i.ytimg.com(決策 24vsz-1 第 13 點)', () => {
+        expect(policy()['frame-src']).toContain('https://www.youtube-nocookie.com')
+        expect(policy()['img-src']).toContain('https:')
+    })
+
     it('違規照舊回報給後端的收集點', () => {
         expect(policy()['report-uri']).toEqual(['https://blog-api.learn-or-die.com/api/v1/csp-reports'])
         expect(policy()['report-to']).toEqual(['csp-endpoint'])

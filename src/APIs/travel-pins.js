@@ -32,6 +32,9 @@ const transformPinFromAPI = (apiPin) => {
         recorded_at: apiPin.recorded_at,
         day_order: apiPin.day_order, // 同一天之內的手動順序,null = 沒排過(決策 24vsz-1 第 22 點)
         travel_trip: apiPin.travel_trip, // {id, name} 或 null = 不屬於任何一趟
+        // YouTube 影片 {url, youtube_id} 與連到的文章 {id, title, locale, is_unpublished},都照先後排(決策 24vsz-1 第 13、14 點)
+        videos: Array.isArray(apiPin.videos) ? apiPin.videos : [],
+        posts: Array.isArray(apiPin.posts) ? apiPin.posts : [],
         coordinates: [Number(apiPin.longitude), Number(apiPin.latitude)], // API: lat/lng separate, Frontend: [lng, lat]
         created_at: apiPin.created_at,
         updated_at: apiPin.updated_at,
@@ -62,6 +65,9 @@ const transformPinToAPI = (frontendPin) => {
         // 貓掌現場記的點帶按下那一刻、套用了照片的點帶拍攝時間(決策 24vsz-1 第 7、10 點);其餘不帶,後端保留原值
         ...(frontendPin.recorded_at ? {recorded_at: frontendPin.recorded_at} : {}),
         ...('travel_trip_id' in frontendPin ? {travel_trip_id: frontendPin.travel_trip_id ?? null} : {}),
+        // 影片網址與文章編號同照片:帶了才送,一送就是整份取代(後端〈Videos and posts〉)
+        ...(Array.isArray(frontendPin.video_urls) ? {video_urls: frontendPin.video_urls} : {}),
+        ...(Array.isArray(frontendPin.post_ids) ? {post_ids: frontendPin.post_ids} : {}),
         latitude: frontendPin.coordinates ? frontendPin.coordinates[1] : null, // Frontend: [lng, lat], API: separate fields
         longitude: frontendPin.coordinates ? frontendPin.coordinates[0] : null,
     };
@@ -78,9 +84,14 @@ const hasUploadFile = (frontendPin) => ['photos', 'voice_notes'].some((field) =>
 // 清單帶了但是空的(全部移除)送空字串,後端當成空清單。
 const toUploadForm = (frontendPin, {isUpdate = false} = {}) => {
     const form = new FormData();
-    const {photos, voice_notes: voiceNotes, ...fields} = transformPinToAPI(frontendPin);
+    const {photos, voice_notes: voiceNotes, video_urls: videoUrls, post_ids: postIds, ...fields} = transformPinToAPI(frontendPin);
     Object.entries(fields).forEach(([key, value]) => {
         form.append(key, value ?? '');
+    });
+    [['video_urls', videoUrls], ['post_ids', postIds]].forEach(([key, list]) => {
+        if (!list) return;
+        if (list.length === 0) form.append(key, '');
+        list.forEach((value, index) => form.append(`${key}[${index}]`, String(value)));
     });
     if (photos?.length === 0) form.append('photos', '');
     (photos || []).forEach((photo, index) => {
