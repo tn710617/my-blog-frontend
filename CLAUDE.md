@@ -232,7 +232,7 @@ API 實際 base URL 在 `src/APIs/axios.js` 組成：`${VITE_API_URL}/${VITE_API
 - 樣式：Tailwind 3（`tailwind.config.js`），共用元件在 `src/Components/`（`Modal.jsx` 是 Headless UI 的對話框，登入小視窗(票 37vsz)、文章頁的刪除確認(票 34vsz)、設定頁的確認(票 36vsz，`ConfirmSheet.jsx`)都已改用 `BottomSheet.jsx`，票 36vsz 併主線時量到已沒有程式使用 `Modal.jsx`、先留著沒刪），導覽列按鈕在 `src/Components/Nav/`;彈出視窗新做的一律用 `BottomSheet.jsx`(見〈全站骨架〉)。
 
 ## 測試
-Vitest 設定在 `vite.config.js` 的 `test` 區塊（`globals:true`、`environment:'jsdom'`、`setupFiles:['./src/setupTests.js']`）。`setupTests.js` 載入 `@testing-library/jest-dom` matchers，並以 MSW 啟動 mock server（`beforeAll listen` / `afterEach resetHandlers` / `afterAll close`）。mock handler 在 `src/mocks/handlers.js`。
+Vitest 設定在 `vite.config.js` 的 `test` 區塊（`globals:true`、`environment:'jsdom'`、`setupFiles:['./src/setupTests.js']`）。`setupTests.js` 載入 `@testing-library/jest-dom` matchers，並以 MSW 啟動 mock server（`beforeAll listen` / `afterEach resetHandlers` / `afterAll close`）。mock handler 在 `src/mocks/handlers.js`。等待上限(票 53vsz):`setupTests.js` 把 waitFor / findBy 的預設等待拉到 5 秒(`asyncUtilTimeout`),`vite.config.js` 的 `testTimeout` 是 20 秒;單條測試上限要比等待上限長,由 `src/__tests__/testTimeouts.test.js` 守。
 
 ## Vite 細節
 - 自訂 plugin 把 `.js` 當 JSX 處理；path alias `@/*` 與 `src/*`。
