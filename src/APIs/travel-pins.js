@@ -1,3 +1,4 @@
+import {useMemo} from "react";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import {useAuthStore} from "../stores";
 import useAxios from "./useAxios";
@@ -11,6 +12,7 @@ export const TRAVEL_PINS_QUERY_KEYS = {
     list: (filters) => [...TRAVEL_PINS_QUERY_KEYS.lists(), {filters}],
     details: () => [...TRAVEL_PINS_QUERY_KEYS.all, 'detail'],
     detail: (id) => [...TRAVEL_PINS_QUERY_KEYS.details(), id],
+    shared: (token) => [...TRAVEL_PINS_QUERY_KEYS.all, 'shared', token],
 };
 
 // 與 travel-trips.js 的 TRAVEL_TRIPS_QUERY_KEY 同一個(那一支 import 本檔,這裡不反過來 import 它)
@@ -101,11 +103,50 @@ const toUploadForm = (frontendPin, {isUpdate = false} = {}) => {
     return form;
 };
 
-// 不必登入就能讀;訪客拿到的只有公開的點(決策 24vsz-1 第 18 點)
-export function useTravelPins(options = {}) {
+// 非公開連結的識別碼放在地圖頁網址的 share 參數(決策 24vsz-1 第 19 點);只收英數字,其餘當成沒有
+export const SHARE_PARAM = 'share';
+export const getShareTokenFromUrl = (search = window.location.search) => {
+    const token = new URLSearchParams(search).get(SHARE_PARAM);
+    return token && /^[A-Za-z0-9]+$/.test(token) ? token : null;
+};
+
+// 以非公開連結讀被分享的那一份(後端 TRAVEL_PINS_FRONTEND_API_GUIDE.md〈Private share links〉):
+// {type: 'pin', pins: [那一個點]} 或 {type: 'trip', trip, pins: [那一趟全部的點,含只有自己看的]}。
+// 識別碼不存在或已關掉時後端回 404,這裡照樣丟錯,由頁面顯示失效的說明。
+export function useSharedContent() {
     const axios = useAxios();
+    const token = getShareTokenFromUrl();
 
     return useQuery({
+        queryKey: TRAVEL_PINS_QUERY_KEYS.shared(token),
+        queryFn: async () => {
+            const {data} = (await axios.get(`travel-share-links/${token}`)).data;
+            return data.type === 'pin'
+                ? {type: 'pin', token, pins: [transformPinFromAPI(data.pin)]}
+                : {type: 'trip', token, trip: data.trip, pins: data.pins.map(transformPinFromAPI)};
+        },
+        enabled: !!token,
+        retry: false,
+        staleTime: 5 * 60 * 1000,
+    });
+}
+
+// 地圖、清單、路線讀的那一份點:一般清單,加上非公開連結分享出來、清單裡還沒有的點;
+// 拿連結的人因此只多看到被分享的那一份(決策 24vsz-1 第 19 點)。
+const mergeSharedPins = (pins, shared) => {
+    if (!shared?.pins?.length) return pins;
+    const base = pins || [];
+    const known = new Set(base.map((pin) => pin.id));
+    const extra = shared.pins.filter((pin) => !known.has(pin.id));
+    return extra.length ? [...base, ...extra] : base;
+};
+
+// 不必登入就能讀;訪客拿到的只有公開的點(決策 24vsz-1 第 18 點),網址帶非公開連結時再多被分享的那一份
+export function useTravelPins(options = {}) {
+    const axios = useAxios();
+    const {data: shared} = useSharedContent();
+
+    const query = useQuery({
         queryKey: TRAVEL_PINS_QUERY_KEYS.list(),
         queryFn: async () => {
             const response = await axios.get('travel-pins');
@@ -115,6 +156,12 @@ export function useTravelPins(options = {}) {
         cacheTime: 10 * 60 * 1000, // 10 minutes
         ...options
     });
+
+    const data = useMemo(
+        () => (query.data === undefined ? undefined : mergeSharedPins(query.data, shared)),
+        [query.data, shared],
+    );
+    return shared ? {...query, data} : query;
 }
 
 // Get Single Travel Pin (Public)

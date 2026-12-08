@@ -3,8 +3,10 @@ import {useIntl} from 'react-intl';
 import {useModalStore} from '../../stores/modalStore';
 import {useMapStore} from '../../stores/mapStore';
 import {markdownToHtml} from '../../utils/markdownUtils';
-import {copyPinUrlToClipboard} from '../../utils/urlUtils';
+import {copyPinUrlToClipboard, copyTextToClipboard, generateShareUrl} from '../../utils/urlUtils';
 import {usePinFromCache} from '../../hooks/useTravelPinsApi';
+import {useSharedContent} from '../../../../APIs/travel-pins';
+import ShareLinkControls from '../Share/ShareLinkControls';
 import {createModalClasses} from '../../utils/modalStyles';
 import {useAuthStore} from '../../../../stores';
 import PhotoCarousel from './PhotoCarousel';
@@ -30,6 +32,7 @@ const DisplayPopup = () => {
     const mapInstance = useMapStore((s) => s.mapInstance);
     const {data: trips = []} = useTravelTrips();
     const tripDates = useTripDates();
+    const {data: shared} = useSharedContent();
 
     if (activeModal !== 'display' || !pinId || !pin) return null;
 
@@ -49,9 +52,12 @@ const DisplayPopup = () => {
         });
     };
 
+    // 拿非公開連結來看的人複製只有自己看的點時,給的是那條分享網址;帶點編號的網址對別人只會是找不到(決策 24vsz-1 第 18、19 點)
+    const sharedUrl = !isLoggedIn && pin.visibility === 'private' && shared?.token ? generateShareUrl(shared.token) : null;
+
     const onCopy = async () => {
         setCopyError('');
-        const res = await copyPinUrlToClipboard(pin.id);
+        const res = sharedUrl ? await copyTextToClipboard(sharedUrl) : await copyPinUrlToClipboard(pin.id);
         if (res?.success) {
             setCopied(true);
             setTimeout(() => setCopied(false), 1500);
@@ -135,6 +141,9 @@ const DisplayPopup = () => {
                     </ul>
                 </section>
             )}
+
+            {/* 只有自己看的點可以用非公開連結分享給朋友;公開的點用下面一般的複製連結就好(決策 24vsz-1 第 19 點) */}
+            {isLoggedIn && pin.visibility === 'private' && <ShareLinkControls kind="pin" id={pin.id}/>}
 
             <footer className="space-y-3 pt-2">
                 {/* 第一排：無需登入的功能 */}

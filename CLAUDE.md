@@ -154,8 +154,16 @@ API 實際 base URL 在 `src/APIs/axios.js` 組成：`${VITE_API_URL}/${VITE_API
 - **選取模式**(登入後清單右上「選取」):每一則多一格勾選,點整列是勾 / 取消;底部動作列(`components/List/SelectionBar.jsx`)勾了至少一則才能按 —— 歸進旅程(`BatchTripSheet.jsx`,共用 `BottomSheet`:選一趟、不屬於任何一趟,或打新名字先建一趟)、設成公開、設成只有自己看、刪除(`ConfirmSheet`,寫明幾個)。後端沒有批次端點,`useBatchUpdateTravelPins` / `useBatchDeleteTravelPins` 一個點一個請求、只送要改的那一格,失敗幾個講幾個;成功的換進快取時保留快取裡的 `day_order`(同一天的順序只由排序存檔改)。登出時離開選取模式。
 - 守它們的是 `src/Pages/TravelPinsNew/__tests__/TravelPinsList.test.js`(含手感與中英翻譯鍵)與 `__tests__/pinOrder.test.js`。拖曳在手機上的手感要實機才看得出來。
 
+### 非公開連結:把只有自己看的點或一整趟分享給朋友(決策 24vsz-1 第 19、22 點,票 48vsz)
+- **網址**:`/travel-pins-new?share=<識別碼>`(`utils/urlUtils.js` 的 `generateShareUrl`),不帶點或旅程的編號;`?pin=<編號>` 照舊只開得到讀者看得到的點。
+- **管理**:`components/Share/ShareLinkControls.jsx`(產生、網址、複製、關掉;有連結時顯示「這個點 / 這一趟目前有一個分享連結」)。地圖點內容(`DisplayPopup.jsx`)只在登入、而且點是只有自己看時顯示它,公開的點用原本的複製連結。旅程的那一塊用 45vsz 的接口 `registerTripPanelSection('share-link', …)` 登記(`components/Share/TripShareLinkSection.jsx`,在 `index.jsx` 登記),只畫在選了那一趟時地圖旁的卡片裡(`where="map"`),清單每一趟段標題底下不畫 —— 畫的話一打開清單就要替每一趟各查一次。資料是 `src/APIs/travel-share-links.js`。
+- **拿連結的人**:`src/APIs/travel-pins.js` 的 `useSharedContent` 照網址的 `share` 讀 `GET travel-share-links/<識別碼>`,`useTravelPins` 把被分享的點併進一般清單、`useTravelTrips` 把那一趟換成連結讀回來的版本(起訖照全部的點算),所以地圖、清單、路線都只比一般訪客多出被分享的那一份。`hooks/useShareLinkPage.js`:點的連結打開那個點的內容、地圖有了就飛過去;旅程的連結呼叫 `showTrip`(45vsz 的接口)畫線、縮放、清單捲到那一段。拿連結的人複製那個私人點時,給的是分享網址。
+- **失效**:後端對不存在與已關掉的識別碼回同一個 404,`components/Share/ShareLinkNotice.jsx` 在搜尋框下浮一行「這個分享連結已失效或不存在」(可關),其餘照一般訪客。
+- **不外流**:帶 `share` 時頁面加 `<meta name="robots" content="noindex, nofollow">` 與 `<meta name="referrer" content="strict-origin">`(往外只送網域;不用 `no-referrer`,因為限定網域的地圖金鑰靠來源網域認),離開地圖頁拿掉;這樣打開的那一次不載 GA(`src/googleAnalytics.js`,GA 會把整個網址送到 Google)。照片與錄音檔本身不受連結保護(決策 24vsz-1 第 20 點)。
+- API 契約正本在後端 `TRAVEL_PINS_FRONTEND_API_GUIDE.md`〈Private share links〉。守它們的是 `src/Pages/TravelPinsNew/__tests__/TravelShareLink.test.js`(含中英翻譯鍵與按鈕手感)與 `src/__tests__/googleAnalytics.test.js`。
+
 ### 目錄
-- `src/APIs/` —— 依 domain 分檔的 react-query hooks：`auth.js`、`passkeys.js`、`aiKeys.js`、`posts.js`、`categories.js`、`tags.js`、`travel-pins.js`、`travel-trips.js`、`motionAudios.js`；底層 `axios.js`（base URL、`withCredentials:true`、XSRF cookie 設定）與 `useAxios.js`（攔截器：401 開登入彈窗、403 導回首頁）。
+- `src/APIs/` —— 依 domain 分檔的 react-query hooks：`auth.js`、`passkeys.js`、`aiKeys.js`、`posts.js`、`categories.js`、`tags.js`、`travel-pins.js`、`travel-trips.js`、`travel-share-links.js`、`motionAudios.js`；底層 `axios.js`（base URL、`withCredentials:true`、XSRF cookie 設定）與 `useAxios.js`（攔截器：401 開登入彈窗、403 導回首頁）。
 - `src/stores/` —— 所有 Zustand store 集中在 `index.js`（見下）。
 - `src/Pages/` —— 路由級頁面（Posts、SinglePost、CreatePost、EditPost、About、Timeline、TravelPinsNew、MotionDetector、Settings、Passkeys（設定頁的一區）、Demo）。
 - `src/Components/` —— 共用元件（Nav、Layout、LoginModal、ProtectedRoute、Modal、MarkdownEditor、PostMetadata、Footer…）。
