@@ -1,9 +1,13 @@
 import { expect, afterEach, beforeAll, afterAll } from 'vitest'
-import { cleanup } from '@testing-library/react'
+import { cleanup, configure } from '@testing-library/react'
 import * as matchers from '@testing-library/jest-dom/matchers'
 
 // Extend Vitest's expect with jest-dom matchers
 expect.extend(matchers)
+
+// waitFor / findBy 預設只等 1 秒,機器一忙就會把沒壞的程式判成等待逾時(票 53vsz),所以拉長。
+// 單條測試的總上限 testTimeout 在 vite.config.js,要比這個長;由 src/__tests__/testTimeouts.test.js 守。
+configure({ asyncUtilTimeout: 5000 })
 
 // Clean up after each test
 afterEach(() => {
