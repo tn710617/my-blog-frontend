@@ -131,6 +131,8 @@ describe('Travel Pins API Hooks', () => {
           photo_url: 'https://example.com/photo.jpg',
           photos: [{id: 1, url: 'https://example.com/photo.jpg'}],
           voice_notes: [],
+          videos: [],
+          posts: [],
           created_at: '2024-03-15T10:30:00.000000Z',
           updated_at: '2024-03-15T10:30:00.000000Z'
         }
@@ -190,6 +192,8 @@ describe('Travel Pins API Hooks', () => {
         photo_url: 'https://example.com/single.jpg',
         photos: [{id: 1, url: 'https://example.com/single.jpg'}],
         voice_notes: [],
+        videos: [],
+        posts: [],
         created_at: '2024-03-15T10:30:00.000000Z',
         updated_at: '2024-03-15T10:30:00.000000Z'
       });
@@ -362,6 +366,28 @@ describe('Travel Pins API Hooks', () => {
       });
 
       expect(toast.success).toHaveBeenCalled();
+    });
+
+    // 決策 24vsz-1 第 13、14 點:影片網址與文章編號照順序送;帶檔改 multipart 時每一筆是 video_urls[<順序>]、清空送空字串
+    it('影片網址與文章編號:JSON 送陣列,multipart 送 video_urls[i] / post_ids[i],清空送空字串', async () => {
+      const apiPin = {data: {data: {id: 1, title: 'P', latitude: '25', longitude: '121', photos: [], created_at: null, updated_at: null}}};
+      mockAxiosPut.mockResolvedValue(apiPin);
+      mockAxiosPost.mockResolvedValue(apiPin);
+      const wrapper = createWrapper();
+      const { result } = renderHook(() => useUpdateTravelPin(), { wrapper });
+
+      await result.current.mutateAsync({id: 1, pinData: {title: 'P', coordinates: [121, 25], video_urls: ['https://youtu.be/aaaaaaaaaa1'], post_ids: [31, 32]}});
+      expect(mockAxiosPut.mock.calls[0][1]).toMatchObject({video_urls: ['https://youtu.be/aaaaaaaaaa1'], post_ids: [31, 32]});
+
+      const file = new File(['x'], 'p.jpg', {type: 'image/jpeg'});
+      await result.current.mutateAsync({id: 1, pinData: {title: 'P', coordinates: [121, 25], photos: [{file}], video_urls: ['https://youtu.be/aaaaaaaaaa1', 'https://youtu.be/bbbbbbbbbb2'], post_ids: []}});
+      const form = mockAxiosPost.mock.calls[0][1];
+      expect(form).toBeInstanceOf(FormData);
+      expect(form.getAll('video_urls[0]')).toEqual(['https://youtu.be/aaaaaaaaaa1']);
+      expect(form.getAll('video_urls[1]')).toEqual(['https://youtu.be/bbbbbbbbbb2']);
+      expect(form.has('video_urls')).toBe(false);
+      expect(form.getAll('post_ids')).toEqual(['']);
+      expect(form.has('post_ids[0]')).toBe(false);
     });
 
     it('should handle 403 authorization errors', async () => {
@@ -597,6 +623,8 @@ describe('Travel Pins API Hooks', () => {
         photo_url: null,
         photos: [],
         voice_notes: [],
+        videos: [],
+        posts: [],
         created_at: '2024-03-15T10:30:00.000000Z',
         updated_at: '2024-03-15T10:30:00.000000Z'
       });

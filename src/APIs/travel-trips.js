@@ -9,7 +9,7 @@ import {TRAVEL_PINS_QUERY_KEYS} from "./travel-pins";
 // API 契約正本:後端 TRAVEL_PINS_FRONTEND_API_GUIDE.md〈Trips〉。
 export const TRAVEL_TRIPS_QUERY_KEY = [...TRAVEL_PINS_QUERY_KEYS.all, 'trips'];
 
-// 新建的在前;每一趟 {id, name, started_on, ended_on},沒有點的旅程起訖是 null
+// 新建的在前;每一趟 {id, name, started_on, ended_on, videos, posts},沒有點的旅程起訖是 null
 export function useTravelTrips(options = {}) {
     const axios = useAxios();
 
@@ -56,6 +56,22 @@ export function useRenameTravelTrip() {
             queryClient.invalidateQueries({queryKey: TRAVEL_TRIPS_QUERY_KEY});
         },
         onError: () => toast.error(intl.formatMessage({id: 'travel_pins.trip.toast_rename_error'})),
+    });
+}
+
+// 旅程的影片網址與連到的文章(決策 24vsz-1 第 13、14 點):兩份都是整份取代,只送這兩格、不送名字
+export function useUpdateTravelTripLinks() {
+    const queryClient = useQueryClient();
+    const intl = useIntl();
+    const axios = useAxios();
+
+    return useMutation({
+        mutationFn: async ({id, videoUrls, postIds}) =>
+            (await axios.patch(`travel-trips/${id}`, {video_urls: videoUrls, post_ids: postIds})).data.data,
+        onSuccess: (trip) => {
+            queryClient.setQueryData(TRAVEL_TRIPS_QUERY_KEY, (old) => (old || []).map((t) => (t.id === trip.id ? trip : t)));
+        },
+        onError: () => toast.error(intl.formatMessage({id: 'travel_pins.links.trip_save_error'})),
     });
 }
 

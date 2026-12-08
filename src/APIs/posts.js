@@ -210,3 +210,21 @@ export function usePublishPost() {
         },
     })
 }
+
+// 連文章用的挑選(旅遊地圖點與旅程,決策 24vsz-1 第 14 點):沿用文章列表的 `search`,
+// 文章列表只回一個語系,所以中英各查一次、合在一起;每篇 {id, title, locale, is_unpublished}。沒打字不查。
+export function usePostPicker(search, options = {}) {
+    const axios = useAxios()
+    const words = (search || '').trim()
+    return useQuery({
+        queryKey: ['post-picker', words],
+        queryFn: async () => {
+            const pages = await Promise.all(['zh-TW', 'en'].map((locale) =>
+                axios.get(`posts?${queryString.stringify({search: words, locale})}`)))
+            return pages.flatMap((res) => res.data.data.map((post) => ({id: post.id, title: post.post_title, locale: post.locale, is_unpublished: post.is_public === false})))
+        },
+        enabled: words.length > 0,
+        staleTime: 60 * 1000,
+        ...options
+    })
+}
