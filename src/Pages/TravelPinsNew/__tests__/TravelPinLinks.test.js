@@ -366,6 +366,30 @@ describe('旅程的影片與文章(決策 24vsz-1 第 13、14 點,掛在 45vsz �
         expect(clickablesMissingAppFeel(panel)).toEqual([])
     })
 
+    it('地圖旁卡片編輯到一半換成另一趟:編輯器不沿用前一趟的草稿,儲存送出的是後一趟自己的連結', async () => {
+        const OSAKA = {id: 5, name: '大阪', started_on: '2027-05-01', ended_on: '2027-05-01', videos: [video('bbbbbbbbbb2')], posts: []}
+        trips = [{...KYOTO, videos: [video('aaaaaaaaaa1')], posts: [POST_A]}, OSAKA]
+        pins = [apiPin(7, {travel_trip: {id: KYOTO.id, name: KYOTO.name}}), apiPin(8, {visited_at: '2027-05-01', travel_trip: {id: 5, name: '大阪'}})]
+        useListStore.setState({view: 'map', shownTripId: KYOTO.id})
+        renderPage()
+
+        const kyotoCard = await screen.findByTestId(`trip-panel-map-${KYOTO.id}`)
+        fireEvent.click(await within(kyotoCard).findByRole('button', {name: zh['travel_pins.links.trip_edit']}))
+        addVideo(kyotoCard, 'https://youtu.be/dQw4w9WgXcQ')
+
+        act(() => useListStore.setState({shownTripId: OSAKA.id}))
+        const osakaCard = await screen.findByTestId('trip-panel-map-5')
+        expect(within(osakaCard).queryByTestId('trip-links-editor')).toBeNull()
+
+        fireEvent.click(within(osakaCard).getByRole('button', {name: zh['travel_pins.links.trip_edit']}))
+        expect(videoRows(osakaCard)).toHaveLength(1)
+        expect(within(videoRows(osakaCard)[0]).getByText('https://youtu.be/bbbbbbbbbb2')).toBeInTheDocument()
+        fireEvent.click(within(osakaCard).getByRole('button', {name: zh['travel_pins.links.trip_save']}))
+
+        await waitFor(() => expect(writes.calls).toHaveLength(1))
+        expect(writes.calls[0]).toEqual({method: 'PATCH', path: 'travel-trips/5', body: {video_urls: ['https://youtu.be/bbbbbbbbbb2'], post_ids: []}})
+    })
+
     it('訪客在同一區看到縮圖與相關文章,沒有編輯鈕;沒有連結的旅程那一區不佔位置', async () => {
         useAuthStore.setState({isLoggedIn: false})
         const OSAKA = {id: 5, name: '大阪', started_on: '2027-05-01', ended_on: '2027-05-01', videos: [], posts: []}

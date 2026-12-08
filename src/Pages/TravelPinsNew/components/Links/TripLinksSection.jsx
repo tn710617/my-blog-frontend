@@ -11,7 +11,7 @@ import {PRIMARY_BUTTON, SECONDARY_BUTTON} from './linkClass';
 // 旅程的影片與文章(決策 24vsz-1 第 13、14 點),登記在 45vsz 交出的「旅程的顯示區」(stores/tripPanelStore.js),
 // 所以清單每一趟段標題底下與選了那一趟時地圖旁的卡片兩處都有。訪客看得到縮圖與相關文章;
 // 登入的管理者多一顆「編輯影片與文章」,在原地展開兩個欄位(不另開彈出視窗),儲存送出那一趟的修改。
-const TripLinksSection = ({trip, where}) => {
+const TripLinks = ({trip, where}) => {
     const intl = useIntl();
     const t = (id) => intl.formatMessage({id});
     const isLoggedIn = useAuthStore((s) => s.isLoggedIn);
@@ -67,5 +67,9 @@ const TripLinksSection = ({trip, where}) => {
         </div>
     );
 };
+
+// 地圖旁那張卡片換一趟時重用同一個掛載點(TripPanel 以登記的 key 畫),編輯中的草稿是前一趟的;
+// 以旅程編號當 key,換一趟就整個重掛、草稿丟掉,不會拿前一趟的連結去存後一趟(__tests__/TravelPinLinks.test.js 守)。
+const TripLinksSection = ({trip, where}) => <TripLinks key={trip.id} trip={trip} where={where}/>;
 
 export default TripLinksSection;
