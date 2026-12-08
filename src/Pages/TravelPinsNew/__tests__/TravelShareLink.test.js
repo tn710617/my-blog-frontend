@@ -326,6 +326,42 @@ describe('拿連結的人打開分享網址(決策 24vsz-1 第 19、22 點)', ()
         expect(within(screen.getByTestId('selected-trip-card')).getByText(/2027/)).toBeVisible()
     })
 
+    // 47vsz 交辦:影片與文章照一般訪客那樣顯示(後端只給公開、不是草稿的文章),看的人沒有任何編輯鈕
+    const VIDEO = {url: 'https://youtu.be/dQw4w9WgXcQ', youtube_id: 'dQw4w9WgXcQ'}
+    const POST = {id: 31, title: 'Kyoto diary', locale: 'en', is_unpublished: false}
+
+    it('地圖點的連結:看得到那個點的影片與文章,沒有編輯、刪除鈕', async () => {
+        mockViewport('desktop')
+        guestPins = []
+        sharedResponse = {type: 'pin', pin: apiPin(7, {visibility: 'private', videos: [VIDEO], posts: [POST]})}
+        window.history.replaceState(null, '', `/travel-pins-new?share=${TOKEN}`)
+        renderPage()
+
+        const sheet = await screen.findByRole('dialog')
+        expect(await within(sheet).findByTestId('travel-videos')).toBeVisible()
+        expect(within(sheet).getByText('Kyoto diary')).toBeVisible()
+        expect(within(sheet).queryByRole('button', {name: zh['travel_pins.popup.edit_button']})).not.toBeInTheDocument()
+        expect(within(sheet).queryByRole('button', {name: zh['travel_pins.popup.delete_button']})).not.toBeInTheDocument()
+    })
+
+    it('旅程的連結:那一趟的影片與文章在卡片裡,沒有「編輯影片與文章」', async () => {
+        mockViewport('desktop')
+        guestPins = []
+        guestTrips = []
+        sharedResponse = {
+            type: 'trip',
+            trip: {...KYOTO, videos: [VIDEO], posts: [POST]},
+            pins: [apiPin(2, {...inKyoto, visibility: 'private'})],
+        }
+        window.history.replaceState(null, '', `/travel-pins-new?share=${TOKEN}`)
+        renderPage()
+
+        const card = await screen.findByTestId('selected-trip-card')
+        expect(await within(card).findByTestId('travel-videos')).toBeVisible()
+        expect(within(card).getByText('Kyoto diary')).toBeVisible()
+        expect(screen.queryByRole('button', {name: zh['travel_pins.links.trip_edit']})).not.toBeInTheDocument()
+    })
+
     it('連結無效(不存在或已關掉):顯示一行失效說明,地圖頁其餘照一般訪客', async () => {
         mockViewport('desktop')
         window.history.replaceState(null, '', '/travel-pins-new?share=gone0000000000000000000000000000')
