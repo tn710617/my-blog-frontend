@@ -94,5 +94,7 @@ export default defineConfig(({mode}) => ({
         globals: true,
         environment: 'jsdom',
         setupFiles: ['./src/setupTests.js'],
+        // 要比 src/setupTests.js 的 asyncUtilTimeout 長,否則等待還沒放棄、整條測試先被判逾時(票 53vsz)。
+        testTimeout: 20000,
     }
 }))
