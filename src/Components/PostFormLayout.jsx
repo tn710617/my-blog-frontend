@@ -14,8 +14,7 @@ const formatCount = (contentLength) => `${contentLength} / ${MAX_CONTENT_LENGTH}
 
 const BUTTON_CLASS = "flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-base font-semibold select-none transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed"
 
-// 寫文章與改文章共用的版面。手機寬與電腦寬各畫一份骨架(決策 26vsz-1 第 1 點),欄位與編輯器由兩頁交進來、兩份共用。
-// 手機寬的存檔列貼在底部導覽上方、鍵盤打開時浮到鍵盤上方(決策 23vsz-1 第 3 點);
+// 電腦版有自己的設計(決策 26vsz-1 第 1 點)。
 // 電腦寬的存檔列放在右欄最上面、跟著頁面捲,不貼在畫面上,才不會蓋到右欄的欄位與編輯器的字(決策 26vsz-1 第 3 點)。
 export default function PostFormLayout(props) {
     const isDesktop = useIsDesktop()
@@ -49,7 +48,6 @@ function Heading({heading}) {
     )
 }
 
-// 手機寬的骨架照原樣留著(決策 26vsz-1 第 3 點只改電腦寬);這一份只在 1024 以下畫,lg: 那幾個 class 用不到。
 function MobilePostForm({heading, titleField, metaFields, editor, contentLength, ...actions}) {
     const keyboardInset = useKeyboardInset()
     const count = formatCount(contentLength)

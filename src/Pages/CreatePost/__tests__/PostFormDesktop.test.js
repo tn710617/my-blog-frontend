@@ -8,9 +8,10 @@ import zhTW from '../../../locales/zh-TW.json'
 import CreatePost from '../index'
 import PostFormLayout from '../../../Components/PostFormLayout'
 import {PostFormFieldGroup} from '../../../Components/PostFormField'
+import TagMultiSelect from '../../../Components/TagMultiSelect'
 import {mockViewport, resetViewport} from '../../../testUtils/mockViewport'
 
-// 決策 26vsz-1 第 3 點:寫文章 / 改文章頁每一格有看得到的欄名;電腦寬的存檔列不貼在畫面上、不蓋欄位與內文。
+// 決策 26vsz-1 第 3 點:電腦寬右欄每一格有欄名、存檔列不貼在畫面上、不蓋欄位與內文。
 vi.mock('../../../APIs/tags', () => ({
     conflictingTagName: () => null,
     useCreateTag: () => ({mutateAsync: vi.fn(), isPending: false}),
@@ -117,4 +118,17 @@ it('標籤那一格點欄名不會按到欄位裡的移除鈕', () => {
     )
     fireEvent.click(screen.getByText('Tags'))
     expect(onRemove).not.toHaveBeenCalled()
+})
+
+it('沒有空格的長標籤名在膠囊裡斷行,不撐出 20rem 的右欄,全名照樣看得到', () => {
+    const longName = 'averyveryverylongtagnamewithoutanyspacesatallthatkeepsgoing'
+    render(
+        <IntlProvider locale="en" messages={en}>
+            <TagMultiSelect tags={[{id: 9, tag_name: longName}]} selectedTagIds={[9]} onChange={vi.fn()}/>
+        </IntlProvider>
+    )
+    const chip = screen.getByTestId('selected-tag')
+    expect(chip).toHaveClass('max-w-full')
+    const name = within(chip).getByText(longName)
+    expect(name).toHaveClass('min-w-0', 'break-all')
 })

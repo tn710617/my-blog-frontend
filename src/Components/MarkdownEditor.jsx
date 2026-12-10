@@ -13,7 +13,7 @@ const editorTheme = EditorView.theme({
   '&': { fontSize: '16px' },
 });
 
-// 手機寬編輯區自己捲到底時不帶動整頁;電腦寬捲到底接著捲頁面,滑鼠停在編輯器上也到得了右欄與頁尾(決策 26vsz-1 第 3 點)。
+// 電腦寬不加這一條:滑鼠停在編輯器上捲到底要接著捲頁面(決策 26vsz-1 第 3 點)。
 const containScrollTheme = EditorView.theme({
   '.cm-scroller': { overscrollBehavior: 'contain' },
 });
