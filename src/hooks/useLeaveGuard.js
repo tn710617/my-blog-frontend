@@ -47,6 +47,7 @@ export default function useLeaveGuard(dirty) {
     useEffect(() => {
         if (!dirty) return undefined
         const handleBeforeUnload = (event) => {
+            if (leavingRef.current) return
             event.preventDefault()
             event.returnValue = ""
         }
