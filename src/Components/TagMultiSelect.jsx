@@ -63,8 +63,8 @@ export default function TagMultiSelect({tags = [], selectedTagIds = [], onChange
                 <div className={"flex flex-wrap items-center gap-2 w-full min-h-12 border border-gray-300 rounded-md shadow-sm bg-white px-2 py-1 focus-within:border-indigo-300 focus-within:ring focus-within:ring-indigo-200 focus-within:ring-opacity-50"}>
                     {selectedTags.map(tag => (
                         <span key={tag.id} data-testid={"selected-tag"}
-                              className={"inline-flex items-center gap-1 rounded-2xl bg-slate-200 border border-blue-400 px-2 py-0.5 text-sm"}>
-                            {tag.tag_name}
+                              className={"inline-flex max-w-full items-center gap-1 rounded-2xl bg-slate-200 border border-blue-400 px-2 py-0.5 text-sm"}>
+                            <span className={"min-w-0 break-all"}>{tag.tag_name}</span>
                             <button type={"button"} onClick={() => removeTag(tag.id)}
                                     aria-label={intl.formatMessage({id: "tags.remove_from_post"}, {name: tag.tag_name})}
                                     className={"relative rounded-full text-gray-500 select-none hover:text-gray-900 active:text-black focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 after:absolute after:-inset-3.5 after:content-['']"}>

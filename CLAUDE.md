@@ -84,10 +84,19 @@ API 實際 base URL 在 `src/APIs/axios.js` 組成：`${VITE_API_URL}/${VITE_API
 - **加到主畫面**(決策 23vsz-1 第 4 點):`public/manifest.webmanifest`(名稱、192 / 512 圖示、`display: standalone` = 沒有網址列)與 `public/apple-touch-icon.png`(180),`index.html` 指向兩者。圖示由 `public/favicon-2.png` 縮出來(macOS `sips -s format png -z <尺寸> <尺寸> public/favicon-2.png --out public/icon-<尺寸>.png`),換網站圖示時一起重產。不做離線可開與推播。守它的是 `src/__tests__/HomeScreen.test.js`。
 - **手機 App 體驗的全站設定**:`index.html` 的 viewport 帶 `viewport-fit=cover`(貼邊的頁首、底部導覽、底部面板各自用 `env(safe-area-inset-*)` 留內距)、`theme-color` 亮暗兩行與頁首 `bg-gray-50` 同色;`src/index.css` 的 `@layer base` 放點擊不閃灰框、`touch-action: manipulation`、按鈕長按不選字(不下在 body)、整頁不被拉動;`tailwind.config.js` 開 `future.hoverOnlyWhenSupported`,Tailwind 產生的 `hover:` 樣式因此包在 `@media (hover: hover) and (pointer: fine)` 裡,只在有滑鼠的裝置生效。
 
-### 管理者自用頁:寫文章、改文章、設定(決策 23vsz-1 第 1、2、3、6 點,票 36vsz)
-- **寫文章 / 改文章**:兩頁共用 `src/Components/PostFormLayout.jsx`,各頁只把欄位交給它。手機寬一欄:標題、其他欄位(分類、Medium、預覽、公開狀態、標籤、代表作、語系、日期;sm 起兩欄)、內文編輯器;lg 起整頁最寬 `max-w-6xl`,左邊標題與編輯器,右邊一欄放其他欄位、跟著捲動(`sticky`)。存檔與重設**只有一份**,在貼底的按鈕列:手機寬貼在底部五格導覽上方,鍵盤打開時由 `src/hooks/useKeyboardInset.js`(`visualViewport`)浮到鍵盤正上方;電腦寬貼在畫面底。字數手機寬在按鈕列、電腦寬在編輯器下方。編輯器(`MarkdownEditor.jsx`)字級寫死 16px,手機點進去畫面不放大。守它的是 `src/Components/__tests__/PostFormLayout.test.js`。
+### 管理者自用頁:寫文章、改文章、設定(決策 23vsz-1 第 1、2、3、6 點,票 36vsz;寫文章 / 改文章的電腦版:決策 26vsz-1 第 1、3 點,票 58vsz)
+- **寫文章 / 改文章**:兩頁共用 `src/Components/PostFormLayout.jsx`,各頁只把欄位交給它;它照 `useIsDesktop` 畫手機寬或電腦寬其中一份骨架(決策 26vsz-1 第 1 點:電腦版有自己的設計)。標題與其他欄位(分類、發佈到 Medium、預覽、公開狀態、標籤、代表作、語系、日期)每一格上面都有看得到的欄名(`src/Components/PostFormField.jsx`;標籤欄裡有移除鈕,欄名另放、欄位自己帶名字,代表作的勾選框本身就是欄名),兩種寬度都有。
+  - **手機寬**:一欄 —— 標題、其他欄位(sm 起兩欄)、內文編輯器。存檔與重設在貼底的按鈕列,貼在底部五格導覽上方,鍵盤打開時由 `src/hooks/useKeyboardInset.js`(`visualViewport`)浮到鍵盤正上方;字數在按鈕列。編輯區自己捲到底不帶動整頁。
+  - **電腦寬**(lg 起):整頁最寬 `max-w-7xl`,左邊標題與編輯器(1280 以上約 870~890 寬)、字數在編輯器下方;右邊 20rem 一欄,最上面是存檔與重設、底下是其他欄位。右欄與存檔列都**不貼在畫面上**、跟著頁面捲,所以不會蓋住任何欄位或編輯器的字;右欄比畫面高時(1280×720、標籤選滿五個)捲到頁底就看得到最下面的日期。滑鼠停在編輯器上滾到底,頁面接著捲(`MarkdownEditor.jsx` 只在手機寬加 `overscroll-behavior: contain`)。
+  - 編輯器字級寫死 16px,手機點進去畫面不放大。守它們的是 `src/Components/__tests__/PostFormLayout.test.js`、`src/Pages/CreatePost/__tests__/PostFormDesktop.test.js`(欄名、電腦寬存檔列的位置)與 `src/Components/__tests__/MarkdownEditorScroll.test.js`;蓋不蓋、點不點得到、滾輪接不接得上,jsdom 量不到,交件時用瀏覽器在 1280×720 與 1440×900 量(見下面〈電腦版的驗收〉)。
 - **設定頁**:手機寬四區一欄;lg 起整頁最寬 `max-w-6xl`、左右兩欄(左:待審草稿、標籤管理;右:AI 鑰匙、passkey)。各區的按鈕與輸入框共用 `src/Pages/Settings/controlClass.js`(44px 點擊區、按下狀態、Tab 焦點框、輸入框 16px)。
 - **確認**:刪標籤、撤銷 AI 鑰匙、刪 passkey 用 `src/Components/ConfirmSheet.jsx`(確定 / 取消兩顆,放在 `BottomSheet` 裡):手機寬從底部滑上、電腦寬置中,返回鍵、Esc、取消都只關它、不離開設定頁。守它的是 `src/Pages/Settings/__tests__/SettingsSheets.test.js`。
+
+### 電腦版的驗收(決策 26vsz-1 第 2 點)
+動到畫面的前端票,電腦寬除了決策 23vsz-1 第 6 點那五條,再多驗三條(寫在各票自己的驗收):
+1. **多驗一個筆電高度**:除了 1440×900,再驗 1280×720,截圖兩種都附。
+2. **電腦寬每一格都要實際操作得到**:每個欄位點得到、填得到,捲到底時沒有東西被固定在畫面上的列蓋住;要有自動測試或瀏覽器實際操作的紀錄,不只截圖。寫文章 / 改文章頁(票 58vsz)的做法:用 Playwright 在 1280×720 與 1440×900 打開改文章頁、選滿五個標籤、捲到頁底,量每一個欄位與存檔列的位置有沒有重疊,點最下面的日期填一個值;滑鼠停在編輯器上連續滾輪,看頁面捲動位置到不到頁底(`page.mouse.wheel`)。
+3. **交件時寫出這一頁在電腦上與手機哪裡不一樣、怎麼用寬螢幕**;寫不出來就是手機版拉寬。
 
 ### 時間軸、關於、動作偵測(決策 23vsz-1 第 1、2、6 點,票 35vsz)
 - **時間軸**(`src/Pages/Timeline/index.jsx`):手機寬一欄 —— 標題、年份跳轉(黏在上方、一排左右滑,不折成好幾排)、週報小卡、各年;lg(1024px)起整頁最寬 `max-w-6xl` 置中,左邊一欄放年份跳轉(折行)與週報小卡、跟著捲動(`sticky`),右邊是各年列表。兩種排法由 `useIsDesktop` 擇一畫,頁上只有一份年份跳轉。每篇一列整列可點(標題連結的 `after:` 墊層鋪滿那一列)。

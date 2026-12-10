@@ -6,11 +6,15 @@ import { languages } from '@codemirror/language-data';
 import * as CMVim from '@replit/codemirror-vim';
 import { EditorView, keymap } from '@codemirror/view';
 import { useCallback } from 'react';
+import useIsDesktop from '../hooks/useIsDesktop';
 
 // 字級寫死 16px:手機瀏覽器點進字級小於 16px 的輸入區會自己放大畫面;不寫的話等寬字型會套用瀏覽器的等寬預設字級,常見是 13px(票 36vsz)。
-// 編輯區自己捲到底時不帶動整頁。
 const editorTheme = EditorView.theme({
   '&': { fontSize: '16px' },
+});
+
+// 電腦寬不加這一條:滑鼠停在編輯器上捲到底要接著捲頁面(決策 26vsz-1 第 3 點)。
+const containScrollTheme = EditorView.theme({
   '.cm-scroller': { overscrollBehavior: 'contain' },
 });
 
@@ -23,6 +27,7 @@ const MarkdownEditor = ({
   onQuit,
   ...props
 }) => {
+  const isDesktop = useIsDesktop();
   const extensions = useMemo(() => {
     const baseExtensions = [
       markdown({ base: markdownLanguage, codeLanguages: languages }),
@@ -30,6 +35,7 @@ const MarkdownEditor = ({
       editorTheme,
       CMVim.vim(),
     ];
+    if (!isDesktop) baseExtensions.push(containScrollTheme);
 
     const isMac = typeof navigator !== 'undefined' && /Mac/i.test(navigator.platform || '');
 
@@ -48,7 +54,7 @@ const MarkdownEditor = ({
     }
 
     return baseExtensions;
-  }, []);
+  }, [isDesktop]);
 
   const cmHeight = typeof height === 'number' ? `${height}px` : height;
 
