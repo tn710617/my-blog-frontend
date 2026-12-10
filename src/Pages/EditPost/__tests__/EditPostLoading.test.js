@@ -93,6 +93,7 @@ describe('文章讀回來之前', () => {
         await waitFor(() => expect(showRequests).toBe(1))
         expect(within(titleField()).getByTestId('post-form-field-placeholder')).toBeInTheDocument()
         expect(within(editorArea()).getByTestId('post-form-field-placeholder')).toBeInTheDocument()
+        expect(within(editorArea()).getByText(en['edit_post.content_label'])).toBeVisible()
         expect(within(titleField()).getByRole('status')).toHaveTextContent(
             en['post_form.loading'].replace('{field}', en['store_post.post_title.label']))
         expect(titleInput()).toBeNull()
@@ -164,6 +165,7 @@ describe('讀不到文章', () => {
         expect(alert).toHaveTextContent(en['edit_post.load_failed'])
         expect(titleInput()).toBeNull()
         expect(screen.queryByTestId('mock-editor')).toBeNull()
+        expect(within(editorArea()).getByText(en['edit_post.content_label'])).toBeVisible()
         expect(within(screen.getByTestId('post-form-meta'))
             .getByRole('checkbox', {name: en['store_post.is_featured.label']})).toBeDisabled()
         expect(showRequests).toBe(1)

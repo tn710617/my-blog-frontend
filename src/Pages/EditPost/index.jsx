@@ -88,6 +88,7 @@ export default function EditPost() {
     }
 
     const titleLabel = intl.formatMessage({id: "store_post.post_title.label"})
+    const contentLabel = intl.formatMessage({id: "edit_post.content_label"})
     const titleField = isReady
         ? <PostFormField label={titleLabel}
                          testId="post-title-field" errorId={titleErrorElementId}
@@ -110,11 +111,13 @@ export default function EditPost() {
             onSave={handleUpdateButtonClick}
             onQuit={() => leaveGuard.navigate('/')}
         />
-        : <div data-testid="post-form-editor">
-            {loadState === 'error'
-                ? <div aria-hidden="true" className="w-full rounded-md bg-gray-100" style={{height: EDITOR_HEIGHT}}/>
-                : <FieldPlaceholder label={intl.formatMessage({id: "edit_post.content_label"})}
-                                    style={{height: EDITOR_HEIGHT}}/>}
+        : <div data-testid="post-form-editor" style={{height: EDITOR_HEIGHT}}>
+            <PostFormFieldGroup label={contentLabel} className="h-full p-3">
+                {loadState === 'error'
+                    ? <div aria-hidden="true" className="min-h-0 flex-1 rounded-md bg-gray-100"/>
+                    : <FieldPlaceholder label={contentLabel} className="flex min-h-0 flex-1 flex-col"
+                                        style={{flex: 1, height: "auto"}}/>}
+            </PostFormFieldGroup>
         </div>
 
     return (<>

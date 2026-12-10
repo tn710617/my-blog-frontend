@@ -5,7 +5,7 @@ import {PostFormFieldGroup} from "./PostFormField";
 
 const PLACEHOLDER_DELAY_MS = 300
 
-export function FieldPlaceholder({label, style}) {
+export function FieldPlaceholder({label, style, className = ""}) {
     const intl = useIntl()
     const [visible, setVisible] = useState(false)
     useEffect(() => {
@@ -13,7 +13,7 @@ export function FieldPlaceholder({label, style}) {
         return () => clearTimeout(timer)
     }, [])
     return (
-        <div role="status">
+        <div role="status" className={className}>
             <span className="sr-only">{intl.formatMessage({id: "post_form.loading"}, {field: label})}</span>
             <div data-testid="post-form-field-placeholder" aria-hidden="true" style={style}
                  className={`h-12 w-full rounded-md bg-gray-200 ${visible ? "animate-pulse" : ""}`}/>
