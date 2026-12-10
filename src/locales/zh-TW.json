@@ -18,6 +18,8 @@
   "edit_post.is_public.option.private": "私人",
   "edit_post.post_title.placeholder": "文章標題",
   "edit_post.post_tags.placeholder": "標籤 (最多 5 個)",
+  "edit_post.load_failed": "讀不到這篇文章。",
+  "edit_post.content_label": "內文",
   "edit_post.toast_edit_successfully": "成功編輯文章",
   "index_posts.motto": "人生的價值不在長短，在於每個沒有遺憾的當下。",
   "index_posts.store_post_button": "寫一篇",
