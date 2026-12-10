@@ -63,7 +63,7 @@ API 實際 base URL 在 `src/APIs/axios.js` 組成：`${VITE_API_URL}/${VITE_API
 分頁標題與頁面說明由各頁呼叫 `src/hooks/usePageMeta.js` 設(票 13),離開那一頁還原成 `index.html` 寫的全站預設;文章頁沒帶文章編號、文章不存在(API 回 404),都顯示找不到頁;訪客開不公開的文章時,後端回 403(不帶內容),`useAxios` 把人導回首頁,不顯示找不到頁(需求方接受,票 13 / 票 17)。守它的是 `src/__tests__/PageMeta.test.js`。
 
 文章列表(`/`,`src/Pages/Posts/`)與單篇文章(`/single-post`,`src/Pages/SinglePost/`)在兩種寬度的版面(決策 23vsz-1 第 2、3、6 點,票 34vsz):
-- **文章列表**:整頁最寬 `max-w-7xl` 置中。手機寬一欄,座右銘與熱門標籤排在列表與分頁後面;md 起文章卡片兩欄;lg(1024px)起座右銘與熱門標籤移到右側一欄、跟著捲動(`sticky`),列表回一欄;xl 起列表再變兩欄。欄數只寫在 `PostCard.jsx` 的 `POST_LIST_GRID_CLASS`,載入中的佔位外框用同一份。整張卡片可點,滑鼠移上陰影加深、按下縮一點、Tab 到標題時整張卡片有焦點框。熱門標籤維持小膠囊的外觀,點擊區靠 `after:` 上下外擴湊滿 44px。文章分類列不在這一頁裡,在全站頁首底下(見〈全站骨架〉)。
+- **文章列表**:整頁最寬 `max-w-7xl` 置中。手機寬一欄,座右銘與熱門標籤排在列表與分頁後面;md 起文章卡片兩欄;lg(1024px)起座右銘與熱門標籤移到右側一欄、跟著捲動(`sticky`),列表回一欄;xl 起列表再變兩欄。欄數只寫在 `PostCard.jsx` 的 `POST_LIST_GRID_CLASS`,載入中的佔位外框用同一份。整張卡片可點,滑鼠移上陰影加深、按下縮一點、Tab 到標題時整張卡片有焦點框。熱門標籤維持小膠囊的外觀,點擊區靠 `after:` 上下外擴湊滿 44px。熱門標籤區(`PopularTags.jsx`)分兩次抓(決策 25vsz-1 第 3 點,票 57vsz):先只要前 10 個(`GET popular-tags`,`useIndexPopularTags`,登入與否都同一組),按「更多」才抓全部標籤(`GET tags`,登入後含私人);網址上選了、但不在前 10 個裡的標籤,用 `useTagsByIds` 逐個 `GET tags/{id}` 補上、排在最前面,不為它抓全部。守它的是 `src/Pages/Posts/__tests__/PopularTagsFetch.test.js`。文章分類列不在這一頁裡,在全站頁首底下(見〈全站骨架〉)。
 - **單篇文章**:文章外框最寬 `max-w-3xl` 置中,寬螢幕上內文一行不會橫跨整個畫面。表格(`TableComponent.jsx`)與 mermaid 圖比畫面寬時,在自己的外框裡左右捲;文章裡的圖、影片、內嵌框最寬到畫面寬(`src/index.css`)。這幾處外框用 `style` 不用 class,因為 `.markdown > *` 的 `all: revert` 會蓋掉 class。發布、編輯、刪除三顆的外觀共用 `postActionClass.js`。
 - **刪除確認**:`DeleteConfirmationSheet.jsx` 用 `BottomSheet`(手機寬從底部滑上、電腦寬置中,Esc 與返回鍵只關它)。刪除成功回首頁時用 `useSheetNavigate()`,首頁會取代面板那一筆歷史紀錄。測試是 `src/Pages/SinglePost/__tests__/DeleteSheet.test.js`。
 

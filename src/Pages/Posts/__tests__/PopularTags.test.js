@@ -9,7 +9,9 @@ import { useAuthStore } from '../../../stores'
 // Mock the tags API
 const mockUseTags = vi.fn()
 vi.mock('../../../APIs/tags', () => ({
-  useTags: () => mockUseTags()
+  useIndexPopularTags: () => mockUseTags(),
+  useTags: () => mockUseTags(),
+  useTagsByIds: () => []
 }))
 
 // Create test wrapper with providers
