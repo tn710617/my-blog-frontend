@@ -2,6 +2,7 @@ import {useMutation, useQueries, useQuery, useQueryClient} from "@tanstack/react
 import {useIntl} from "react-intl";
 import queryString from "query-string";
 import useAxios from "./useAxios";
+import {useAuthStore} from "../stores";
 
 export function useIndexPopularTags(options = {}) {
     const intl = useIntl()
@@ -40,16 +41,20 @@ export function useTags(options = {}) {
 // 首頁補已選的冷門標籤時逐個查,不為它們抓全部標籤(決策 25vsz-1 第 3 點)
 export function useTagsByIds(ids) {
     const axios = useAxios()
+    const isLoggedIn = useAuthStore((state) => state.isLoggedIn)
     return useQueries({
         queries: ids.map((id) => ({
-            queryKey: ['tag', String(id), 'detail'],
+            queryKey: ['tag', String(id), 'detail', isLoggedIn ? 'admin' : 'guest'],
             queryFn: async () => {
                 const res = await axios.get(`tags/${id}`)
                 return res.data.data
             },
             staleTime: 5 * 60 * 1000,
         })),
-        combine: (results) => results.filter((result) => result.isSuccess).map((result) => result.data),
+        combine: (results) => results
+            .filter((result) => result.isSuccess)
+            .map((result) => result.data)
+            .filter((tag) => isLoggedIn || !tag.is_private),
     })
 }
 

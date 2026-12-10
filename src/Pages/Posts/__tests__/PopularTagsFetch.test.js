@@ -1,10 +1,10 @@
 // 首頁熱門標籤區先只要前 10 個、按「更多」才抓全部標籤(決策 25vsz-1 第 3 點)
 import React from 'react'
-import {render, screen, fireEvent, waitFor, within} from '@testing-library/react'
+import {render, screen, fireEvent, waitFor, within, act} from '@testing-library/react'
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query'
 import {IntlProvider} from 'react-intl'
 import {MemoryRouter, Routes, Route, useLocation} from 'react-router'
-import {http, HttpResponse} from 'msw'
+import {http, HttpResponse, delay} from 'msw'
 import {server} from '../../../mocks/server'
 import {useAuthStore} from '../../../stores'
 import en from '../../../locales/en.json'
@@ -19,6 +19,7 @@ const ALL = [
 ]
 
 let lastLocation = null
+let serverLoggedIn = false
 
 function LocationProbe() {
     lastLocation = useLocation()
@@ -45,6 +46,13 @@ const renderAt = (initialEntry) => {
     )
 }
 
+const is_private_of = (id) => ALL.find((tag) => tag.id === id)?.is_private
+
+const setLoggedIn = (value) => act(() => {
+    serverLoggedIn = value
+    useAuthStore.setState({isLoggedIn: value})
+})
+
 const tagArea = () => screen.getByTestId('popular-tags')
 const tagButtonNames = () => within(tagArea()).getAllByRole('button')
     .filter((button) => button.value)
@@ -54,12 +62,13 @@ describe('首頁熱門標籤區的抓法', () => {
     beforeEach(() => {
         tagRequests = []
         lastLocation = null
+        serverLoggedIn = false
         useAuthStore.setState({isLoggedIn: false})
         server.use(
             http.get('*/popular-tags', () => HttpResponse.json({data: POPULAR})),
             http.get('*/tags', () => HttpResponse.json({data: ALL})),
             http.get('*/tags/:id', ({params}) => {
-                const tag = ALL.find(({id}) => id === Number(params.id))
+                const tag = ALL.find(({id}) => id === Number(params.id) && (serverLoggedIn || !is_private_of(id)))
                 return tag ? HttpResponse.json({data: tag}) : new HttpResponse(null, {status: 404})
             }),
         )
@@ -138,5 +147,54 @@ describe('首頁熱門標籤區的抓法', () => {
 
         expect(await within(tagArea()).findByText('Secret')).toBeInTheDocument()
         expect(tagButtonNames()).toEqual(ALL.map(({tag_name}) => tag_name))
+    })
+
+    it('同一頁登入後看得到已選的私人冷門標籤,登出後它不再顯示,全程不抓全部標籤', async () => {
+        renderAt('/?tags=301')
+
+        await within(tagArea()).findByText('Hot10')
+        await waitFor(() => expect(tagRequests.some((path) => path.endsWith('/tags/301'))).toBe(true))
+        expect(within(tagArea()).queryByText('Secret')).not.toBeInTheDocument()
+
+        setLoggedIn(true)
+        const secret = await within(tagArea()).findByRole('button', {name: 'Secret'})
+        expect(tagButtonNames()[0]).toBe('Secret')
+        expect(secret.className).toContain('bg-slate-400')
+
+        setLoggedIn(false)
+        expect(within(tagArea()).queryByText('Secret')).not.toBeInTheDocument()
+        await within(tagArea()).findByText('Hot10')
+        expect(within(tagArea()).queryByText('Secret')).not.toBeInTheDocument()
+        expect(allTagsRequests()).toEqual([])
+    })
+
+    it('熱門標籤回來前先佔住位置、等一小段才看得見佔位,回來後換成標籤', async () => {
+        server.use(http.get('*/popular-tags', async () => {
+            await delay(1000)
+            return HttpResponse.json({data: POPULAR})
+        }))
+        renderAt('/')
+
+        const placeholders = within(tagArea()).getAllByTestId('popular-tags-placeholder')
+        expect(placeholders).toHaveLength(10)
+        placeholders.forEach((placeholder) => expect(placeholder.className).toContain('invisible'))
+        expect(tagArea()).toHaveAttribute('aria-busy', 'true')
+
+        await waitFor(() => within(tagArea()).getAllByTestId('popular-tags-placeholder')
+            .forEach((placeholder) => expect(placeholder.className).not.toContain('invisible')))
+
+        await within(tagArea()).findByText('Hot10')
+        expect(within(tagArea()).queryAllByTestId('popular-tags-placeholder')).toEqual([])
+        expect(tagArea()).not.toHaveAttribute('aria-busy')
+    })
+
+    it('沒有空白的長標籤名在按鈕裡換行,不撐出區塊,全文都在', async () => {
+        const longName = 'SuperLongTagNameWithoutAnySpacesThatWouldOverflowTheSidebar'
+        server.use(http.get('*/popular-tags', () => HttpResponse.json({data: [{id: 900, tag_name: longName, is_private: false}]})))
+        renderAt('/')
+
+        const button = await within(tagArea()).findByRole('button', {name: longName})
+        expect(button.className).toContain('max-w-full')
+        expect(button.className).toContain('[overflow-wrap:anywhere]')
     })
 })
