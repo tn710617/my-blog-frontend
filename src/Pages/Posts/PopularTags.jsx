@@ -5,7 +5,7 @@ import {useQueryClient} from "@tanstack/react-query";
 
 const DISPLAY_POPULAR_TAGS = 10
 const PLACEHOLDER_DELAY_MS = 300
-const PLACEHOLDER_WIDTHS = ["w-16", "w-12", "w-14", "w-16", "w-20", "w-20", "w-12", "w-12", "w-14", "w-10"]
+const PLACEHOLDER_WIDTHS = ["w-20", "w-14", "w-16", "w-20", "w-24", "w-24", "w-14", "w-14", "w-16", "w-12"]
 
 function PopularTagsPlaceholder() {
     const [visible, setVisible] = React.useState(false)
