@@ -1,4 +1,4 @@
-import React, {useState} from 'react';
+import React, {createContext, useContext, useEffect, useState} from 'react';
 import {useIntl} from 'react-intl';
 import {youtubeEmbedUrl, youtubeThumbnailUrl, youtubeWatchUrl} from '../../utils/travelLinks';
 import {FOCUS, HEADING} from './linkClass';
@@ -8,10 +8,16 @@ import {FOCUS, HEADING} from './linkClass';
 // 每支旁邊固定一顆「到 YouTube 看」(新分頁):YouTube 設成「私人」的影片內嵌播不出來、iPhone 瀏覽器裡的 360 影片
 // 不能轉視角,這兩種都靠它去 YouTube 看,所以不能省。
 // compact:地圖旁那張卡片(只佔地圖區塊不到一半高)用,縮圖兩欄,點開播放的那一支佔滿一列,地圖不被一張大縮圖蓋住。
+export const VideosHiddenContext = createContext(false);
+
 const TravelVideos = ({videos, title, compact = false}) => {
     const intl = useIntl();
     const t = (id, values) => intl.formatMessage({id}, values);
+    const hidden = useContext(VideosHiddenContext);
     const [playing, setPlaying] = useState(null);
+    useEffect(() => {
+        if (hidden) setPlaying(null);
+    }, [hidden]);
     // 後端認不出編號的那一支(存進去之後規則才變)沒有縮圖可畫,不顯示
     videos = (videos || []).filter((video) => video.youtube_id);
 
@@ -26,7 +32,7 @@ const TravelVideos = ({videos, title, compact = false}) => {
             <ul className={`grid gap-3 ${compact ? 'grid-cols-2' : ''}`}>
                 {videos.map((video, index) => (
                     <li key={`${video.youtube_id}-${index}`} className={`space-y-1 ${compact && playing === index ? 'col-span-2' : ''}`}>
-                        {playing === index ? (
+                        {playing === index && !hidden ? (
                             <iframe
                                 src={youtubeEmbedUrl(video.youtube_id)}
                                 title={t('travel_pins.links.player_title', {n: index + 1, title: title || ''})}

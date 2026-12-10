@@ -391,7 +391,25 @@ describe('旅程的影片與文章(決策 24vsz-1 第 13、14 點,掛在 45vsz �
         expect(writes.calls[0]).toEqual({method: 'PATCH', path: 'travel-trips/5', body: {video_urls: ['https://youtu.be/bbbbbbbbbb2'], post_ids: []}})
     })
 
-    it('地圖旁卡片編輯到一半收合再展開:編到一半的影片還在(決策 26vsz-1 第 5 點的收合只藏起顯示區)', async () => {
+    it('地圖旁卡片在播影片時收合:播放器停掉、展開後換回縮圖(需求方 2026-12-10 拍板,grill-59vsz 第 1 題)', async () => {
+        trips = [{...KYOTO, videos: [video('aaaaaaaaaa1')], posts: []}]
+        pins = [apiPin(7, {travel_trip: {id: KYOTO.id, name: KYOTO.name}})]
+        useListStore.setState({view: 'map', shownTripId: KYOTO.id, tripCardOpen: true})
+        renderPage()
+
+        const panel = await screen.findByTestId(`trip-panel-map-${KYOTO.id}`)
+        fireEvent.click(await within(panel).findByTestId('video-thumbnail'))
+        expect(panel.querySelector('iframe')).not.toBeNull()
+        const card = screen.getByTestId('selected-trip-card')
+        fireEvent.click(within(card).getByRole('button', {name: zh['travel_pins.list.trip_card_collapse']}))
+        expect(document.querySelector('iframe')).toBeNull()
+        fireEvent.click(within(card).getByRole('button', {name: zh['travel_pins.list.trip_card_expand']}))
+
+        expect(panel.querySelector('iframe')).toBeNull()
+        expect(within(panel).getByTestId('video-thumbnail')).toBeVisible()
+    })
+
+    it('地圖旁卡片編輯到一半收合再展開:填進去的影片與文章都還在(收合只停播影片,不卸下顯示區)', async () => {
         trips = [{...KYOTO, videos: [], posts: []}]
         pins = [apiPin(7, {travel_trip: {id: KYOTO.id, name: KYOTO.name}})]
         useListStore.setState({view: 'map', shownTripId: KYOTO.id, tripCardOpen: true})
@@ -400,6 +418,8 @@ describe('旅程的影片與文章(決策 24vsz-1 第 13、14 點,掛在 45vsz �
         const panel = await screen.findByTestId(`trip-panel-map-${KYOTO.id}`)
         fireEvent.click(await within(panel).findByRole('button', {name: zh['travel_pins.links.trip_edit']}))
         addVideo(panel, 'https://youtu.be/dQw4w9WgXcQ')
+        fireEvent.change(postInput(panel), {target: {value: '清水'}})
+        fireEvent.click(await within(panel).findByRole('button', {name: new RegExp(POST_A.title)}))
         const card = screen.getByTestId('selected-trip-card')
         fireEvent.click(within(card).getByRole('button', {name: zh['travel_pins.list.trip_card_collapse']}))
         expect(panel).not.toBeVisible()
@@ -407,6 +427,7 @@ describe('旅程的影片與文章(決策 24vsz-1 第 13、14 點,掛在 45vsz �
 
         expect(videoRows(panel)).toHaveLength(1)
         expect(within(videoRows(panel)[0]).getByText('https://youtu.be/dQw4w9WgXcQ')).toBeVisible()
+        expect(within(panel).getByText(POST_A.title)).toBeVisible()
         expect(writes.calls).toHaveLength(0)
     })
 

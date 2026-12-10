@@ -6,6 +6,7 @@ import {useListStore} from '../stores/listStore';
 import {useTripDates} from './Modals/TripField';
 import {buildPinSections} from '../utils/pinSections';
 import TripPanel from './TripPanel';
+import {VideosHiddenContext} from './Links/TravelVideos';
 import {QUIET} from './List/listClass';
 import {Z_INDEX} from '../utils';
 import useIsDesktop from '../../../hooks/useIsDesktop';
@@ -70,7 +71,9 @@ const SelectedTripCard = () => {
                 </button>
             </div>
             <div id={panelId} hidden={!open} className="min-h-0 overflow-y-auto overscroll-contain">
-                <TripPanel trip={trip} where="map" className="mt-2"/>
+                <VideosHiddenContext.Provider value={!open}>
+                    <TripPanel trip={trip} where="map" className="mt-2"/>
+                </VideosHiddenContext.Provider>
             </div>
         </section>
     );
