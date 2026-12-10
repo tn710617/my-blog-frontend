@@ -544,5 +544,10 @@
   "travel_pins.links.trip_saving": "Saving…",
   "travel_pins.links.trip_cancel": "Cancel",
   "travel_pins.links.trip_save_error": "The trip's videos and posts were not saved. Please try again.",
-  "travel_pins.links.post_search_error": "Searching posts failed. Change the words and try again."
+  "travel_pins.links.post_search_error": "Searching posts failed. Change the words and try again.",
+  "store_post.category.label": "Category",
+  "store_post.should_publish_medium.label": "Post to Medium",
+  "store_post.is_preview_displayed.label": "Preview",
+  "store_post.locale.label": "Language",
+  "store_post.created_at.label": "Date"
 }

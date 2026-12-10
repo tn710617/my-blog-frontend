@@ -19,6 +19,7 @@ import IsPreviewDisplayedSelect from "../../Components/IsPreviewDisplayedSelect"
 import {useEditPostForm} from "../../hooks/useEditPostForm";
 import TagMultiSelect from "../../Components/TagMultiSelect";
 import PostFormLayout, {EDITOR_HEIGHT} from "../../Components/PostFormLayout";
+import PostFormField, {PostFormFieldGroup} from "../../Components/PostFormField";
 
 export default function EditPost() {
     // Route and navigation
@@ -74,21 +75,35 @@ export default function EditPost() {
             titleField={<PostTitleInput form={displayForm} setForm={setForm} isValid={postTitleValid}
                                         setIsValid={setPostTitleValid}/>}
             metaFields={<>
-                <CategorySelection form={displayForm} setForm={setForm} categories={categories}/>
-                <PublishMediumSelection form={displayForm} setForm={setForm}/>
-                <IsPreviewDisplayedSelect form={displayForm} setForm={setForm} isEditMode={true}/>
-                <IsPublicSelect form={displayForm} setForm={setForm}/>
-                <div className={"sm:col-span-2 lg:col-span-1"}>
+                <PostFormField label={intl.formatMessage({id: "store_post.category.label"})}>
+                    <CategorySelection form={displayForm} setForm={setForm} categories={categories}/>
+                </PostFormField>
+                <PostFormField label={intl.formatMessage({id: "store_post.should_publish_medium.label"})}>
+                    <PublishMediumSelection form={displayForm} setForm={setForm}/>
+                </PostFormField>
+                <PostFormField label={intl.formatMessage({id: "store_post.is_preview_displayed.label"})}>
+                    <IsPreviewDisplayedSelect form={displayForm} setForm={setForm} isEditMode={true}/>
+                </PostFormField>
+                <PostFormField label={intl.formatMessage({id: "store_post.status.label"})}>
+                    <IsPublicSelect form={displayForm} setForm={setForm}/>
+                </PostFormField>
+                <PostFormFieldGroup label={intl.formatMessage({id: "tags.field_label"})} className={"sm:col-span-2 lg:col-span-1"}>
                     <TagMultiSelect
                         tags={tags.data}
                         selectedTagIds={displayForm.tag_ids}
                         onChange={(tagIds) => setForm({...displayForm, tag_ids: tagIds})}
                         placeholder={intl.formatMessage({id: "store_post.post_tags.placeholder"})}
                     />
+                </PostFormFieldGroup>
+                <div className={"sm:self-end"}>
+                    <IsFeaturedCheckbox form={displayForm} setForm={setForm}/>
                 </div>
-                <IsFeaturedCheckbox form={displayForm} setForm={setForm}/>
-                <LocaleSelect form={displayForm} setForm={setForm}/>
-                <DateInput form={displayForm} setForm={setForm}/>
+                <PostFormField label={intl.formatMessage({id: "store_post.locale.label"})}>
+                    <LocaleSelect form={displayForm} setForm={setForm}/>
+                </PostFormField>
+                <PostFormField label={intl.formatMessage({id: "store_post.created_at.label"})}>
+                    <DateInput form={displayForm} setForm={setForm}/>
+                </PostFormField>
             </>}
             editor={<MarkdownEditor
                 value={displayForm.post_content}
