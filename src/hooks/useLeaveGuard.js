@@ -107,11 +107,16 @@ export default function useLeaveGuard(dirty) {
     useEffect(() => {
         const handlePopState = (event) => {
             if (leavingRef.current) {
+                if (isGuardEntry(event.state) || isSheetHistoryEntry(event.state)) return
                 const action = afterPopRef.current
-                if (action && !isGuardEntry(event.state) && !isSheetHistoryEntry(event.state)) {
-                    afterPopRef.current = null
+                afterPopRef.current = null
+                if (action) {
                     runAfterLeave(action)
+                    return
                 }
+                clearTimeout(fallbackTimerRef.current)
+                leavingRef.current = false
+                setPending(null)
                 return
             }
             if (!dirtyRef.current) return
@@ -178,7 +183,12 @@ export default function useLeaveGuard(dirty) {
         }, BACK_FALLBACK_MS)
     }, [pending, leaveTo, leaveThen])
 
-    const stay = useCallback(() => setPending(null), [])
+    const stay = useCallback(() => {
+        setPending(null)
+        if (!leavingRef.current) return
+        clearTimeout(fallbackTimerRef.current)
+        if (isGuardEntry() || isSheetHistoryEntry()) resumeGuard()
+    }, [resumeGuard])
 
     const guardedNavigate = useCallback((to) => {
         if (dirtyRef.current) setPending({to})
