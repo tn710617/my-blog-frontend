@@ -11,6 +11,7 @@ import EditPost from '../../EditPost'
 import {useAuthStore, useEditPostFormStore, usePostFormStore} from '../../../stores'
 import MePanel from '../../../Components/Nav/MePanel'
 import SearchResult from '../../../Components/Nav/SearchResult'
+import Nav from '../../../Components/Nav'
 import {mockViewport, resetViewport} from '../../../testUtils/mockViewport'
 
 const queries = vi.hoisted(() => ({
@@ -18,6 +19,7 @@ const queries = vi.hoisted(() => ({
     tags: {isSuccess: true, data: [{id: 1, tag_name: 'react'}]},
 }))
 const save = vi.hoisted(() => ({mutate: vi.fn(), isPending: false}))
+const logout = vi.hoisted(() => ({mutateAsync: null, isPending: false}))
 
 vi.mock('../../../APIs/tags', () => ({
     conflictingTagName: () => null,
@@ -39,7 +41,7 @@ vi.mock('../../../APIs/posts', () => ({
     }),
 }))
 vi.mock('../../../APIs/auth', () => ({
-    useLogout: () => ({mutateAsync: vi.fn(), isPending: false}),
+    useLogout: () => logout,
 }))
 vi.mock('../../../Components/MarkdownEditor', () => ({
     default: (props) => <textarea aria-label="content" data-testid="mock-editor" value={props.value || ''}
@@ -350,7 +352,74 @@ describe.each([['create'], ['edit']])('用按鈕換頁的地方也先問(%s)', (
             </MemoryRouter>
         </IntlProvider>
     )
-    beforeEach(() => useAuthStore.setState({isLoggedIn: true}))
+    beforeEach(() => {
+        useAuthStore.setState({isLoggedIn: true})
+        logout.mutateAsync = vi.fn(async () => useAuthStore.setState({isLoggedIn: false}))
+    })
+
+    const expectBrowserPrompt = (expected) => {
+        const unload = new Event('beforeunload', {cancelable: true})
+        window.dispatchEvent(unload)
+        expect(unload.defaultPrevented).toBe(expected)
+    }
+
+    it('「我的」面板的登出:有修改先問,留下不登出、離開才登出', async () => {
+        renderWith(<MePanelOpener/>)
+        fireEvent.change(screen.getByTestId('mock-editor'), {target: {value: 'changed'}})
+
+        fireEvent.click(screen.getByRole('button', {name: 'open me panel'}))
+        fireEvent.click(await screen.findByRole('button', {name: en['nav.logout_button']}))
+        const dialog = await screen.findByRole('dialog', {name: en['post_form.leave.title']})
+        fireEvent.click(within(dialog).getByRole('button', {name: en['post_form.leave.stay']}))
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+        expect(logout.mutateAsync).not.toHaveBeenCalled()
+        expectBrowserPrompt(true)
+
+        fireEvent.click(screen.getByRole('button', {name: 'open me panel'}))
+        fireEvent.click(await screen.findByRole('button', {name: en['nav.logout_button']}))
+        const again = await screen.findByRole('dialog', {name: en['post_form.leave.title']})
+        fireEvent.click(within(again).getByRole('button', {name: en['post_form.leave.confirm']}))
+        await waitFor(() => expect(logout.mutateAsync).toHaveBeenCalledTimes(1))
+    })
+
+    it('電腦寬頁首的登出:有修改先問,留下不登出、離開才登出;沒修改直接登出', async () => {
+        mockViewport('desktop')
+        const view = renderWith(<Nav/>)
+        fireEvent.change(screen.getByTestId('mock-editor'), {target: {value: 'changed'}})
+        const logoutButton = () => within(screen.getByTestId('desktop-account')).getByRole('button', {name: en['nav.logout_button']})
+
+        fireEvent.click(logoutButton())
+        const dialog = await screen.findByRole('dialog', {name: en['post_form.leave.title']})
+        fireEvent.click(within(dialog).getByRole('button', {name: en['post_form.leave.stay']}))
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+        expect(logout.mutateAsync).not.toHaveBeenCalled()
+
+        fireEvent.click(logoutButton())
+        const again = await screen.findByRole('dialog', {name: en['post_form.leave.title']})
+        fireEvent.click(within(again).getByRole('button', {name: en['post_form.leave.confirm']}))
+        await waitFor(() => expect(logout.mutateAsync).toHaveBeenCalledTimes(1))
+        view.unmount()
+
+        localStorage.clear()
+        usePostFormStore.getState().clearForm()
+        useEditPostFormStore.setState({forms: {}})
+        useAuthStore.setState({isLoggedIn: true})
+        renderWith(<Nav/>)
+        fireEvent.click(logoutButton())
+        await waitFor(() => expect(logout.mutateAsync).toHaveBeenCalledTimes(2))
+        expect(screen.queryByRole('dialog', {name: en['post_form.leave.title']})).not.toBeInTheDocument()
+    })
+
+    it.runIf(page === 'create')('在寫文章頁按「我的 → 寫文章」不問,之後關分頁 / 重新整理仍有離開提醒', async () => {
+        renderWith(<MePanelOpener/>)
+        fireEvent.change(screen.getByTestId('mock-editor'), {target: {value: 'changed'}})
+
+        fireEvent.click(screen.getByRole('button', {name: 'open me panel'}))
+        fireEvent.click(await screen.findByRole('button', {name: new RegExp(en['nav.create_post'])}))
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+        expect(screen.getByTestId('mock-editor')).toHaveValue('changed')
+        expectBrowserPrompt(true)
+    })
 
     it('「我的」面板的設定:有修改先問,留下停在原頁、離開才換頁', async () => {
         renderWith(<MePanelOpener/>)

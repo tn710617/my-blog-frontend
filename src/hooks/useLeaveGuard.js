@@ -1,8 +1,11 @@
 import {useCallback, useEffect, useRef, useState} from "react";
 import {useLocation, useNavigate} from "react-router";
-import {isSheetHistoryEntry, setSheetNavigationGuard} from "./useBackToClose";
+import {isSheetHistoryEntry} from "./useBackToClose";
+import {setLeaveGuard} from "./leaveRequest";
 
 const GUARD_KEY = "__leaveGuard"
+
+export const BACK_FALLBACK_MS = 1000
 
 const isGuardEntry = (state = window.history.state) => Boolean(state && state[GUARD_KEY])
 
@@ -26,33 +29,60 @@ const linkTarget = (event) => {
     return url
 }
 
+const pathOf = (to) => {
+    const url = new URL(to, window.location.origin)
+    return url.pathname + url.search
+}
+
 export default function useLeaveGuard(dirty) {
     const navigate = useNavigate()
     const location = useLocation()
     const [pending, setPending] = useState(null)
     const dirtyRef = useRef(dirty)
     const leavingRef = useRef(false)
-    const navigateAfterPopRef = useRef(null)
+    const unloadingRef = useRef(false)
+    const afterPopRef = useRef(null)
+    const fallbackTimerRef = useRef(null)
     const unmountedRef = useRef(false)
+    const currentPathRef = useRef(location.pathname + location.search)
 
     dirtyRef.current = dirty
+    currentPathRef.current = location.pathname + location.search
 
     useEffect(() => {
         unmountedRef.current = false
         return () => {
             unmountedRef.current = true
+            clearTimeout(fallbackTimerRef.current)
         }
+    }, [])
+
+    const resumeGuard = useCallback(() => {
+        leavingRef.current = false
+        afterPopRef.current = null
+        clearTimeout(fallbackTimerRef.current)
+        if (dirtyRef.current && !isGuardEntry() && !isSheetHistoryEntry()) pushGuardEntry()
     }, [])
 
     useEffect(() => {
         if (!dirty) return undefined
         const handleBeforeUnload = (event) => {
-            if (leavingRef.current) return
+            if (leavingRef.current) {
+                unloadingRef.current = true
+                return
+            }
             event.preventDefault()
             event.returnValue = ""
         }
+        const handlePageHide = () => {
+            unloadingRef.current = true
+        }
         window.addEventListener("beforeunload", handleBeforeUnload)
-        return () => window.removeEventListener("beforeunload", handleBeforeUnload)
+        window.addEventListener("pagehide", handlePageHide)
+        return () => {
+            window.removeEventListener("beforeunload", handleBeforeUnload)
+            window.removeEventListener("pagehide", handlePageHide)
+        }
     }, [dirty])
 
     useEffect(() => {
@@ -66,13 +96,21 @@ export default function useLeaveGuard(dirty) {
         }
     }, [dirty])
 
+    const runAfterLeave = useCallback(async (action) => {
+        try {
+            await action()
+        } catch {
+            resumeGuard()
+        }
+    }, [resumeGuard])
+
     useEffect(() => {
         const handlePopState = (event) => {
             if (leavingRef.current) {
-                const to = navigateAfterPopRef.current
-                if (to && !isGuardEntry(event.state) && !isSheetHistoryEntry(event.state)) {
-                    navigateAfterPopRef.current = null
-                    navigate(to)
+                const action = afterPopRef.current
+                if (action && !isGuardEntry(event.state) && !isSheetHistoryEntry(event.state)) {
+                    afterPopRef.current = null
+                    runAfterLeave(action)
                 }
                 return
             }
@@ -83,12 +121,13 @@ export default function useLeaveGuard(dirty) {
         }
         window.addEventListener("popstate", handlePopState)
         return () => window.removeEventListener("popstate", handlePopState)
-    }, [navigate])
+    }, [runAfterLeave])
 
     useEffect(() => {
         if (!dirty) return undefined
-        return setSheetNavigationGuard((to) => {
-            setPending({to})
+        return setLeaveGuard((request) => {
+            if (request.to !== undefined && pathOf(request.to) === currentPathRef.current) return false
+            setPending(request)
             return true
         })
     }, [dirty])
@@ -107,26 +146,37 @@ export default function useLeaveGuard(dirty) {
         return () => document.removeEventListener("click", handleClick, true)
     }, [dirty, location.pathname, location.search])
 
-    const leaveTo = useCallback((to) => {
+    const leaveThen = useCallback((action) => {
         leavingRef.current = true
         const steps = entriesAbovePage()
         if (steps === 0) {
-            navigate(to)
+            runAfterLeave(action)
             return
         }
-        navigateAfterPopRef.current = to
+        afterPopRef.current = action
         window.history.go(-steps)
-    }, [navigate])
+    }, [runAfterLeave])
+
+    const leaveTo = useCallback((to) => leaveThen(() => navigate(to)), [leaveThen, navigate])
 
     const confirmLeave = useCallback(() => {
         if (!pending) return
-        if (pending.to) {
+        if (pending.to !== undefined) {
             leaveTo(pending.to)
+            return
+        }
+        if (pending.action) {
+            leaveThen(pending.action)
             return
         }
         leavingRef.current = true
         window.history.go(-(entriesAbovePage() + 1))
-    }, [pending, leaveTo])
+        clearTimeout(fallbackTimerRef.current)
+        fallbackTimerRef.current = setTimeout(() => {
+            if (unmountedRef.current || unloadingRef.current) return
+            leaveTo("/")
+        }, BACK_FALLBACK_MS)
+    }, [pending, leaveTo, leaveThen])
 
     const stay = useCallback(() => setPending(null), [])
 

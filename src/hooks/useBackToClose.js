@@ -1,5 +1,6 @@
 import {useCallback, useEffect, useId, useRef} from "react";
 import {useNavigate} from "react-router";
+import {requestLeave} from "./leaveRequest";
 
 // 「返回鍵只關面板」(決策 23vsz-1 第 3 點①,票 31vsz 的接口):
 // 面板打開時在瀏覽器歷史多推一筆同網址的紀錄,手機返回鍵 / 返回手勢 / 瀏覽器上一頁退掉的就是這一筆,
@@ -78,19 +79,10 @@ export default function useBackToClose(open, onClose) {
 
 // 面板裡的連結用這個換頁:目前停在面板那一筆紀錄上時,用新頁面取代它(navigate 的 replace),
 // 歷史裡因此沒有那一筆只差面板的同網址紀錄,換頁後的上一頁是打開面板之前那一頁。
-let sheetNavigationGuard = null
-
-export function setSheetNavigationGuard(guard) {
-    sheetNavigationGuard = guard
-    return () => {
-        if (sheetNavigationGuard === guard) sheetNavigationGuard = null
-    }
-}
-
 export function useSheetNavigate() {
     const navigate = useNavigate()
     return useCallback((to) => {
-        if (sheetNavigationGuard?.(to)) return
+        if (requestLeave({to})) return
         navigate(to, {replace: isSheetHistoryEntry()})
     }, [navigate])
 }
