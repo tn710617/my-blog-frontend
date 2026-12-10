@@ -1,11 +1,10 @@
-import React, {useEffect} from "react";
-import {useState} from "react";
+import React from "react";
+import {useId} from "react";
 import MarkdownEditor from "../../Components/MarkdownEditor";
 import {useTags} from "../../APIs/tags";
 import {useCategories} from "../../APIs/categories";
 import {useUpdatePost, useShowPost} from "../../APIs/posts";
 import PostTitleInput from "../../Components/PostTitleInput";
-import {useNavigate} from "react-router";
 import {handleUpdatePostError, handleUpdatePostSuccess} from "./handlers";
 import DateInput from "../../Components/DateInput";
 import IsPublicSelect from "../../Components/IsPublicSelect";
@@ -20,12 +19,15 @@ import {useEditPostForm} from "../../hooks/useEditPostForm";
 import TagMultiSelect from "../../Components/TagMultiSelect";
 import PostFormLayout, {EDITOR_HEIGHT} from "../../Components/PostFormLayout";
 import PostFormField, {PostFormFieldGroup} from "../../Components/PostFormField";
+import PostFormQueryField from "../../Components/PostFormQueryField";
+import LeaveConfirmSheet from "../../Components/LeaveConfirmSheet";
+import usePostSaveFeedback from "../../hooks/usePostSaveFeedback";
+import useLeaveGuard from "../../hooks/useLeaveGuard";
 
 export default function EditPost() {
     // Route and navigation
     const [searchParams] = useSearchParams()
     const postId = searchParams.get("post_id")
-    const navigate = useNavigate()
     const intl = useIntl()
 
     // API queries
@@ -41,8 +43,9 @@ export default function EditPost() {
     )
 
 
-    // Local state
-    const [postTitleValid, setPostTitleValid] = useState(true)
+    const feedback = usePostSaveFeedback()
+    const titleErrorElementId = useId()
+    const leaveGuard = useLeaveGuard(hasUnsavedChanges)
     // 從表單內容算,不另存:文章讀回來之前表單是空的,另存的話字數會一直停在 0
     const markdownContentLen = displayForm.post_content?.length || 0
 
@@ -54,14 +57,18 @@ export default function EditPost() {
         clearForm()
     }
 
-    const handleUpdateButtonClick = async (event) => {
+    const handleUpdateButtonClick = (event) => {
         event.preventDefault()
         if (!hasUnsavedChanges || updatePost.isPending) return
 
         const data = {...displayForm, postId}
-        await updatePost.mutateAsync(data, {
-            onSuccess: () => handleUpdatePostSuccess(postId, intl, navigate, clearForm),
-            onError: (error) => handleUpdatePostError(error, setPostTitleValid),
+        feedback.beginSave()
+        updatePost.mutate(data, {
+            onSuccess: () => handleUpdatePostSuccess(postId, intl, leaveGuard.leaveTo, clearForm),
+            onError: (error) => {
+                handleUpdatePostError(error)
+                feedback.handleSaveError(error)
+            },
         })
     }
 
@@ -69,17 +76,23 @@ export default function EditPost() {
         setForm({...displayForm, post_content: value})
     }
 
-    return (
+    return (<>
         <PostFormLayout
             heading={intl.formatMessage({id: "edit_post.title"})}
-            titleField={<PostFormField label={intl.formatMessage({id: "store_post.post_title.label"})}>
-                <PostTitleInput form={displayForm} setForm={setForm} isValid={postTitleValid}
-                                setIsValid={setPostTitleValid}/>
+            titleField={<PostFormField label={intl.formatMessage({id: "store_post.post_title.label"})}
+                                       testId="post-title-field" errorId={titleErrorElementId}
+                                       error={feedback.titleErrorId && intl.formatMessage({id: feedback.titleErrorId})}>
+                <PostTitleInput form={displayForm} setForm={setForm} isValid={!feedback.titleErrorId}
+                                setIsValid={feedback.clearTitleError} inputRef={feedback.titleRef}
+                                errorId={titleErrorElementId}/>
             </PostFormField>}
             metaFields={<>
-                <PostFormField label={intl.formatMessage({id: "store_post.category.label"})}>
-                    <CategorySelection form={displayForm} setForm={setForm} categories={categories}/>
-                </PostFormField>
+                <PostFormQueryField query={categories} label={intl.formatMessage({id: "store_post.category.label"})}
+                                    errorMessageId={"post_form.load_failed.categories"}>
+                    <PostFormField label={intl.formatMessage({id: "store_post.category.label"})}>
+                        <CategorySelection form={displayForm} setForm={setForm} categories={categories}/>
+                    </PostFormField>
+                </PostFormQueryField>
                 <PostFormField label={intl.formatMessage({id: "store_post.should_publish_medium.label"})}>
                     <PublishMediumSelection form={displayForm} setForm={setForm}/>
                 </PostFormField>
@@ -89,14 +102,17 @@ export default function EditPost() {
                 <PostFormField label={intl.formatMessage({id: "store_post.status.label"})}>
                     <IsPublicSelect form={displayForm} setForm={setForm}/>
                 </PostFormField>
-                <PostFormFieldGroup label={intl.formatMessage({id: "tags.field_label"})} className={"sm:col-span-2 lg:col-span-1"}>
-                    <TagMultiSelect
-                        tags={tags.data}
-                        selectedTagIds={displayForm.tag_ids}
-                        onChange={(tagIds) => setForm({...displayForm, tag_ids: tagIds})}
-                        placeholder={intl.formatMessage({id: "store_post.post_tags.placeholder"})}
-                    />
-                </PostFormFieldGroup>
+                <PostFormQueryField query={tags} label={intl.formatMessage({id: "tags.field_label"})}
+                                    errorMessageId={"post_form.load_failed.tags"} className={"sm:col-span-2 lg:col-span-1"}>
+                    <PostFormFieldGroup label={intl.formatMessage({id: "tags.field_label"})} className={"sm:col-span-2 lg:col-span-1"}>
+                        <TagMultiSelect
+                            tags={tags.data}
+                            selectedTagIds={displayForm.tag_ids}
+                            onChange={(tagIds) => setForm({...displayForm, tag_ids: tagIds})}
+                            placeholder={intl.formatMessage({id: "store_post.post_tags.placeholder"})}
+                        />
+                    </PostFormFieldGroup>
+                </PostFormQueryField>
                 <div className={"sm:self-end"}>
                     <IsFeaturedCheckbox form={displayForm} setForm={setForm}/>
                 </div>
@@ -113,7 +129,7 @@ export default function EditPost() {
                 height={EDITOR_HEIGHT}
                 onRevert={handleResetButtonClick}
                 onSave={handleUpdateButtonClick}
-                onQuit={() => navigate('/')}
+                onQuit={() => leaveGuard.navigate('/')}
             />}
             contentLength={markdownContentLen}
             onSave={handleUpdateButtonClick}
@@ -121,6 +137,8 @@ export default function EditPost() {
             isSaving={updatePost.isPending}
             onReset={handleResetButtonClick}
             canReset={hasUnsavedChanges}
+            saveError={feedback.saveErrorId && intl.formatMessage({id: feedback.saveErrorId})}
         />
-    )
+        <LeaveConfirmSheet guard={leaveGuard}/>
+    </>)
 }

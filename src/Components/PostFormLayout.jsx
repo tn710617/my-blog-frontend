@@ -2,6 +2,7 @@ import React from "react";
 import {useIntl} from "react-intl";
 import {BsFillPenFill, BsSave2Fill} from "react-icons/bs";
 import {BiReset} from "react-icons/bi";
+import {MdErrorOutline} from "react-icons/md";
 import useKeyboardInset from "../hooks/useKeyboardInset";
 import useIsDesktop from "../hooks/useIsDesktop";
 
@@ -39,6 +40,16 @@ function ActionButtons({onSave, canSave, isSaving, onReset, canReset, className 
     )
 }
 
+function SaveError({saveError}) {
+    if (!saveError) return null
+    return (
+        <p role="alert" className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+            <MdErrorOutline className="mt-0.5 shrink-0 text-base" aria-hidden="true"/>
+            <span>{saveError}</span>
+        </p>
+    )
+}
+
 function Heading({heading}) {
     return (
         <div className="mb-4 flex items-center gap-3 text-2xl">
@@ -48,7 +59,7 @@ function Heading({heading}) {
     )
 }
 
-function MobilePostForm({heading, titleField, metaFields, editor, contentLength, ...actions}) {
+function MobilePostForm({heading, titleField, metaFields, editor, contentLength, saveError, ...actions}) {
     const keyboardInset = useKeyboardInset()
     const count = formatCount(contentLength)
     return (
@@ -67,16 +78,19 @@ function MobilePostForm({heading, titleField, metaFields, editor, contentLength,
                 </div>
                 <div data-testid="post-form-actions"
                      style={keyboardInset ? {bottom: `${keyboardInset}px`} : undefined}
-                     className="sticky bottom-[calc(56px+env(safe-area-inset-bottom))] z-30 -mx-4 flex items-center gap-3 border-t border-gray-200 bg-white/95 px-4 py-2 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] backdrop-blur lg:bottom-0 lg:col-span-2 lg:mx-0 lg:rounded-t-xl lg:shadow-md">
-                    <span className="text-sm tabular-nums text-gray-600 lg:hidden">{count}</span>
-                    <ActionButtons {...actions} className="ml-auto"/>
+                     className="sticky bottom-[calc(56px+env(safe-area-inset-bottom))] z-30 -mx-4 flex flex-col gap-2 border-t border-gray-200 bg-white/95 px-4 py-2 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] backdrop-blur lg:bottom-0 lg:col-span-2 lg:mx-0 lg:rounded-t-xl lg:shadow-md">
+                    <SaveError saveError={saveError}/>
+                    <div className="flex items-center gap-3">
+                        <span className="text-sm tabular-nums text-gray-600 lg:hidden">{count}</span>
+                        <ActionButtons {...actions} className="ml-auto"/>
+                    </div>
                 </div>
             </form>
         </div>
     )
 }
 
-function DesktopPostForm({heading, titleField, metaFields, editor, contentLength, ...actions}) {
+function DesktopPostForm({heading, titleField, metaFields, editor, contentLength, saveError, ...actions}) {
     return (
         <div className="mx-auto w-full max-w-7xl px-6 pb-10 pt-8">
             <Heading heading={heading}/>
@@ -90,7 +104,8 @@ function DesktopPostForm({heading, titleField, metaFields, editor, contentLength
                     </div>
                 </div>
                 <aside data-testid="post-form-aside" className="flex min-w-0 flex-col gap-4 rounded-xl bg-white p-4 shadow-md">
-                    <div data-testid="post-form-actions" className="border-b border-gray-200 pb-4">
+                    <div data-testid="post-form-actions" className="flex flex-col gap-3 border-b border-gray-200 pb-4">
+                        <SaveError saveError={saveError}/>
                         <ActionButtons {...actions} className="[&>button]:flex-1"/>
                     </div>
                     <div data-testid="post-form-meta" className="grid min-w-0 grid-cols-1 gap-3">

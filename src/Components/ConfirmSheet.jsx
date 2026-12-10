@@ -19,6 +19,7 @@ export default function ConfirmSheet({
                                          title,
                                          body,
                                          confirmText,
+                                         cancelText,
                                          onConfirm,
                                          confirmDisabled = false,
                                          isLoading = false,
@@ -35,7 +36,7 @@ export default function ConfirmSheet({
                 </button>
                 <button type="button" onClick={onClose}
                         className={`${BUTTON_CLASS} bg-gray-100 text-gray-700 hover:bg-gray-200 active:bg-gray-300 focus-visible:outline-indigo-500`}>
-                    {intl.formatMessage({id: "passkeys.cancel_button"})}
+                    {cancelText ?? intl.formatMessage({id: "passkeys.cancel_button"})}
                 </button>
             </div>
         </BottomSheet>
