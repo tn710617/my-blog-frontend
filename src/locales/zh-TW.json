@@ -550,5 +550,6 @@
   "store_post.category.label": "分類",
   "store_post.should_publish_medium.label": "發佈到 Medium",
   "store_post.locale.label": "語系",
-  "store_post.created_at.label": "日期"
+  "store_post.created_at.label": "日期",
+  "store_post.post_title.label": "標題"
 }

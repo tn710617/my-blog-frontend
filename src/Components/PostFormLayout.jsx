@@ -78,7 +78,6 @@ function MobilePostForm({heading, titleField, metaFields, editor, contentLength,
     )
 }
 
-// 編輯器那一欄寬到一行約九十個等寬字:長段落與程式碼放得下,一行又不會長到讀不完(決策 26vsz-1 第 3 點)。
 function DesktopPostForm({heading, titleField, metaFields, editor, contentLength, ...actions}) {
     return (
         <div className="mx-auto w-full max-w-7xl px-6 pb-10 pt-8">

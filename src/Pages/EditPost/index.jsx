@@ -72,8 +72,10 @@ export default function EditPost() {
     return (
         <PostFormLayout
             heading={intl.formatMessage({id: "edit_post.title"})}
-            titleField={<PostTitleInput form={displayForm} setForm={setForm} isValid={postTitleValid}
-                                        setIsValid={setPostTitleValid}/>}
+            titleField={<PostFormField label={intl.formatMessage({id: "store_post.post_title.label"})}>
+                <PostTitleInput form={displayForm} setForm={setForm} isValid={postTitleValid}
+                                setIsValid={setPostTitleValid}/>
+            </PostFormField>}
             metaFields={<>
                 <PostFormField label={intl.formatMessage({id: "store_post.category.label"})}>
                     <CategorySelection form={displayForm} setForm={setForm} categories={categories}/>

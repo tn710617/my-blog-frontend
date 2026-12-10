@@ -44,6 +44,10 @@ describe.each([['mobile'], ['desktop']])('寫文章頁的欄名(%s)', (viewport)
         const meta = screen.getByTestId('post-form-meta')
         const byName = (key) => within(meta).getByRole('combobox', {name: messages[key]})
 
+        const title = screen.getByLabelText(messages['store_post.post_title.label'])
+        expect(title).toHaveAttribute('placeholder', messages['store_post.post_title.placeholder'])
+        expect(screen.getByText(messages['store_post.post_title.label'])).toBeVisible()
+
         expect(byName('store_post.category.label')).toHaveValue('2')
         expect(byName('store_post.should_publish_medium.label')).toBeInTheDocument()
         expect(byName('store_post.is_preview_displayed.label')).toBeInTheDocument()

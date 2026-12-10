@@ -83,8 +83,10 @@ export default function CreatePost() {
     return (
         <PostFormLayout
             heading={intl.formatMessage({id: "store_post.title"})}
-            titleField={<PostTitleInput form={form} setForm={setForm} isValid={postTitleValid}
-                                        setIsValid={setPostTitleValid}/>}
+            titleField={<PostFormField label={intl.formatMessage({id: "store_post.post_title.label"})}>
+                <PostTitleInput form={form} setForm={setForm} isValid={postTitleValid}
+                                setIsValid={setPostTitleValid}/>
+            </PostFormField>}
             metaFields={<>
                 <PostFormField label={intl.formatMessage({id: "store_post.category.label"})}>
                     <CategorySelection form={form} setForm={setForm} categories={categories}/>

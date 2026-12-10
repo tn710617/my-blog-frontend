@@ -549,5 +549,6 @@
   "store_post.should_publish_medium.label": "Post to Medium",
   "store_post.is_preview_displayed.label": "Preview",
   "store_post.locale.label": "Language",
-  "store_post.created_at.label": "Date"
+  "store_post.created_at.label": "Date",
+  "store_post.post_title.label": "Title"
 }
