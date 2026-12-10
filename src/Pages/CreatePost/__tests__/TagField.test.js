@@ -80,6 +80,7 @@ describe('Tag field on the create-post page', () => {
     it('picks an existing tag by typing, creates a new one by typing, and submits both ids', async () => {
         const user = userEvent.setup()
         renderCreatePost()
+        await screen.findByRole('combobox', {name: en['tags.field_label']})
 
         await user.click(tagInput())
         await user.type(tagInput(), 'lara')
@@ -104,6 +105,7 @@ describe('Tag field on the create-post page', () => {
     it('does not offer to create a name that already exists in another case, and removes a chosen tag', async () => {
         const user = userEvent.setup()
         renderCreatePost()
+        await screen.findByRole('combobox', {name: en['tags.field_label']})
 
         await user.click(tagInput())
         await user.type(tagInput(), 'react')
@@ -123,6 +125,7 @@ describe('Tag field on the create-post page', () => {
         tags = tags.map(tag => ({...tag, post_count: 118}))
         const user = userEvent.setup()
         renderCreatePost()
+        await screen.findByRole('combobox', {name: en['tags.field_label']})
 
         await user.click(tagInput())
         await user.type(tagInput(), 'lrvl')

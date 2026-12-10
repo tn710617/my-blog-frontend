@@ -14,6 +14,7 @@ import SettingsButton, {DraftCountBadge, useDraftCount} from "./SettingsButton";
 import LocaleDropdown from "./LocaleDropdown";
 import MainNavLinks from "./MainNavLinks";
 import MePanel from "./MePanel";
+import {requestLeave} from "../../hooks/leaveRequest";
 import useScrollDirection from "../../hooks/useScrollDirection";
 import useIsDesktop, {useIsWideDesktop} from "../../hooks/useIsDesktop";
 
@@ -157,7 +158,10 @@ function DesktopAccount() {
                         <span className="hidden whitespace-nowrap 2xl:inline">{intl.formatMessage({id: "nav.create_post"})}</span>
                     </Link>
                     <SettingsButton/>
-                    <LogoutButton onClick={async () => await logout.mutateAsync()} isLoading={logout.isPending}/>
+                    <LogoutButton onClick={() => {
+                        const doLogout = () => logout.mutateAsync()
+                        if (!requestLeave({action: doLogout})) doLogout()
+                    }} isLoading={logout.isPending}/>
                 </>
             ) : (
                 <LoginButton onClick={() => setShowLoginModal(true)} isLoading={false}/>

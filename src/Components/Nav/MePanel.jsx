@@ -3,6 +3,7 @@ import {useIntl} from "react-intl";
 import {MdChevronRight, MdLogin, MdLogout, MdOutlineEdit, MdSettings} from "react-icons/md";
 import BottomSheet from "../BottomSheet";
 import {useSheetNavigate} from "../../hooks/useBackToClose";
+import {requestLeave} from "../../hooks/leaveRequest";
 import {useAuthStore, useLocaleStore, useLoginModalStore} from "../../stores";
 import {useLogout} from "../../APIs/auth";
 import useChangeLocale from "./useChangeLocale";
@@ -114,9 +115,16 @@ function AdminEntries({onClose}) {
                 type="button"
                 className={ROW_CLASS}
                 disabled={logout.isPending}
-                onClick={async () => {
-                    await logout.mutateAsync()
-                    onClose()
+                onClick={() => {
+                    const doLogout = async () => {
+                        await logout.mutateAsync()
+                        onClose()
+                    }
+                    if (requestLeave({action: doLogout})) {
+                        onClose()
+                        return
+                    }
+                    doLogout()
                 }}
             >
                 {logout.isPending

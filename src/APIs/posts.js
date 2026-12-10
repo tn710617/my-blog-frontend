@@ -40,6 +40,7 @@ export function useUpdatePost() {
     const axios = useAxios()
     const queryClient = useQueryClient()
     return useMutation({
+        networkMode: 'always',
         mutationFn: async (data) => {
             const res = await axios.put(`posts/${data.postId}`, data)
             return res.data.data
@@ -121,6 +122,7 @@ export function useStorePost() {
     const axios = useAxios()
     const queryClient = useQueryClient()
     return useMutation({
+        networkMode: 'always',
         mutationFn: async (data) => {
             const res = await axios.post('posts', data)
             return res.data.data

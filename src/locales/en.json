@@ -552,5 +552,18 @@
   "store_post.is_preview_displayed.label": "Preview",
   "store_post.locale.label": "Language",
   "store_post.created_at.label": "Date",
-  "store_post.post_title.label": "Title"
+  "store_post.post_title.label": "Title",
+  "post_form.save_failed.network": "Not saved: couldn’t reach the server. Check your connection, then press Save again.",
+  "post_form.save_failed.server": "Not saved: something went wrong on the server. Press Save again in a moment.",
+  "post_form.save_failed.auth": "Not saved: your login has expired. Log in again, then press Save again.",
+  "post_form.title_error.taken": "This title is already used by another post. Change the title and save again.",
+  "post_form.title_error.required": "The title can’t be empty.",
+  "post_form.loading": "Loading {field}…",
+  "post_form.load_failed.categories": "Couldn’t load the categories.",
+  "post_form.load_failed.tags": "Couldn’t load the tags.",
+  "post_form.retry": "Retry",
+  "post_form.leave.title": "Leave without saving?",
+  "post_form.leave.body": "Your changes haven’t been saved yet. The draft stays in this browser, but it won’t be sent until you press Save.",
+  "post_form.leave.confirm": "Leave",
+  "post_form.leave.stay": "Stay"
 }

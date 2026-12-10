@@ -553,5 +553,18 @@
   "store_post.should_publish_medium.label": "發佈到 Medium",
   "store_post.locale.label": "語系",
   "store_post.created_at.label": "日期",
-  "store_post.post_title.label": "標題"
+  "store_post.post_title.label": "標題",
+  "post_form.save_failed.network": "沒有存成功:連不上伺服器。請確認網路後再按一次儲存。",
+  "post_form.save_failed.server": "沒有存成功:伺服器出了問題。請稍後再按一次儲存。",
+  "post_form.save_failed.auth": "沒有存成功:登入已過期。請重新登入後再按一次儲存。",
+  "post_form.title_error.taken": "這個標題已經有別篇文章用了,換一個標題再儲存。",
+  "post_form.title_error.required": "標題不能空白。",
+  "post_form.loading": "{field}讀取中…",
+  "post_form.load_failed.categories": "讀不到分類。",
+  "post_form.load_failed.tags": "讀不到標籤。",
+  "post_form.retry": "重試",
+  "post_form.leave.title": "還沒儲存,要離開嗎?",
+  "post_form.leave.body": "這次的修改還沒送出。寫到一半的內容仍留在這個瀏覽器裡,但要按儲存才會送出。",
+  "post_form.leave.confirm": "離開",
+  "post_form.leave.stay": "留下"
 }

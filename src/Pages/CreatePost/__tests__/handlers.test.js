@@ -65,20 +65,11 @@ describe('CreatePost handlers', () => {
       expect(toast.error).not.toHaveBeenCalled()
     })
 
-    it('throws error with malformed error objects (current behavior)', () => {
-      const malformedError = {
-        response: {}
-      }
-
-      expect(() => {
-        handleStorePostError(malformedError, mockSetPostTitleValid)
-      }).toThrow('Cannot read properties of undefined')
-
-      const noResponseError = {}
-
-      expect(() => {
-        handleStorePostError(noResponseError, mockSetPostTitleValid)
-      }).toThrow('Cannot read properties of undefined')
+    it('連不上伺服器(錯誤沒有 response)時不出錯,也不當成標題的錯(票 61vsz)', () => {
+      expect(handleStorePostError({response: {}}, mockSetPostTitleValid)).toBe('server')
+      expect(handleStorePostError({message: 'Network Error'}, mockSetPostTitleValid)).toBe('network')
+      expect(mockSetPostTitleValid).not.toHaveBeenCalled()
+      expect(toast.error).not.toHaveBeenCalled()
     })
 
     it('validates setPostTitleValid is called only for title-related errors', () => {
