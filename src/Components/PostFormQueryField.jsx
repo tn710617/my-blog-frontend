@@ -5,7 +5,7 @@ import {PostFormFieldGroup} from "./PostFormField";
 
 const PLACEHOLDER_DELAY_MS = 300
 
-function FieldPlaceholder({label}) {
+export function FieldPlaceholder({label, style, className = ""}) {
     const intl = useIntl()
     const [visible, setVisible] = useState(false)
     useEffect(() => {
@@ -13,9 +13,9 @@ function FieldPlaceholder({label}) {
         return () => clearTimeout(timer)
     }, [])
     return (
-        <div role="status">
+        <div role="status" className={className}>
             <span className="sr-only">{intl.formatMessage({id: "post_form.loading"}, {field: label})}</span>
-            <div data-testid="post-form-field-placeholder" aria-hidden="true"
+            <div data-testid="post-form-field-placeholder" aria-hidden="true" style={style}
                  className={`h-12 w-full rounded-md bg-gray-200 ${visible ? "animate-pulse" : ""}`}/>
         </div>
     )
@@ -33,11 +33,11 @@ export default function PostFormQueryField({query, label, errorMessageId, classN
     return children
 }
 
-function FieldLoadError({errorMessageId, onRetry}) {
+export function FieldLoadError({errorMessageId, onRetry, role}) {
     const intl = useIntl()
     return (
         <div className="flex min-h-12 items-center justify-between gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-1">
-            <span className="flex items-start gap-1 text-sm text-red-700">
+            <span role={role} className="flex items-start gap-1 text-sm text-red-700">
                 <MdErrorOutline className="mt-0.5 shrink-0" aria-hidden="true"/>
                 {intl.formatMessage({id: errorMessageId})}
             </span>

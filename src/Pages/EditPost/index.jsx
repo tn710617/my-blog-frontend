@@ -19,10 +19,18 @@ import {useEditPostForm} from "../../hooks/useEditPostForm";
 import TagMultiSelect from "../../Components/TagMultiSelect";
 import PostFormLayout, {EDITOR_HEIGHT} from "../../Components/PostFormLayout";
 import PostFormField, {PostFormFieldGroup} from "../../Components/PostFormField";
-import PostFormQueryField from "../../Components/PostFormQueryField";
+import PostFormQueryField, {FieldLoadError, FieldPlaceholder} from "../../Components/PostFormQueryField";
 import LeaveConfirmSheet from "../../Components/LeaveConfirmSheet";
 import usePostSaveFeedback from "../../hooks/usePostSaveFeedback";
 import useLeaveGuard from "../../hooks/useLeaveGuard";
+
+const ignoreFormChange = () => {}
+
+function postLoadState(showPost) {
+    if (showPost.data !== undefined) return 'ready'
+    if (showPost.isError && !showPost.isFetching) return 'error'
+    return 'loading'
+}
 
 export default function EditPost() {
     // Route and navigation
@@ -37,10 +45,13 @@ export default function EditPost() {
     const categories = useCategories()
 
     // Form management with caching
-    const {displayForm, hasUnsavedChanges, setForm, clearForm} = useEditPostForm(
+    const {displayForm, hasUnsavedChanges, setForm: setLoadedForm, clearForm} = useEditPostForm(
         postId,
         showPost.data
     )
+    const loadState = postId ? postLoadState(showPost) : 'ready'
+    const isReady = loadState === 'ready'
+    const setForm = isReady ? setLoadedForm : ignoreFormChange
 
 
     const feedback = usePostSaveFeedback()
@@ -52,14 +63,14 @@ export default function EditPost() {
     // Event handlers
     const handleResetButtonClick = (event) => {
         event.preventDefault()
-        if (!hasUnsavedChanges) return
+        if (!hasUnsavedChanges || !isReady) return
 
         clearForm()
     }
 
     const handleUpdateButtonClick = (event) => {
         event.preventDefault()
-        if (!hasUnsavedChanges || updatePost.isPending) return
+        if (!hasUnsavedChanges || !isReady || updatePost.isPending) return
 
         const data = {...displayForm, postId}
         feedback.beginSave()
@@ -76,17 +87,44 @@ export default function EditPost() {
         setForm({...displayForm, post_content: value})
     }
 
+    const titleLabel = intl.formatMessage({id: "store_post.post_title.label"})
+    const contentLabel = intl.formatMessage({id: "edit_post.content_label"})
+    const titleField = isReady
+        ? <PostFormField label={titleLabel}
+                         testId="post-title-field" errorId={titleErrorElementId}
+                         error={feedback.titleErrorId && intl.formatMessage({id: feedback.titleErrorId})}>
+            <PostTitleInput form={displayForm} setForm={setForm} isValid={!feedback.titleErrorId}
+                            setIsValid={feedback.clearTitleError} inputRef={feedback.titleRef}
+                            errorId={titleErrorElementId}/>
+        </PostFormField>
+        : <PostFormFieldGroup label={titleLabel} testId="post-title-field">
+            {loadState === 'error'
+                ? <FieldLoadError role="alert" errorMessageId={"edit_post.load_failed"} onRetry={() => showPost.refetch()}/>
+                : <FieldPlaceholder label={titleLabel}/>}
+        </PostFormFieldGroup>
+    const editor = isReady
+        ? <MarkdownEditor
+            value={displayForm.post_content}
+            onChange={handleMarkdownChange}
+            height={EDITOR_HEIGHT}
+            onRevert={handleResetButtonClick}
+            onSave={handleUpdateButtonClick}
+            onQuit={() => leaveGuard.navigate('/')}
+        />
+        : <div data-testid="post-form-editor" style={{height: EDITOR_HEIGHT}}>
+            <PostFormFieldGroup label={contentLabel} className="h-full p-3">
+                {loadState === 'error'
+                    ? <div aria-hidden="true" className="min-h-0 flex-1 rounded-md bg-gray-100"/>
+                    : <FieldPlaceholder label={contentLabel} className="flex min-h-0 flex-1 flex-col"
+                                        style={{flex: 1, height: "auto"}}/>}
+            </PostFormFieldGroup>
+        </div>
+
     return (<>
         <PostFormLayout
             heading={intl.formatMessage({id: "edit_post.title"})}
-            titleField={<PostFormField label={intl.formatMessage({id: "store_post.post_title.label"})}
-                                       testId="post-title-field" errorId={titleErrorElementId}
-                                       error={feedback.titleErrorId && intl.formatMessage({id: feedback.titleErrorId})}>
-                <PostTitleInput form={displayForm} setForm={setForm} isValid={!feedback.titleErrorId}
-                                setIsValid={feedback.clearTitleError} inputRef={feedback.titleRef}
-                                errorId={titleErrorElementId}/>
-            </PostFormField>}
-            metaFields={<>
+            titleField={titleField}
+            metaFields={<fieldset disabled={!isReady} className="contents">
                 <PostFormQueryField query={categories} label={intl.formatMessage({id: "store_post.category.label"})}
                                     errorMessageId={"post_form.load_failed.categories"}>
                     <PostFormField label={intl.formatMessage({id: "store_post.category.label"})}>
@@ -122,21 +160,14 @@ export default function EditPost() {
                 <PostFormField label={intl.formatMessage({id: "store_post.created_at.label"})}>
                     <DateInput form={displayForm} setForm={setForm}/>
                 </PostFormField>
-            </>}
-            editor={<MarkdownEditor
-                value={displayForm.post_content}
-                onChange={handleMarkdownChange}
-                height={EDITOR_HEIGHT}
-                onRevert={handleResetButtonClick}
-                onSave={handleUpdateButtonClick}
-                onQuit={() => leaveGuard.navigate('/')}
-            />}
+            </fieldset>}
+            editor={editor}
             contentLength={markdownContentLen}
             onSave={handleUpdateButtonClick}
-            canSave={hasUnsavedChanges}
+            canSave={hasUnsavedChanges && isReady}
             isSaving={updatePost.isPending}
             onReset={handleResetButtonClick}
-            canReset={hasUnsavedChanges}
+            canReset={hasUnsavedChanges && isReady}
             saveError={feedback.saveErrorId && intl.formatMessage({id: feedback.saveErrorId})}
         />
         <LeaveConfirmSheet guard={leaveGuard}/>

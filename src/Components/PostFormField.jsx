@@ -18,9 +18,9 @@ export default function PostFormField({label, children, error = null, errorId, t
     )
 }
 
-export function PostFormFieldGroup({label, children, className = ""}) {
+export function PostFormFieldGroup({label, children, className = "", testId}) {
     return (
-        <div className={`flex min-w-0 flex-col gap-1 ${className}`}>
+        <div className={`flex min-w-0 flex-col gap-1 ${className}`} data-testid={testId}>
             <span className={LABEL_TEXT_CLASS} aria-hidden="true">{label}</span>
             {children}
         </div>
