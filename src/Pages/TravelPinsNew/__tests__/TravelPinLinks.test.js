@@ -130,7 +130,7 @@ beforeEach(() => {
     )
     useAuthStore.setState({isLoggedIn: true})
     useModalStore.setState({activeModal: null, modalData: null})
-    useListStore.setState({view: 'map', shownTripId: null})
+    useListStore.setState({view: 'map', shownTripId: null, tripCardOpen: null})
     mockViewport('mobile')
 })
 
@@ -370,7 +370,8 @@ describe('旅程的影片與文章(決策 24vsz-1 第 13、14 點,掛在 45vsz �
         const OSAKA = {id: 5, name: '大阪', started_on: '2027-05-01', ended_on: '2027-05-01', videos: [video('bbbbbbbbbb2')], posts: []}
         trips = [{...KYOTO, videos: [video('aaaaaaaaaa1')], posts: [POST_A]}, OSAKA]
         pins = [apiPin(7, {travel_trip: {id: KYOTO.id, name: KYOTO.name}}), apiPin(8, {visited_at: '2027-05-01', travel_trip: {id: 5, name: '大阪'}})]
-        useListStore.setState({view: 'map', shownTripId: KYOTO.id})
+        // 手機寬的卡片預設收著(決策 26vsz-1 第 6 點),這裡是使用者展開之後
+        useListStore.setState({view: 'map', shownTripId: KYOTO.id, tripCardOpen: true})
         renderPage()
 
         const kyotoCard = await screen.findByTestId(`trip-panel-map-${KYOTO.id}`)
@@ -390,6 +391,46 @@ describe('旅程的影片與文章(決策 24vsz-1 第 13、14 點,掛在 45vsz �
         expect(writes.calls[0]).toEqual({method: 'PATCH', path: 'travel-trips/5', body: {video_urls: ['https://youtu.be/bbbbbbbbbb2'], post_ids: []}})
     })
 
+    it('地圖旁卡片在播影片時收合:播放器停掉、展開後換回縮圖(需求方 2026-12-10 拍板,grill-59vsz 第 1 題)', async () => {
+        trips = [{...KYOTO, videos: [video('aaaaaaaaaa1')], posts: []}]
+        pins = [apiPin(7, {travel_trip: {id: KYOTO.id, name: KYOTO.name}})]
+        useListStore.setState({view: 'map', shownTripId: KYOTO.id, tripCardOpen: true})
+        renderPage()
+
+        const panel = await screen.findByTestId(`trip-panel-map-${KYOTO.id}`)
+        fireEvent.click(await within(panel).findByTestId('video-thumbnail'))
+        expect(panel.querySelector('iframe')).not.toBeNull()
+        const card = screen.getByTestId('selected-trip-card')
+        fireEvent.click(within(card).getByRole('button', {name: zh['travel_pins.list.trip_card_collapse']}))
+        expect(document.querySelector('iframe')).toBeNull()
+        fireEvent.click(within(card).getByRole('button', {name: zh['travel_pins.list.trip_card_expand']}))
+
+        expect(panel.querySelector('iframe')).toBeNull()
+        expect(within(panel).getByTestId('video-thumbnail')).toBeVisible()
+    })
+
+    it('地圖旁卡片編輯到一半收合再展開:填進去的影片與文章都還在(收合只停播影片,不卸下顯示區)', async () => {
+        trips = [{...KYOTO, videos: [], posts: []}]
+        pins = [apiPin(7, {travel_trip: {id: KYOTO.id, name: KYOTO.name}})]
+        useListStore.setState({view: 'map', shownTripId: KYOTO.id, tripCardOpen: true})
+        renderPage()
+
+        const panel = await screen.findByTestId(`trip-panel-map-${KYOTO.id}`)
+        fireEvent.click(await within(panel).findByRole('button', {name: zh['travel_pins.links.trip_edit']}))
+        addVideo(panel, 'https://youtu.be/dQw4w9WgXcQ')
+        fireEvent.change(postInput(panel), {target: {value: '清水'}})
+        fireEvent.click(await within(panel).findByRole('button', {name: new RegExp(POST_A.title)}))
+        const card = screen.getByTestId('selected-trip-card')
+        fireEvent.click(within(card).getByRole('button', {name: zh['travel_pins.list.trip_card_collapse']}))
+        expect(panel).not.toBeVisible()
+        fireEvent.click(within(card).getByRole('button', {name: zh['travel_pins.list.trip_card_expand']}))
+
+        expect(videoRows(panel)).toHaveLength(1)
+        expect(within(videoRows(panel)[0]).getByText('https://youtu.be/dQw4w9WgXcQ')).toBeVisible()
+        expect(within(panel).getByText(POST_A.title)).toBeVisible()
+        expect(writes.calls).toHaveLength(0)
+    })
+
     it('訪客在同一區看到縮圖與相關文章,沒有編輯鈕;沒有連結的旅程那一區不佔位置', async () => {
         useAuthStore.setState({isLoggedIn: false})
         const OSAKA = {id: 5, name: '大阪', started_on: '2027-05-01', ended_on: '2027-05-01', videos: [], posts: []}
@@ -405,7 +446,7 @@ describe('旅程的影片與文章(決策 24vsz-1 第 13、14 點,掛在 45vsz �
         expect(screen.getByTestId('trip-panel-list-5')).toBeEmptyDOMElement()
 
         // 選了那一趟時地圖旁的卡片裡也有同一區
-        act(() => useListStore.setState({view: 'map', shownTripId: KYOTO.id}))
+        act(() => useListStore.setState({view: 'map', shownTripId: KYOTO.id, tripCardOpen: true}))
         const card = await screen.findByTestId(`trip-panel-map-${KYOTO.id}`)
         expect(within(card).getAllByTestId('video-thumbnail')).toHaveLength(1)
         expect(within(card).getByRole('link', {name: new RegExp(POST_A.title)})).toBeInTheDocument()

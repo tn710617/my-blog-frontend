@@ -413,6 +413,137 @@ describe('旅程的顯示區(接口;決策 24vsz-1 第 13、14、19、21 點)', 
     })
 })
 
+describe('選了一趟旅程時的卡片可以收合,線留著(決策 26vsz-1 第 5~7 點)', () => {
+    let unregister
+    beforeEach(() => {
+        unregister = registerTripPanelSection('test', ({trip}) => <p>顯示區 {trip.name}</p>)
+    })
+    afterEach(() => act(() => unregister()))
+
+    const card = () => screen.getByTestId('selected-trip-card')
+    const toggleButton = () => card().querySelector('button[aria-expanded]')
+    const closeButton = () => within(card()).getByRole('button', {name: zh['travel_pins.list.close_route']})
+    const routeDrawn = () => fakeMap.layers.has(TRIP_ROUTE_LAYER_ID)
+
+    it('收合後只剩旅程名、起訖、箭頭與叉叉,顯示區不在畫面上、線與目前的旅程不變;再展開顯示區回來', async () => {
+        mockViewport('desktop')
+        renderPage()
+        await within(list()).findByText('Pin 1')
+        fireEvent.click(screen.getByTestId('trip-title-10'))
+        await screen.findByTestId('selected-trip-card')
+        await waitFor(() => expect(routeDrawn()).toBe(true))
+
+        fireEvent.click(within(card()).getByRole('button', {name: zh['travel_pins.list.trip_card_collapse']}))
+        expect(toggleButton()).toHaveAttribute('aria-expanded', 'false')
+        expect(within(card()).getByText('京都')).toBeVisible()
+        expect(within(card()).getByText(/2027/)).toBeVisible()
+        expect(within(card()).getByText('顯示區 京都')).not.toBeVisible()
+        expect(within(card()).getAllByRole('button')).toEqual([toggleButton(), closeButton()])
+        expect(useListStore.getState().shownTripId).toBe(10)
+        expect(routeDrawn()).toBe(true)
+
+        fireEvent.click(within(card()).getByRole('button', {name: zh['travel_pins.list.trip_card_expand']}))
+        expect(toggleButton()).toHaveAttribute('aria-expanded', 'true')
+        expect(within(card()).getByText('顯示區 京都')).toBeVisible()
+        expect(useListStore.getState().shownTripId).toBe(10)
+        expect(routeDrawn()).toBe(true)
+    })
+
+    it('手機寬一選旅程卡片是收著的', async () => {
+        mockViewport('mobile')
+        useListStore.setState({view: 'list'})
+        renderPage()
+        await within(list()).findByText('Pin 1')
+        fireEvent.click(screen.getByTestId('trip-title-10'))
+
+        await screen.findByTestId('selected-trip-card')
+        expect(toggleButton()).toHaveAttribute('aria-expanded', 'false')
+        expect(within(card()).getByText('顯示區 京都')).not.toBeVisible()
+    })
+
+    it('電腦寬一選旅程卡片是開著的,按箭頭收成一條', async () => {
+        mockViewport('desktop')
+        renderPage()
+        await within(list()).findByText('Pin 1')
+        fireEvent.click(screen.getByTestId('trip-title-10'))
+
+        await screen.findByTestId('selected-trip-card')
+        expect(toggleButton()).toHaveAttribute('aria-expanded', 'true')
+        expect(within(card()).getByText('顯示區 京都')).toBeVisible()
+        fireEvent.click(toggleButton())
+        expect(toggleButton()).toHaveAttribute('aria-expanded', 'false')
+    })
+
+    it('電腦寬收合後改選另一趟,仍是收著的', async () => {
+        mockViewport('desktop')
+        renderPage()
+        await within(list()).findByText('Pin 1')
+        fireEvent.click(screen.getByTestId('trip-title-10'))
+        await screen.findByTestId('selected-trip-card')
+        fireEvent.click(toggleButton())
+
+        fireEvent.click(screen.getByTestId('trip-title-11'))
+        await waitFor(() => expect(within(card()).getByText('東京')).toBeVisible())
+        expect(toggleButton()).toHaveAttribute('aria-expanded', 'false')
+        expect(within(card()).getByText('顯示區 東京')).not.toBeVisible()
+    })
+
+    it('手機寬展開後改選另一趟,仍是展開的', async () => {
+        mockViewport('mobile')
+        renderPage()
+        act(() => showTrip(10))
+        await screen.findByTestId('selected-trip-card')
+        fireEvent.click(toggleButton())
+        expect(toggleButton()).toHaveAttribute('aria-expanded', 'true')
+
+        act(() => showTrip(11))
+        await waitFor(() => expect(within(card()).getByText('東京')).toBeVisible())
+        expect(toggleButton()).toHaveAttribute('aria-expanded', 'true')
+        expect(within(card()).getByText('顯示區 東京')).toBeVisible()
+    })
+
+    it('收著的時候用「關閉路線」找得到叉叉,按下去目前的旅程變成沒有、卡片與線一起消失;畫面上沒有「收起路線」', async () => {
+        mockViewport('mobile')
+        renderPage()
+        act(() => showTrip(10))
+        await screen.findByTestId('selected-trip-card')
+        await waitFor(() => expect(routeDrawn()).toBe(true))
+        expect(toggleButton()).toHaveAttribute('aria-expanded', 'false')
+        expect(screen.queryByText('收起路線')).toBeNull()
+        expect(document.body.textContent).not.toContain('收起路線')
+
+        fireEvent.click(screen.getByRole('button', {name: '關閉路線'}))
+        expect(useListStore.getState().shownTripId).toBeNull()
+        expect(screen.queryByTestId('selected-trip-card')).toBeNull()
+        await waitFor(() => expect(routeDrawn()).toBe(false))
+    })
+
+    it('展開時也有叉叉;兩顆鈕都是只有圖示、有名字,而且有手機 App 手感', async () => {
+        mockViewport('desktop')
+        renderPage()
+        act(() => showTrip(10))
+        await screen.findByTestId('selected-trip-card')
+        expect(toggleButton()).toHaveAttribute('aria-expanded', 'true')
+        expect(closeButton().textContent.trim()).toBe('')
+        expect(toggleButton().textContent.trim()).toBe('')
+        expect(clickablesMissingAppFeel(card())).toEqual([])
+
+        fireEvent.click(closeButton())
+        expect(useListStore.getState().shownTripId).toBeNull()
+        expect(screen.queryByTestId('selected-trip-card')).toBeNull()
+    })
+
+    it('英文介面:兩顆鈕有英文名字,看不到未翻譯的鍵名', async () => {
+        mockViewport('mobile')
+        renderPage({locale: 'en'})
+        act(() => showTrip(10))
+        await screen.findByTestId('selected-trip-card')
+        expect(within(card()).getByRole('button', {name: en['travel_pins.list.close_route']})).toBeInTheDocument()
+        expect(within(card()).getByRole('button', {name: en['travel_pins.list.trip_card_expand']})).toBeInTheDocument()
+        expect(document.body.textContent).not.toMatch(/travel_pins\./)
+    })
+})
+
 describe('訪客與管理者看到的清單與路線(決策 24vsz-1 第 18、22 點)', () => {
     it('未登入(後端只回公開的點):清單與路線都沒有私人的點;登入(後端回全部):兩者都有', async () => {
         mockViewport('desktop')
