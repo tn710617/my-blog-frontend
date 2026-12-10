@@ -8,7 +8,9 @@ import en from '../../../locales/en.json'
 import zhTW from '../../../locales/zh-TW.json'
 import CreatePost from '../index'
 import EditPost from '../../EditPost'
-import {useEditPostFormStore, usePostFormStore} from '../../../stores'
+import {useAuthStore, useEditPostFormStore, usePostFormStore} from '../../../stores'
+import MePanel from '../../../Components/Nav/MePanel'
+import SearchResult from '../../../Components/Nav/SearchResult'
 import {mockViewport, resetViewport} from '../../../testUtils/mockViewport'
 
 const queries = vi.hoisted(() => ({
@@ -28,12 +30,16 @@ vi.mock('../../../APIs/categories', () => ({
 vi.mock('../../../APIs/posts', () => ({
     useStorePost: () => save,
     useUpdatePost: () => save,
+    useDrafts: () => ({isSuccess: true, data: []}),
     useShowPost: () => ({
         data: {
             id: 487, post_title: 'Hello', post_content: 'twelve chars', category_id: 2, is_public: true,
             locale: 'en', created_at: '2026-11-20T10:00:00Z', tags: [{id: 1, tag_name: 'react'}],
         },
     }),
+}))
+vi.mock('../../../APIs/auth', () => ({
+    useLogout: () => ({mutateAsync: vi.fn(), isPending: false}),
 }))
 vi.mock('../../../Components/MarkdownEditor', () => ({
     default: (props) => <textarea aria-label="content" data-testid="mock-editor" value={props.value || ''}
@@ -314,5 +320,73 @@ describe('按上一頁也先問(瀏覽器歷史)', () => {
         renderInBrowser()
         act(() => window.history.back())
         expect(await screen.findByText('about page')).toBeInTheDocument()
+    })
+})
+
+function MePanelOpener() {
+    const [open, setOpen] = React.useState(false)
+    return <>
+        <button type="button" onClick={() => setOpen(true)}>open me panel</button>
+        <MePanel open={open} onClose={() => setOpen(false)}/>
+    </>
+}
+
+function SearchOpener() {
+    const [open, setOpen] = React.useState(true)
+    const searchedPosts = {isSuccess: true, data: {pages: [{data: [{id: 55, category_id: 2, post_title: 'Found post', post_content: 'body'}]}]}}
+    return open ? <SearchResult searchedPosts={searchedPosts} setShowSearchBoxComponent={setOpen} selectedResultIndex={-1}/> : null
+}
+
+describe.each([['create'], ['edit']])('用按鈕換頁的地方也先問(%s)', (page) => {
+    const renderWith = (extra) => render(
+        <IntlProvider locale="en" messages={en}>
+            <MemoryRouter initialEntries={[PAGES[page].path]}>
+                <Routes>
+                    <Route path="/create-post" element={<>{extra}{PAGES.create.element}</>}/>
+                    <Route path="/edit-post" element={<>{extra}{PAGES.edit.element}</>}/>
+                    <Route path="/settings" element={<p>settings page</p>}/>
+                    <Route path="/single-post" element={<p>single post page</p>}/>
+                </Routes>
+            </MemoryRouter>
+        </IntlProvider>
+    )
+    beforeEach(() => useAuthStore.setState({isLoggedIn: true}))
+
+    it('「我的」面板的設定:有修改先問,留下停在原頁、離開才換頁', async () => {
+        renderWith(<MePanelOpener/>)
+        fireEvent.change(screen.getByTestId('mock-editor'), {target: {value: 'changed'}})
+
+        fireEvent.click(screen.getByRole('button', {name: 'open me panel'}))
+        fireEvent.click(await screen.findByRole('button', {name: new RegExp(en['nav.settings'])}))
+        const dialog = await screen.findByRole('dialog', {name: en['post_form.leave.title']})
+        fireEvent.click(within(dialog).getByRole('button', {name: en['post_form.leave.stay']}))
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+        expect(screen.queryByText('settings page')).not.toBeInTheDocument()
+        expect(screen.getByTestId('mock-editor')).toHaveValue('changed')
+
+        fireEvent.click(screen.getByRole('button', {name: 'open me panel'}))
+        fireEvent.click(await screen.findByRole('button', {name: new RegExp(en['nav.settings'])}))
+        const again = await screen.findByRole('dialog', {name: en['post_form.leave.title']})
+        fireEvent.click(within(again).getByRole('button', {name: en['post_form.leave.confirm']}))
+        expect(await screen.findByText('settings page')).toBeInTheDocument()
+    })
+
+    it('頁首搜尋結果:有修改先問,離開才換頁;沒修改直接換頁', async () => {
+        const view = renderWith(<SearchOpener/>)
+        fireEvent.change(screen.getByTestId('mock-editor'), {target: {value: 'changed'}})
+        fireEvent.click(document.getElementById('55'))
+        const dialog = await screen.findByRole('dialog', {name: en['post_form.leave.title']})
+        expect(screen.queryByText('single post page')).not.toBeInTheDocument()
+        fireEvent.click(within(dialog).getByRole('button', {name: en['post_form.leave.confirm']}))
+        expect(await screen.findByText('single post page')).toBeInTheDocument()
+        view.unmount()
+
+        localStorage.clear()
+        usePostFormStore.getState().clearForm()
+        useEditPostFormStore.setState({forms: {}})
+        renderWith(<SearchOpener/>)
+        fireEvent.click(document.getElementById('55'))
+        expect(await screen.findByText('single post page')).toBeInTheDocument()
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     })
 })

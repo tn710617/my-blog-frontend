@@ -78,9 +78,19 @@ export default function useBackToClose(open, onClose) {
 
 // 面板裡的連結用這個換頁:目前停在面板那一筆紀錄上時,用新頁面取代它(navigate 的 replace),
 // 歷史裡因此沒有那一筆只差面板的同網址紀錄,換頁後的上一頁是打開面板之前那一頁。
+let sheetNavigationGuard = null
+
+export function setSheetNavigationGuard(guard) {
+    sheetNavigationGuard = guard
+    return () => {
+        if (sheetNavigationGuard === guard) sheetNavigationGuard = null
+    }
+}
+
 export function useSheetNavigate() {
     const navigate = useNavigate()
     return useCallback((to) => {
+        if (sheetNavigationGuard?.(to)) return
         navigate(to, {replace: isSheetHistoryEntry()})
     }, [navigate])
 }

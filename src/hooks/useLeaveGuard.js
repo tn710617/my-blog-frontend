@@ -1,6 +1,6 @@
 import {useCallback, useEffect, useRef, useState} from "react";
 import {useLocation, useNavigate} from "react-router";
-import {isSheetHistoryEntry} from "./useBackToClose";
+import {isSheetHistoryEntry, setSheetNavigationGuard} from "./useBackToClose";
 
 const GUARD_KEY = "__leaveGuard"
 
@@ -84,6 +84,14 @@ export default function useLeaveGuard(dirty) {
         window.addEventListener("popstate", handlePopState)
         return () => window.removeEventListener("popstate", handlePopState)
     }, [navigate])
+
+    useEffect(() => {
+        if (!dirty) return undefined
+        return setSheetNavigationGuard((to) => {
+            setPending({to})
+            return true
+        })
+    }, [dirty])
 
     useEffect(() => {
         if (!dirty) return undefined
