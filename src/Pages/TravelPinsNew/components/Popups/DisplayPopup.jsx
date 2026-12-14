@@ -155,7 +155,7 @@ const DisplayPopup = () => {
             <RelatedTravelPosts posts={pin.posts}/>
 
             {/* 只有自己看的點可以用非公開連結分享給朋友;公開的點用下面一般的複製連結就好(決策 24vsz-1 第 19 點) */}
-            {isLoggedIn && pin.visibility === 'private' && <ShareLinkControls kind="pin" id={pin.id}/>}
+            {isLoggedIn && online && pin.visibility === 'private' && <ShareLinkControls kind="pin" id={pin.id}/>}
 
             <footer className="space-y-3 pt-2">
                 {/* 第一排：無需登入的功能 */}

@@ -29,6 +29,7 @@ import {useAuthStore, useLoginModalStore} from '../../../stores'
 import {listQueued, putQueued, resetTravelPinsDb} from '../../../offline/travelPinsDb'
 import {buildQueueEntry, STALE_AFTER_DAYS} from '../offline/queueEntry'
 import {useOfflineQueueStore} from '../offline/offlineQueueStore'
+import {Z_INDEX} from '../utils/zIndex'
 
 // 離線可用:沒網路打得開、記一筆先排隊、有網路時補送(決策 24vsz-1 第 25 點;重送不重複見決策 28vsz)
 
@@ -195,6 +196,14 @@ describe('沒有網路時頁面照常可用(驗收第 1 條)', () => {
         fireEvent.click(paw)
         await sheet()
         expect(useModalStore.getState().modalData.draft.coordinates).toEqual([PHONE_SPOT.longitude, PHONE_SPOT.latitude])
+    })
+
+    it('離線說明排在搜尋框與搜尋結果底下,不蓋住結果', async () => {
+        setOnline(false)
+        renderPage()
+        const notice = await screen.findByTestId('offline-map-notice')
+        expect(Number(notice.parentElement.style.zIndex)).toBeLessThan(Z_INDEX.SEARCH)
+        expect(Number(notice.parentElement.style.zIndex)).toBeGreaterThan(Z_INDEX.GPS_BUTTON)
     })
 
     it('有網路時沒有離線說明', async () => {
@@ -500,11 +509,13 @@ describe('補送時後端說資料不對', () => {
 describe('補送時登入過期(驗收第 8 條)', () => {
     it('後端回 401:筆數不變、看得到重新登入的說明;登入後再觸發會送出', async () => {
         backend.failCreate = (body, attempt) => (attempt === 1 ? 'unauthenticated' : null)
-        await queue({n: 1})
+        await putQueued({...(await queue({n: 1})), error: 'server'})
         await queue({n: 2, queuedAt: new Date(Date.now() + 1000).toISOString()})
         renderPage()
 
         expect(await screen.findByText(zh['travel_pins.offline.login_needed'])).toBeInTheDocument()
+        await waitFor(() => expect(useOfflineQueueStore.getState().sending).toBe(false))
+        expect(screen.queryByText(zh['travel_pins.offline.send_failed'])).toBeNull()
         expect(await listQueued()).toHaveLength(2)
         expect(backend.creates).toHaveLength(1)
         expect(useAuthStore.getState().isLoggedIn).toBe(false)
@@ -572,6 +583,7 @@ describe('離線時看得到、搜得到上次載入過的足跡(驗收第 10 �
         expect(within(panel).getByText(zh['travel_pins.offline.voice_unavailable'])).toBeInTheDocument()
         expect(within(panel).getByText(zh['travel_pins.offline.videos_unavailable'])).toBeInTheDocument()
         expect(within(panel).queryByRole('img')).toBeNull()
+        expect(within(panel).queryByText(zh['travel_pins.share.title'])).toBeNull()
         act(() => useModalStore.getState().closeModal())
 
         fireEvent.change(screen.getByRole('textbox', {name: zh['travel_pins.search.placeholder']}), {target: {value: '金閣'}})

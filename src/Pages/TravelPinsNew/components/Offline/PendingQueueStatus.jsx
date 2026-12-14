@@ -25,7 +25,7 @@ const PendingQueueStatus = () => {
         <div className="space-y-1">
             <p role="status" className="text-sm text-slate-700">
                 {sending ? t('travel_pins.offline.sending')
-                    : failed && online ? t('travel_pins.offline.send_failed')
+                    : failed && online && !needLogin ? t('travel_pins.offline.send_failed')
                         : t('travel_pins.offline.saved_on_device')}
             </p>
             {staleCount > 0 && (
