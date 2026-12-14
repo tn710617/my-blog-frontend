@@ -15,12 +15,15 @@ import {useTravelTrips} from '../../../../APIs/travel-trips';
 import {useTripDates} from '../Modals/TripField';
 import TravelVideos from '../Links/TravelVideos';
 import RelatedTravelPosts from '../Links/RelatedTravelPosts';
+import useOnlineStatus from '../../../../hooks/useOnlineStatus';
+import OfflineMediaNotice from '../Offline/OfflineMediaNotice';
 
 // 至少 44px、按下有變化、長按不選字(決策 23vsz-1 第 3 點採用的手機 App 體驗標準)。
 const ACTION_BUTTON = "flex-1 min-h-[44px] font-medium py-2.5 px-4 rounded-lg transition-colors text-sm flex items-center justify-center gap-2 select-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500";
 
 const DisplayPopup = () => {
     const intl = useIntl();
+    const online = useOnlineStatus();
     const activeModal = useModalStore((s) => s.activeModal);
     const modalData = useModalStore((s) => s.modalData);
     const openModal = useModalStore((s) => s.openModal);
@@ -124,7 +127,8 @@ const DisplayPopup = () => {
                         <span className="text-base">📷</span>
                         {t('travel_pins.popup.photo')}
                     </h4>
-                    <PhotoCarousel photos={photos} title={pin.title} onOpen={onPhoto}/>
+                    {online ? <PhotoCarousel photos={photos} title={pin.title} onOpen={onPhoto}/>
+                        : <OfflineMediaNotice icon="📷" messageId="travel_pins.offline.photos_unavailable"/>}
                 </section>
             )}
 
@@ -135,12 +139,14 @@ const DisplayPopup = () => {
                         <span className="text-base" aria-hidden="true">🎙️</span>
                         {t('travel_pins.popup.voice_notes')}
                     </h4>
-                    <ul className="space-y-2">
-                        {voiceNotes.map((note, index) => (
-                            <VoiceNotePlayer key={note.id} noteKey={`pin-${pin.id}-voice-${note.id}`} src={note.url}
-                                             duration={note.duration} index={index}/>
-                        ))}
-                    </ul>
+                    {online ? (
+                        <ul className="space-y-2">
+                            {voiceNotes.map((note, index) => (
+                                <VoiceNotePlayer key={note.id} noteKey={`pin-${pin.id}-voice-${note.id}`} src={note.url}
+                                                 duration={note.duration} index={index}/>
+                            ))}
+                        </ul>
+                    ) : <OfflineMediaNotice icon="🎙️" messageId="travel_pins.offline.voice_unavailable"/>}
                 </section>
             )}
 

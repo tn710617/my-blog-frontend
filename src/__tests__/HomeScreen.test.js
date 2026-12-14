@@ -16,11 +16,19 @@ const pngSize = (file) => {
 describe('加到主畫面的描述檔', () => {
     const manifest = JSON.parse(fs.readFileSync(path.join(publicDir, 'manifest.webmanifest'), 'utf8'))
 
-    it('有網站名稱、全螢幕(沒有網址列)打開、從首頁開始', () => {
+    it('有網站名稱、全螢幕(沒有網址列)打開', () => {
         expect(manifest.name).toBe('Learn or Die')
         expect(manifest.short_name).toBeTruthy()
         expect(manifest.display).toBe('standalone')
-        expect(manifest.start_url).toBe('/')
+    })
+
+    it('從主畫面圖示打開直接進旅遊地圖頁,網站首頁的路由照舊是文章列表(決策 24vsz-1 第 25 點)', () => {
+        expect(manifest.start_url).toBe('/travel-pins-new')
+        expect(manifest.scope).toBe('/')
+        const app = fs.readFileSync(path.join(root, 'src/App.jsx'), 'utf8')
+        expect(app).toMatch(/<Route path=\{"\/travel-pins-new"\} element=\{<TravelPinsNew\/>\}\/>/)
+        expect(app).toMatch(/<Route path=\{"\/"\} element=\{<Posts\/>\}\/>/)
+        expect(app).toMatch(/const Posts = lazy\(\(\) => import\("\.\/Pages\/Posts"\)\)/)
     })
 
     it.each(['192x192', '512x512'])('有 %s 的圖示,而且檔案真的是那個尺寸', (size) => {

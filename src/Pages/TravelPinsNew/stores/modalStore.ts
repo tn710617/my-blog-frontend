@@ -8,6 +8,7 @@ export const MODAL_TYPES = {
   PHOTO: 'photo',
   FORM: 'form',
   DISPLAY: 'display',
+  PENDING: 'pending',
   ESC_CONFIRM: 'esc-confirm'
 } as const;
 
@@ -38,6 +39,10 @@ export interface ModalData {
   tripDelete?: { id: number; name: string } | null;
   url?: string;
   title?: string;
+  /** 正在修改的那一筆排隊中、還沒送出的地圖點(決策 24vsz-1 第 25 點) */
+  queued?: { id: string } & Record<string, unknown>;
+  /** 待送出清單裡按了刪除的那一筆:面板換成刪除前的確認(決策 24vsz-1 第 25 點) */
+  pendingDelete?: { id: string } & Record<string, unknown>;
 }
 
 /**
@@ -95,6 +100,10 @@ export const useModalStore = create<ModalStore>((set, get) => ({
       backToDisplay();
       return;
     }
+    if (activeModal === MODAL_TYPES.PENDING && modalData?.pendingDelete) {
+      set({ modalData: { ...modalData, pendingDelete: null } });
+      return;
+    }
     if (activeModal === MODAL_TYPES.FORM) {
       if (modalData?.tripDelete) {
         set({ modalData: { ...modalData, tripDelete: null } });
@@ -110,6 +119,10 @@ export const useModalStore = create<ModalStore>((set, get) => ({
       }
       if (modalData?.pin) {
         backToDisplay();
+        return;
+      }
+      if (modalData?.queued) {
+        set({ activeModal: MODAL_TYPES.PENDING, modalData: null });
         return;
       }
     }

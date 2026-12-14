@@ -2,7 +2,7 @@
   "name": "Learn or Die",
   "short_name": "Learn or Die",
   "description": "Learn or Die is a blog about learning and sharing.",
-  "start_url": "/",
+  "start_url": "/travel-pins-new",
   "scope": "/",
   "display": "standalone",
   "background_color": "#f9fafb",

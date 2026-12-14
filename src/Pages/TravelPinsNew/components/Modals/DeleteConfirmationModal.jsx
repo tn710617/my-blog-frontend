@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useIntl } from 'react-intl';
 import { useModalStore } from '../../stores/modalStore';
 import { useDeleteTravelPin } from '../../hooks/useTravelPinsApi';
 import { createModalClasses } from '../../utils/modalStyles';
+import { isOnlineNow } from '../../../../hooks/useOnlineStatus';
 
 const DeleteConfirmationModal = () => {
   const intl = useIntl();
@@ -12,6 +13,7 @@ const DeleteConfirmationModal = () => {
   const openModal = useModalStore((s) => s.openModal);
 
   const deletePinMutation = useDeleteTravelPin();
+  const [needsNetwork, setNeedsNetwork] = useState(false);
 
   if (activeModal !== 'delete' || !(modalData?.pin || modalData?.pinId)) return null;
 
@@ -20,13 +22,20 @@ const DeleteConfirmationModal = () => {
 
   const onCancel = () => openModal('display', { pin, pinId });
 
+  // 刪除既有的點不排隊:沒有網路就講明、面板留著(決策 24vsz-1 第 25 點)
   const onConfirm = async () => {
+    setNeedsNetwork(false);
+    if (!isOnlineNow()) {
+      setNeedsNetwork(true);
+      return;
+    }
     try {
       await deletePinMutation.mutateAsync(pinId);
+      closeModal();
     } catch (e) {
       console.error('Failed to delete pin', e);
-    } finally {
-      closeModal();
+      if (!e?.response) setNeedsNetwork(true);
+      else closeModal();
     }
   };
 
@@ -60,6 +69,13 @@ const DeleteConfirmationModal = () => {
           </div>
         </div>
       </div>
+
+      {needsNetwork && (
+        <p role="alert" className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-900">
+          <span aria-hidden="true">📶</span>
+          <span>{t('travel_pins.offline.needs_network_delete')}</span>
+        </p>
+      )}
 
       <div className={createModalClasses.actions()}>
         <button type="button" onClick={onCancel} className={createModalClasses.button('secondary')}>

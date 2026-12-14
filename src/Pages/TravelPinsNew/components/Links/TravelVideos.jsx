@@ -2,6 +2,8 @@ import React, {createContext, useContext, useEffect, useState} from 'react';
 import {useIntl} from 'react-intl';
 import {youtubeEmbedUrl, youtubeThumbnailUrl, youtubeWatchUrl} from '../../utils/travelLinks';
 import {FOCUS, HEADING} from './linkClass';
+import useOnlineStatus from '../../../../hooks/useOnlineStatus';
+import OfflineMediaNotice from '../Offline/OfflineMediaNotice';
 
 // 地圖點內容與旅程顯示區的影片(決策 24vsz-1 第 13 點)。每支先是一張縮圖,點了才在原地換成播放器並開始播,
 // 沒點的不載入播放器(__tests__/TravelPinLinks.test.js 斷言點之前頁面裡沒有播放器框),掛了好幾支的點只多幾張縮圖;同時只開一支。
@@ -14,6 +16,7 @@ const TravelVideos = ({videos, title, compact = false}) => {
     const intl = useIntl();
     const t = (id, values) => intl.formatMessage({id}, values);
     const hidden = useContext(VideosHiddenContext);
+    const online = useOnlineStatus();
     const [playing, setPlaying] = useState(null);
     useEffect(() => {
         if (hidden) setPlaying(null);
@@ -29,6 +32,7 @@ const TravelVideos = ({videos, title, compact = false}) => {
                 <span className="text-base" aria-hidden="true">🎬</span>
                 {t('travel_pins.links.videos')}
             </h4>
+            {!online ? <OfflineMediaNotice icon="🎬" messageId="travel_pins.offline.videos_unavailable"/> : (
             <ul className={`grid gap-3 ${compact ? 'grid-cols-2' : ''}`}>
                 {videos.map((video, index) => (
                     <li key={`${video.youtube_id}-${index}`} className={`space-y-1 ${compact && playing === index ? 'col-span-2' : ''}`}>
@@ -68,6 +72,7 @@ const TravelVideos = ({videos, title, compact = false}) => {
                     </li>
                 ))}
             </ul>
+            )}
         </section>
     );
 };

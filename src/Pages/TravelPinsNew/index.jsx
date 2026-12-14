@@ -32,6 +32,13 @@ import {useIntl} from "react-intl";
 import {useQueryClient} from "@tanstack/react-query";
 import {TRAVEL_PINS_QUERY_KEYS} from "./hooks/useTravelPinsApi";
 import usePageMeta from "../../hooks/usePageMeta";
+import toast from "react-hot-toast";
+import useOfflineSync from "./offline/useOfflineSync";
+import PendingQueueBar from "./components/Offline/PendingQueueBar";
+import InstallHint from "./components/Offline/InstallHint";
+import OfflineMapNotice from "./components/Offline/OfflineMapNotice";
+import {deleteSnapshot} from "../../offline/travelPinsDb";
+import {snapshotKey} from "../../APIs/travel-pins";
 
 // Travel Pins New - Main Component
 // Entry point for the new Travel Pins implementation
@@ -55,12 +62,18 @@ const TravelPinsNew = () => {
     React.useEffect(() => {
         if (previousIsLoggedInRef.current === isLoggedIn) return;
         previousIsLoggedInRef.current = isLoggedIn;
-        if (!isLoggedIn) useModalStore.getState().closeModal();
+        if (!isLoggedIn) {
+            useModalStore.getState().closeModal();
+            ['pins', 'trips'].forEach((name) => deleteSnapshot(snapshotKey(name, true)).catch(() => {}));
+        }
         queryClient.resetQueries({queryKey: TRAVEL_PINS_QUERY_KEYS.all});
     }, [isLoggedIn, queryClient]);
 
 
     const flyToSearchResult = useFlyToSearchResult();
+
+    // 離線記下的地圖點:打開頁面、回到前景、恢復連線時補送(決策 24vsz-1 第 25 點)
+    useOfflineSync();
 
     // 非公開連結(決策 24vsz-1 第 19 點):網址帶 share 時打開被分享的點或那一趟;旅程的分享開關放進旅程的顯示區
     useShareLinkPage();
@@ -186,28 +199,28 @@ const TravelPinsNew = () => {
     const locatingPinRef = React.useRef(false);
 
     const openNewPinForm = React.useCallback((draft) => {
-        const targetZoom = Math.max(ZOOM_LEVELS.STREET, mapInstance.getZoom?.() || ZOOM_LEVELS.STREET);
         try {
-            mapInstance.flyTo({center: draft.coordinates, zoom: targetZoom, duration: 1200});
+            const targetZoom = Math.max(ZOOM_LEVELS.STREET, mapInstance?.getZoom?.() || ZOOM_LEVELS.STREET);
+            mapInstance?.flyTo({center: draft.coordinates, zoom: targetZoom, duration: 1200});
         } catch {}
         useModalStore.getState().openModal('form', {draft});
     }, [mapInstance]);
 
     // 貓掌鈕(決策 24vsz-1 第 2、7 點):手機寬直接用手機定位當新點的位置,並記下按下的那一刻(recorded_at);
     // 拿不到定位就退回地圖畫面中心、表單上提示位置可能要調。電腦寬照舊以地圖畫面中心開表單、不定位;不記時間是票 39vsz 驗收定的範圍。
+    // 地圖底圖載不到(例如沒有網路)時照樣用手機定位記一筆;連定位也拿不到才講明(決策 24vsz-1 第 25 點)
     const handlePlacePin = React.useCallback(async () => {
-        if (!mapInstance || locatingPinRef.current) return;
+        if (locatingPinRef.current) return;
 
         if (!isLoggedIn) {
             try { setShowLoginModal(true); } catch {}
             return;
         }
 
-        const center = mapInstance.getCenter?.();
-        if (!center) return;
-        const centerCoordinates = [center.lng, center.lat];
+        const center = mapInstance?.getCenter?.();
+        const centerCoordinates = center ? [center.lng, center.lat] : null;
 
-        if (isDesktop) {
+        if (isDesktop && centerCoordinates) {
             openNewPinForm({coordinates: centerCoordinates});
             return;
         }
@@ -219,10 +232,15 @@ const TravelPinsNew = () => {
         locatingPinRef.current = false;
         setIsLocatingPin(false);
 
+        if (!spot && !centerCoordinates) {
+            toast.error(intl.formatMessage({id: 'travel_pins.offline.no_location'}));
+            return;
+        }
+        const capturedAt = isDesktop ? {} : {recorded_at: recordedAt};
         openNewPinForm(spot
-            ? {coordinates: [spot.longitude, spot.latitude], recorded_at: recordedAt}
-            : {coordinates: centerCoordinates, recorded_at: recordedAt, locationFallback: true});
-    }, [isDesktop, isLoggedIn, mapInstance, openNewPinForm, setShowLoginModal]);
+            ? {coordinates: [spot.longitude, spot.latitude], ...capturedAt}
+            : {coordinates: centerCoordinates, ...capturedAt, locationFallback: true});
+    }, [intl, isDesktop, isLoggedIn, mapInstance, openNewPinForm, setShowLoginModal]);
 
     // 清單(決策 24vsz-1 第 21 點):手機寬上方「地圖 / 清單」切換,選清單時清單佔滿原本地圖的區域、地圖區塊(連同浮動按鈕)
     // 藏起來但不卸下,地圖不必重新載入;電腦寬清單固定在左欄、地圖在右邊。
@@ -245,8 +263,11 @@ const TravelPinsNew = () => {
         <>
             <div
                 data-testid="travel-pins-page"
-                className="flex flex-col h-[calc(100dvh-3.5rem-56px-env(safe-area-inset-top)-env(safe-area-inset-bottom))] lg:flex-row lg:h-[calc(100dvh-4rem-env(safe-area-inset-top))]"
+                className="flex flex-col h-[calc(100dvh-3.5rem-56px-env(safe-area-inset-top)-env(safe-area-inset-bottom))] lg:h-[calc(100dvh-4rem-env(safe-area-inset-top))]"
             >
+                <PendingQueueBar/>
+                <InstallHint/>
+                <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
                 {!isDesktop && <ViewToggle/>}
                 {showList && (
                     <aside
@@ -284,7 +305,7 @@ const TravelPinsNew = () => {
                     {isLoggedIn && (
                         <PlacePinButton
                             onPlacePin={handlePlacePin}
-                            disabled={!mapInstance}
+                            disabled={!mapInstance && !navigator.geolocation}
                             isLocating={isLocatingPin}
                         />
                     )}
@@ -303,6 +324,8 @@ const TravelPinsNew = () => {
 
                     <TripRoute/>
                     <SelectedTripCard/>
+                    <OfflineMapNotice/>
+                </div>
                 </div>
             </div>
 

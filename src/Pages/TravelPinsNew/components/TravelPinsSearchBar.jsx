@@ -8,6 +8,7 @@ import { useFocusPin } from '../hooks/useFocusPin';
 import { showTrip } from '../stores/listStore';
 import { searchFootprints } from '../utils/searchFootprints';
 import { useTripDates } from './Modals/TripField';
+import useOnlineStatus, {isOnlineNow} from '../../../hooks/useOnlineStatus';
 
 // Debounce utility
 const debounce = (func, delay) => {
@@ -65,7 +66,10 @@ const parseCoordinates = (query) => {
 export default function TravelPinsSearchBar({ onLocationSelect }) {
   const intl = useIntl();
   const [searchQuery, setSearchQuery] = useState('');
-  const [places, setPlaces] = useState([]);
+  const [placeResults, setPlaces] = useState([]);
+  // 沒有網路時不查地名、不畫「地名」那一區,只搜已經在手邊的足跡(決策 24vsz-1 第 23、25 點)
+  const online = useOnlineStatus();
+  const places = online ? placeResults : [];
   const [isOpen, setIsOpen] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(-1);
@@ -96,7 +100,7 @@ export default function TravelPinsSearchBar({ onLocationSelect }) {
     debounce(async (query, generation) => {
       const isCurrent = () => generationRef.current === generation;
       if (!isCurrent()) return;
-      if (query.length < 2) {
+      if (query.length < 2 || !isOnlineNow()) {
         setPlaces([]);
         return;
       }

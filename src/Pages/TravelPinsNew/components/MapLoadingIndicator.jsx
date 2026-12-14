@@ -1,11 +1,13 @@
 import React from 'react';
 import { useMapStore } from '../stores/mapStore';
+import useOnlineStatus from '../../../hooks/useOnlineStatus';
 
 const MapLoadingIndicator = () => {
   const { isMapReady, mapError } = useMapStore();
+  const online = useOnlineStatus();
 
-  // Don't show anything if map is ready
-  if (isMapReady) {
+  // 沒有網路時底圖載不到是預期的,整塊錯誤畫面會蓋住清單與記一筆,改由 OfflineMapNotice 說一行(決策 24vsz-1 第 25 點)
+  if (isMapReady || !online) {
     return null;
   }
 
