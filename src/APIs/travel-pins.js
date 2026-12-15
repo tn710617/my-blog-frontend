@@ -4,6 +4,7 @@ import {useAuthStore} from "../stores";
 import useAxios from "./useAxios";
 import {useIntl} from "react-intl";
 import toast from "react-hot-toast";
+import {loadSnapshot, saveSnapshot} from "../offline/travelPinsDb";
 
 // Query Keys
 export const TRAVEL_PINS_QUERY_KEYS = {
@@ -19,7 +20,7 @@ export const TRAVEL_PINS_QUERY_KEYS = {
 const TRIPS_KEY = [...TRAVEL_PINS_QUERY_KEYS.all, 'trips'];
 
 // Helper function to transform API data to frontend format
-const transformPinFromAPI = (apiPin) => {
+export const transformPinFromAPI = (apiPin) => {
     return {
         id: apiPin.id,
         title: apiPin.title,
@@ -70,6 +71,8 @@ const transformPinToAPI = (frontendPin) => {
         // 影片網址與文章編號同照片:帶了才送,一送就是整份取代(後端〈Videos and posts〉)
         ...(Array.isArray(frontendPin.video_urls) ? {video_urls: frontendPin.video_urls} : {}),
         ...(Array.isArray(frontendPin.post_ids) ? {post_ids: frontendPin.post_ids} : {}),
+        // 離線排隊的那一筆補送時帶著排隊當下產生的識別碼,後端認得同一筆、送兩次只建一個點(決策 28vsz-2)
+        ...(frontendPin.client_ref ? {client_ref: frontendPin.client_ref} : {}),
         latitude: frontendPin.coordinates ? frontendPin.coordinates[1] : null, // Frontend: [lng, lat], API: separate fields
         longitude: frontendPin.coordinates ? frontendPin.coordinates[0] : null,
     };
@@ -114,6 +117,30 @@ const toUploadForm = (frontendPin, {isUpdate = false} = {}) => {
     return form;
 };
 
+export const postNewPin = async (axios, pinData) => {
+    const response = hasUploadFile(pinData)
+        ? await axios.post('travel-pins', toUploadForm(pinData), MULTIPART)
+        : await axios.post('travel-pins', transformPinToAPI(pinData));
+    return transformPinFromAPI(response.data.data);
+};
+
+// 離線時(請求沒有回應)改讀上次載入過的那一份;管理者與訪客各存一份,登出後訪客讀不到只有自己看的點(決策 24vsz-1 第 18、25 點)
+export const withOfflineSnapshot = async (key, fetchFresh) => {
+    try {
+        const data = await fetchFresh();
+        saveSnapshot(key, data).catch(() => {});
+        return data;
+    } catch (error) {
+        if (!error?.response) {
+            const saved = await loadSnapshot(key).catch(() => null);
+            if (saved) return saved;
+        }
+        throw error;
+    }
+};
+
+export const snapshotKey = (name, isLoggedIn) => `${name}:${isLoggedIn ? 'admin' : 'guest'}`;
+
 // 非公開連結的識別碼放在地圖頁網址的 share 參數(決策 24vsz-1 第 19 點);只收英數字,其餘當成沒有
 export const SHARE_PARAM = 'share';
 export const getShareTokenFromUrl = (search = window.location.search) => {
@@ -156,13 +183,14 @@ const mergeSharedPins = (pins, shared) => {
 export function useTravelPins(options = {}) {
     const axios = useAxios();
     const {data: shared} = useSharedContent();
+    const isLoggedIn = useAuthStore((state) => state.isLoggedIn);
 
     const query = useQuery({
         queryKey: TRAVEL_PINS_QUERY_KEYS.list(),
-        queryFn: async () => {
+        queryFn: () => withOfflineSnapshot(snapshotKey('pins', isLoggedIn), async () => {
             const response = await axios.get('travel-pins');
             return response.data.data.map(transformPinFromAPI);
-        },
+        }),
         staleTime: 5 * 60 * 1000, // 5 minutes
         cacheTime: 10 * 60 * 1000, // 10 minutes
         ...options
@@ -205,15 +233,13 @@ export function useCreateTravelPin() {
                 throw new Error('Authentication required');
             }
 
-            const response = hasUploadFile(pinData)
-                ? await axios.post('travel-pins', toUploadForm(pinData), MULTIPART)
-                : await axios.post('travel-pins', transformPinToAPI(pinData));
-            return transformPinFromAPI(response.data.data);
+            return postNewPin(axios, pinData);
         },
         onSuccess: (newPin) => {
             // Add the new pin to the cache
             queryClient.setQueryData(TRAVEL_PINS_QUERY_KEYS.list(), (oldData) => {
-                return oldData ? [...oldData, newPin] : [newPin];
+                if (!oldData) return [newPin];
+                return oldData.some((pin) => pin.id === newPin.id) ? oldData : [...oldData, newPin];
             });
 
             // Invalidate and refetch
@@ -225,6 +251,8 @@ export function useCreateTravelPin() {
         },
         onError: (error) => {
             console.error('Create travel pin error:', error);
+            // 沒有回應(沒有網路)時表單會把這一筆存進裝置,不是失敗,不跳失敗提示(決策 24vsz-1 第 25 點)
+            if (!error.response) return;
 
             if (error.response?.status === 401) {
                 toast.error(intl.formatMessage({id: 'travel_pins.toast.auth_required'}));

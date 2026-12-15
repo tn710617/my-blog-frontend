@@ -3,6 +3,7 @@
 import {defineConfig, transformWithEsbuild} from 'vite'
 import react from '@vitejs/plugin-react'
 import {resolve} from 'path'
+import precachePlugin from './src/serviceWorker/precachePlugin.js'
 
 export default defineConfig(({mode}) => ({
     plugins: [
@@ -18,6 +19,7 @@ export default defineConfig(({mode}) => ({
             },
         },
         react(),
+        precachePlugin(),
     ],
 
     optimizeDeps: {

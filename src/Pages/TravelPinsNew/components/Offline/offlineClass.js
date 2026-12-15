@@ -1,0 +1,5 @@
+export const FOCUS = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500';
+export const PRIMARY = `inline-flex min-h-11 items-center justify-center gap-1 rounded-lg bg-indigo-600 px-4 text-sm font-semibold text-white select-none transition-colors hover:bg-indigo-700 active:bg-indigo-800 disabled:cursor-not-allowed disabled:opacity-60 ${FOCUS}`;
+export const SECONDARY = `inline-flex min-h-11 items-center justify-center gap-1 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 select-none transition-colors hover:bg-slate-50 active:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60 ${FOCUS}`;
+export const DANGER = `inline-flex min-h-11 items-center justify-center gap-1 rounded-lg bg-red-600 px-4 text-sm font-semibold text-white select-none transition-colors hover:bg-red-700 active:bg-red-800 disabled:opacity-60 ${FOCUS}`;
+export const ICON_BUTTON = `flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-slate-500 select-none transition-colors hover:bg-black/5 active:bg-black/10 ${FOCUS}`;

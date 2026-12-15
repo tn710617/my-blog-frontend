@@ -8,8 +8,10 @@ import {QueryClient, QueryClientProvider} from "@tanstack/react-query";
 import {ReactQueryDevtools} from "@tanstack/react-query-devtools";
 import SetLocale from "./Components/SetLocale";
 import {startGoogleAnalytics} from "./googleAnalytics";
+import {registerServiceWorker} from "./serviceWorker/register";
 
 startGoogleAnalytics(import.meta.env.VITE_GA_ID);
+registerServiceWorker();
 
 const queryClient = new QueryClient({
     defaultOptions: {

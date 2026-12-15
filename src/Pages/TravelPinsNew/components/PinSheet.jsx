@@ -10,8 +10,9 @@ import DeleteConfirmationModal from './Modals/DeleteConfirmationModal';
 import PhotoViewer from './PhotoViewer';
 import TripDeleteConfirm from './Modals/TripDeleteConfirm';
 import {stopVoicePlayback} from '../stores/voicePlayerStore';
+import PendingQueueList from './Offline/PendingQueueList';
 
-const SHEET_TYPES = [MODAL_TYPES.DISPLAY, MODAL_TYPES.FORM, MODAL_TYPES.DELETE, MODAL_TYPES.PHOTO];
+const SHEET_TYPES = [MODAL_TYPES.DISPLAY, MODAL_TYPES.FORM, MODAL_TYPES.DELETE, MODAL_TYPES.PHOTO, MODAL_TYPES.PENDING];
 
 // 地圖點的彈出視窗共用一個底部面板,返回鍵只動面板、不離開地圖頁(決策 23vsz-1 第 3 點);
 // 刪除旅程的確認(表單裡按的)也換在同一個面板裡,取消或返回鍵退回表單,表單內容由 modalData.draft 接回來;
@@ -32,7 +33,9 @@ const PinSheet = () => {
     const pinTitle = (cachedPin || modalData?.pin)?.title || '';
     const titleOf = {
         [MODAL_TYPES.DISPLAY]: pinTitle,
-        [MODAL_TYPES.FORM]: t(modalData?.pin ? 'travel_pins.form.edit_title' : 'travel_pins.form.add_title'),
+        [MODAL_TYPES.FORM]: t(modalData?.pin ? 'travel_pins.form.edit_title'
+            : modalData?.queued ? 'travel_pins.offline.edit_queued_title' : 'travel_pins.form.add_title'),
+        [MODAL_TYPES.PENDING]: t(modalData?.pendingDelete ? 'travel_pins.offline.delete_title' : 'travel_pins.offline.queue_title'),
         [MODAL_TYPES.DELETE]: t('travel_pins.delete_modal.title'),
         [MODAL_TYPES.PHOTO]: modalData?.title || pinTitle,
         confirm: t('travel_pins.unsaved_modal.title'),
@@ -58,6 +61,7 @@ const PinSheet = () => {
             {phase === 'trip-delete' && <TripDeleteConfirm/>}
             {phase === MODAL_TYPES.DELETE && <DeleteConfirmationModal/>}
             {phase === MODAL_TYPES.PHOTO && <PhotoViewer/>}
+            {phase === MODAL_TYPES.PENDING && <PendingQueueList/>}
         </BottomSheet>
     );
 };

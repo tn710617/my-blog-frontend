@@ -8,6 +8,10 @@ import { useFocusPin } from '../hooks/useFocusPin';
 import { showTrip } from '../stores/listStore';
 import { searchFootprints } from '../utils/searchFootprints';
 import { useTripDates } from './Modals/TripField';
+import useOnlineStatus, {isOnlineNow} from '../../../hooks/useOnlineStatus';
+import { isQueuedSending, useOfflineQueueStore } from '../offline/offlineQueueStore';
+import { useModalStore } from '../stores/modalStore';
+import OfflinePhotoThumb from './Offline/OfflinePhotoThumb';
 
 // Debounce utility
 const debounce = (func, delay) => {
@@ -65,7 +69,10 @@ const parseCoordinates = (query) => {
 export default function TravelPinsSearchBar({ onLocationSelect }) {
   const intl = useIntl();
   const [searchQuery, setSearchQuery] = useState('');
-  const [places, setPlaces] = useState([]);
+  const [placeResults, setPlaces] = useState([]);
+  // 沒有網路時不查地名、不畫「地名」那一區,只搜已經在手邊的足跡(決策 24vsz-1 第 23、25 點)
+  const online = useOnlineStatus();
+  const places = online ? placeResults : [];
   const [isOpen, setIsOpen] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(-1);
@@ -82,7 +89,22 @@ export default function TravelPinsSearchBar({ onLocationSelect }) {
 
   const t = (key, values) => intl.formatMessage({id: key}, values);
 
-  const footprints = useMemo(() => searchFootprints(searchQuery, pins, trips), [searchQuery, pins, trips]);
+  // 還沒送出、只在這台裝置裡的幾筆也搜得到,點了打開那一筆(決策 24vsz-1 第 23、25 點)
+  const queuedEntries = useOfflineQueueStore((s) => s.entries);
+  const sendingId = useOfflineQueueStore((s) => s.sendingId);
+  const openModal = useModalStore((s) => s.openModal);
+  const searchablePins = useMemo(() => [
+    ...pins,
+    ...queuedEntries.map((entry) => ({
+      id: `queued-${entry.id}`,
+      title: entry.fields.title,
+      note: entry.fields.note,
+      visited_at: entry.fields.visited_at,
+      visibility: entry.fields.visibility,
+      queued: entry,
+    })),
+  ], [pins, queuedEntries]);
+  const footprints = useMemo(() => searchFootprints(searchQuery, searchablePins, trips), [searchQuery, searchablePins, trips]);
 
   // 鍵盤上下鍵走的是一條:先足跡裡的點、再旅程、最後地名
   const items = useMemo(() => [
@@ -96,7 +118,7 @@ export default function TravelPinsSearchBar({ onLocationSelect }) {
     debounce(async (query, generation) => {
       const isCurrent = () => generationRef.current === generation;
       if (!isCurrent()) return;
-      if (query.length < 2) {
+      if (query.length < 2 || !isOnlineNow()) {
         setPlaces([]);
         return;
       }
@@ -158,7 +180,11 @@ export default function TravelPinsSearchBar({ onLocationSelect }) {
   };
 
   const handleSelect = (item) => {
-    if (item.kind === 'pin') {
+    if (item.kind === 'pin' && item.value.queued) {
+      if (isQueuedSending(item.value.queued.id)) return;
+      finishSelection(item.value.title || '');
+      openModal('form', {queued: item.value.queued});
+    } else if (item.kind === 'pin') {
       finishSelection(item.value.title || '');
       focusPin(item.value);
     } else if (item.kind === 'trip') {
@@ -238,7 +264,7 @@ export default function TravelPinsSearchBar({ onLocationSelect }) {
     searchInputRef.current?.focus();
   };
 
-  const rowClass = (index) => `w-full min-h-11 px-4 py-3 text-left transition-all duration-200 flex items-center gap-3 select-none active:bg-blue-100 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-indigo-500 ${
+  const rowClass = (index) => `w-full min-h-11 px-4 py-3 text-left transition-all duration-200 flex items-center gap-3 select-none active:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-indigo-500 ${
     index === selectedIndex
       ? 'bg-gradient-to-r from-blue-50 to-indigo-50 border-l-4 border-blue-400'
       : 'hover:bg-gradient-to-r hover:from-gray-50 hover:to-blue-50 border-l-4 border-transparent'
@@ -269,10 +295,13 @@ export default function TravelPinsSearchBar({ onLocationSelect }) {
       const note = pin.note ? removeMarkdown(pin.note).trim() : '';
       const date = pin.visited_at ? intl.formatDate(new Date(pin.visited_at), {timeZone: 'UTC'}) : '';
       return (
-        <button type="button" key={item.key} data-testid="search-footprint-pin" data-pin-id={pin.id}
+        <button type="button" key={item.key} data-testid={pin.queued ? 'search-footprint-queued' : 'search-footprint-pin'}
+                data-pin-id={pin.queued ? undefined : pin.id} disabled={!!pin.queued && pin.queued.id === sendingId}
                 onClick={() => handleSelect(item)} className={rowClass(index)}>
           <div className={iconClass(index)}>
-            {pin.photo_url ? <img src={pin.photo_url} alt="" loading="lazy" className="w-10 h-10 object-cover"/> : <span aria-hidden="true">👣</span>}
+            {pin.photo_url && online ? <img src={pin.photo_url} alt="" loading="lazy" className="w-10 h-10 object-cover"/>
+              : pin.photo_url ? <OfflinePhotoThumb className="w-10 h-10"/>
+              : <span aria-hidden="true">{pin.queued ? '📤' : '👣'}</span>}
           </div>
           <div className="flex-1 min-w-0">
             <p className={titleClass(index)}>
@@ -284,7 +313,7 @@ export default function TravelPinsSearchBar({ onLocationSelect }) {
               )}
               {pin.title}
             </p>
-            <p className={subClass(index)}>{[date, note].filter(Boolean).join(' · ')}</p>
+            <p className={subClass(index)}>{[pin.queued && t('travel_pins.offline.search_queued'), date, note].filter(Boolean).join(' · ')}</p>
           </div>
           {arrow(index)}
         </button>

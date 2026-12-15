@@ -2,12 +2,15 @@ import React from 'react';
 import {useIntl} from 'react-intl';
 import removeMarkdown from 'remove-markdown';
 import {FOCUS} from './listClass';
+import useOnlineStatus from '../../../../hooks/useOnlineStatus';
+import OfflinePhotoThumb from '../Offline/OfflinePhotoThumb';
 
 // 清單的一則(決策 24vsz-1 第 21 點):封面縮圖(回應的 photo_url 就是第一張,沒有照片時是佔位圖)、標題、造訪日期、
 // 筆記前兩行;只有自己看的點有鎖頭(訪客拿不到這種點,所以只有管理者看得到);有錄音的點在鎖頭旁邊多一個麥克風、有影片的再多一個 🎬(決策 24vsz-1 第 21 點)。
 // 選取模式時左邊多一格勾選,點整列是勾 / 取消;管理者在同一天有兩則以上時右邊多一個拖曳把手(dragHandle)。
 const PinListItem = ({pin, sectionKey, highlighted, selectMode, selected, onToggleSelected, onOpen, dragHandle, dragState}) => {
     const intl = useIntl();
+    const online = useOnlineStatus();
     const t = (id, values) => intl.formatMessage({id}, values);
     const note = pin.note ? removeMarkdown(pin.note).trim() : '';
     const isPrivate = pin.visibility === 'private';
@@ -38,9 +41,11 @@ const PinListItem = ({pin, sectionKey, highlighted, selectMode, selected, onTogg
                 onClick={() => (selectMode ? onToggleSelected(pin.id) : onOpen(pin))}
                 className={`flex min-h-11 min-w-0 flex-1 items-start gap-3 rounded-xl p-2 text-left transition-colors hover:bg-slate-100 active:bg-slate-200 ${FOCUS}`}
             >
-                {pin.photo_url ? (
+                {pin.photo_url && online ? (
                     <img src={pin.photo_url} alt="" loading="lazy" data-testid="pin-list-thumb"
                          className="h-14 w-14 shrink-0 rounded-lg bg-slate-100 object-cover"/>
+                ) : pin.photo_url ? (
+                    <OfflinePhotoThumb className="h-14 w-14 rounded-lg"/>
                 ) : (
                     <span data-testid="pin-list-thumb-placeholder" aria-hidden="true"
                           className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-xl text-slate-400">📍</span>

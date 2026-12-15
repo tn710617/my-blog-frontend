@@ -12,7 +12,11 @@ import VisibilityField, { VISIBILITY_PRIVATE } from './VisibilityField';
 import TripField from './TripField';
 import VideoLinksField from '../Links/VideoLinksField';
 import PostLinksField from '../Links/PostLinksField';
-import { placeTitle } from '../../utils/placeTitle';
+import { dateTimeTitle, placeTitle } from '../../utils/placeTitle';
+import { isOnlineNow } from '../../../../hooks/useOnlineStatus';
+import { putQueued } from '../../../../offline/travelPinsDb';
+import { buildQueueEntry, entryPhotoItems, entryVoiceNoteItems, newClientRef } from '../../offline/queueEntry';
+import { isQueuedSending, useOfflineQueueStore } from '../../offline/offlineQueueStore';
 
 const toDateInput = (iso) => {
   try {
@@ -31,11 +35,27 @@ const EditPinModal = () => {
   const activeModal = useModalStore((s) => s.activeModal);
   const modalData = useModalStore((s) => s.modalData);
   const openModal = useModalStore((s) => s.openModal);
+  const closeModal = useModalStore((s) => s.closeModal);
   const stepBack = useModalStore((s) => s.stepBack);
   const updateModalData = useModalStore((s) => s.updateModalData);
 
   const isOpen = activeModal === 'form';
   const editingPin = modalData?.pin || null;
+  const queuedEntry = modalData?.queued || null;
+  const queuedInit = useMemo(() => (queuedEntry ? {
+    title: queuedEntry.titleIsAuto ? '' : queuedEntry.fields.title,
+    note: queuedEntry.fields.note || '',
+    visited_at: queuedEntry.fields.visited_at || '',
+    visibility: queuedEntry.fields.visibility || VISIBILITY_PRIVATE,
+    trip: queuedEntry.fields.trip_new_name ? { newName: queuedEntry.fields.trip_new_name } : { id: queuedEntry.fields.travel_trip_id ?? null },
+    photos: entryPhotoItems(queuedEntry),
+    voiceNotes: entryVoiceNoteItems(queuedEntry),
+    videos: (queuedEntry.fields.video_urls || []).map((url) => ({ url })),
+    posts: queuedEntry.fields.post_links || [],
+    coordinates: queuedEntry.fields.coordinates,
+    recordedAt: queuedEntry.fields.recorded_at || null,
+  } : null), [queuedEntry?.id]);
+  const clientRefRef = useRef(null);
 
   const [title, setTitle] = useState(editingPin?.title || '');
   const [note, setNote] = useState(editingPin?.note || '');
@@ -83,17 +103,24 @@ const EditPinModal = () => {
   const [moreOpen, setMoreOpen] = useState(() => !!modalData?.draft?.moreOpen);
   const [saving, setSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
+  const [needsNetwork, setNeedsNetwork] = useState(false);
   // 貓掌記的用按下那一刻(決策 24vsz-1 第 7 點)、拿不到定位而退回地圖中心(第 2 點);只有手機寬貓掌開的新點帶,是票 39vsz 驗收定的範圍
   const captureFrom = (draft) => ({ recordedAt: draft?.recorded_at ?? null, locationFallback: !!draft?.locationFallback });
   const [capture, setCapture] = useState(() => captureFrom(modalData?.draft));
   const noteRef = useRef(null);
-  const initialRef = useMemo(() => ({
+  const initialRef = useMemo(() => (queuedInit ? {
+    title: queuedInit.title,
+    note: queuedInit.note,
+    visited_at: queuedInit.visited_at,
+    visibility: queuedInit.visibility,
+    tripId: queuedInit.trip.id,
+  } : {
     title: editingPin?.title || '',
     note: editingPin?.note || '',
     visited_at: toDateInput(editingPin?.visited_at),
     visibility: editingPin?.visibility || VISIBILITY_PRIVATE,
     tripId: editingPin ? (editingPin.travel_trip?.id ?? null) : undefined,
-  }), [editingPin?.id]);
+  }), [editingPin?.id, queuedInit]);
 
   const createMutation = useCreateTravelPin();
   const updateMutation = useUpdateTravelPin();
@@ -103,31 +130,34 @@ const EditPinModal = () => {
   React.useEffect(() => {
     if (!isOpen) return;
     const draft = modalData?.draft;
+    const base = queuedInit;
     const today = new Date();
     const todayStr = today.toISOString().slice(0, 10);
-    setTitle((draft?.title ?? editingPin?.title) || '');
-    setNote((draft?.note ?? editingPin?.note) || '');
-    const initialVisited = draft?.visited_at ?? toDateInput(editingPin?.visited_at) ?? todayStr;
+    clientRefRef.current = draft?.clientRef || queuedEntry?.id || newClientRef();
+    setTitle((draft?.title ?? base?.title ?? editingPin?.title) || '');
+    setNote((draft?.note ?? base?.note ?? editingPin?.note) || '');
+    const initialVisited = draft?.visited_at ?? base?.visited_at ?? toDateInput(editingPin?.visited_at) ?? todayStr;
     setVisitedAt(initialVisited);
-    setPhotos(draft?.photos ?? photoItemsFromPin(editingPin));
+    setPhotos(draft?.photos ?? base?.photos ?? photoItemsFromPin(editingPin));
     setPhotosChanged(!!draft?.photosChanged);
-    setVoiceNotes(draft?.voiceNotes ?? voiceNoteItemsFromPin(editingPin));
+    setVoiceNotes(draft?.voiceNotes ?? base?.voiceNotes ?? voiceNoteItemsFromPin(editingPin));
     setVoiceNotesChanged(!!draft?.voiceNotesChanged);
-    setVideos(draft?.videos ?? (editingPin?.videos || []));
+    setVideos(draft?.videos ?? base?.videos ?? (editingPin?.videos || []));
     setVideosChanged(!!draft?.videosChanged);
-    setPosts(draft?.posts ?? (editingPin?.posts || []));
+    setPosts(draft?.posts ?? base?.posts ?? (editingPin?.posts || []));
     setPostsChanged(!!draft?.postsChanged);
     setPhotoSuggestion(draft?.photoSuggestion ?? null);
-    setVisibility(draft?.visibility ?? (editingPin?.visibility || VISIBILITY_PRIVATE));
-    setTrip(draft && 'trip' in draft ? draft.trip : (editingPin ? { id: editingPin.travel_trip?.id ?? null } : undefined));
-    setCapture(captureFrom(draft));
+    setVisibility(draft?.visibility ?? base?.visibility ?? (editingPin?.visibility || VISIBILITY_PRIVATE));
+    setTrip(draft && 'trip' in draft ? draft.trip : base ? base.trip : (editingPin ? { id: editingPin.travel_trip?.id ?? null } : undefined));
+    setCapture(draft ? captureFrom(draft) : base ? { recordedAt: base.recordedAt, locationFallback: false } : captureFrom(draft));
     setMoreOpen(!!draft?.moreOpen);
     setSaveFailed(false);
+    setNeedsNetwork(false);
     // 初始化時，把現有座標也補在 draft 以便建立流程保存
-    const coords = draft?.coordinates || editingPin?.coordinates || null;
+    const coords = draft?.coordinates || base?.coordinates || editingPin?.coordinates || null;
     setCoordinates(coords);
-    updateModalData({ dirty: false, pin: editingPin || null, draft: { ...(draft || {}), coordinates: coords } });
-  }, [isOpen, editingPin?.id]);
+    updateModalData({ dirty: false, pin: editingPin || null, draft: { ...(draft || {}), clientRef: clientRefRef.current, coordinates: coords } });
+  }, [isOpen, editingPin?.id, queuedEntry?.id]);
 
   // Track dirty state and expose到 modalData，供集中 ESC 判斷
   React.useEffect(() => {
@@ -150,7 +180,7 @@ const EditPinModal = () => {
       ...(capture.locationFallback ? { locationFallback: true } : {}),
       ...(moreOpen ? { moreOpen: true } : {}),
     };
-    updateModalData({ dirty, draft: { title, note, visited_at: visitedAt, photos, photosChanged, voiceNotes, voiceNotesChanged, photoSuggestion, visibility, trip, coordinates: coords, videos, videosChanged, posts, postsChanged, ...captured } });
+    updateModalData({ dirty, draft: { clientRef: clientRefRef.current, title, note, visited_at: visitedAt, photos, photosChanged, voiceNotes, voiceNotesChanged, photoSuggestion, visibility, trip, coordinates: coords, videos, videosChanged, posts, postsChanged, ...captured } });
   }, [isOpen, title, note, visitedAt, photos, photosChanged, voiceNotes, voiceNotesChanged, videos, videosChanged, posts, postsChanged, photoSuggestion, visibility, trip, coordinates, capture, moreOpen, initialRef, updateModalData]);
 
   const resizeNote = () => {
@@ -219,14 +249,64 @@ const EditPinModal = () => {
     return created.id;
   };
 
+  const capturedAt = () => (capture.recordedAt ? new Date(capture.recordedAt) : new Date());
+
+  // 沒有網路時新點整筆存進這台裝置(決策 24vsz-1 第 25 點);識別碼沿用這張表單的,補送時後端認得同一筆(決策 28vsz-2)。
+  const queueNewPin = async ({ tripId } = {}) => {
+    const typed = title.trim();
+    const tripFields = tripId != null ? { travel_trip_id: tripId, trip_new_name: null }
+      : effectiveTrip.newName ? { travel_trip_id: null, trip_new_name: effectiveTrip.newName }
+        : { travel_trip_id: effectiveTrip.id ?? null, trip_new_name: null };
+    const entry = await buildQueueEntry({
+      id: clientRefRef.current,
+      queuedAt: queuedEntry?.queuedAt || new Date().toISOString(),
+      titleIsAuto: !typed,
+      fields: {
+        title: typed || (queuedEntry?.titleIsAuto ? queuedEntry.fields.title : dateTimeTitle(capturedAt())),
+        note,
+        visited_at: fromDateInput(visitedAt) || new Date().toISOString().slice(0, 10),
+        ...(capture.recordedAt ? { recorded_at: capture.recordedAt } : {}),
+        visibility,
+        ...tripFields,
+        video_urls: videos.map((video) => video.url),
+        post_ids: posts.map((post) => post.id),
+        post_links: posts,
+        coordinates,
+      },
+      photos,
+      voiceNotes,
+    });
+    await putQueued(entry);
+    await useOfflineQueueStore.getState().refresh();
+    // 開著表單的那一筆補送時被跳過,存好就接著送(決策 24vsz-1 第 25 點)
+    if (queuedEntry) useOfflineQueueStore.getState().sendNow();
+  };
+
+  const isNetworkError = (error) => !error?.response;
+
   // 儲存失敗要明講(決策 24vsz-1 第 6 點):表單不關、填的與選的都留著,顯示沒有送出與「再試一次」。
+  // 修改既有的點不排隊:沒有網路時講明需要網路,表單內容留著(決策 24vsz-1 第 25 點)。
   const save = async () => {
     if (busy || saving) return;
     if (!coordinates || coordinates.length !== 2) return;
+    if (queuedEntry && isQueuedSending(queuedEntry.id)) return;
 
     setSaving(true);
     setSaveFailed(false);
+    setNeedsNetwork(false);
+    let createdTripId = null;
     try {
+      if (queuedEntry || (!editingPin && !isOnlineNow())) {
+        await queueNewPin();
+        if (queuedEntry) openModal('pending');
+        else closeModal();
+        return;
+      }
+      if (editingPin && !isOnlineNow()) {
+        setNeedsNetwork(true);
+        return;
+      }
+      createdTripId = await resolveTripId();
       const fields = {
         title: await titleToSend(coordinates),
         note,
@@ -235,7 +315,7 @@ const EditPinModal = () => {
         ...voiceNoteFields(),
         ...linkFields(),
         visibility,
-        travel_trip_id: await resolveTripId(),
+        travel_trip_id: createdTripId,
         coordinates,
       };
       if (editingPin) {
@@ -247,13 +327,25 @@ const EditPinModal = () => {
       } else {
         const created = await createMutation.mutateAsync({
           ...fields,
+          client_ref: clientRefRef.current,
           ...(capture.recordedAt ? { recorded_at: capture.recordedAt } : {}),
         });
         const createdId = (created && created.id) || modalData?.draft?.id;
         openModal('display', { pinId: createdId, pin: created || undefined });
       }
-    } catch {
-      setSaveFailed(true);
+    } catch (error) {
+      if (isNetworkError(error) && editingPin) {
+        setNeedsNetwork(true);
+      } else if (isNetworkError(error) && !queuedEntry) {
+        try {
+          await queueNewPin({ tripId: createdTripId });
+          closeModal();
+        } catch {
+          setSaveFailed(true);
+        }
+      } else {
+        setSaveFailed(true);
+      }
     } finally {
       setSaving(false);
     }
@@ -374,6 +466,13 @@ const EditPinModal = () => {
               </div>
             )}
           </div>
+
+          {needsNetwork && (
+            <p role="alert" className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-900">
+              <span aria-hidden="true">📶</span>
+              <span>{t('travel_pins.offline.needs_network_edit')}</span>
+            </p>
+          )}
 
           {saveFailed && (
             <div ref={saveFailedRef} role="alert" className="flex flex-col gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-3 text-sm text-red-800 sm:flex-row sm:items-center sm:justify-between">
