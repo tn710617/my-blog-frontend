@@ -1,7 +1,7 @@
 {
   "zh_TW": [
     {
-      "title": "AI agent 維運平台",
+      "title": "Agent All",
       "imageUrl": "/portfolio/ai-agent-platform.svg",
       "post_id": 668,
       "summary": "參與打造的 AI 平台:讓 AI 用自然語言查各地結構不同的資料,以唯讀連線、分層防線與人確認守住安全。",
@@ -38,15 +38,15 @@
     },
     {
       "title": "PGCS",
-      "imageUrl": "https://lh3.googleusercontent.com/pw/AP1GczOVupfMiB03RHiPeZJ3pLt7AmEt9BrNIAdbKZI-SNzr3gDq2nCADIhSmXml8PQBUL7x-Lr1QkV51xaUoyGlSxFd0BjeKDhfuQWyvooFhWpiieNHUa1pfdpdIJ9BUvZbFfazIkCsbXcJFp4MwaA3ZBEL3Q=w1792-h1024-s-no-gm?authuser=0",
+      "imageUrl": "/portfolio/pgcs.svg",
       "post_id": 418,
-      "summary": "讓多台 Pokemon Go 裝置在同一個房間裡共享座標、一鍵複製的工具。",
+      "summary": "邀請制的私人文字與檔案分享站:passkey 登入,多裝置、多房間即時同步,關掉網頁也收得到推播。",
       "tags": [
         "Laravel",
         "Next.js",
         "Laravel Reverb",
-        "WebSocket",
-        "Docker"
+        "Passkey",
+        "Web Push"
       ]
     },
     {
@@ -110,7 +110,7 @@
   ],
   "en": [
     {
-      "title": "AI Agent Operations Platform",
+      "title": "Agent All",
       "imageUrl": "/portfolio/ai-agent-platform.svg",
       "post_id": 669,
       "summary": "An AI platform I helped build: AI answers natural-language questions over differently structured data at many sites, kept safe by read-only access, layered defenses and human confirmation.",
@@ -147,15 +147,15 @@
     },
     {
       "title": "PGCS",
-      "imageUrl": "https://lh3.googleusercontent.com/pw/AP1GczOVupfMiB03RHiPeZJ3pLt7AmEt9BrNIAdbKZI-SNzr3gDq2nCADIhSmXml8PQBUL7x-Lr1QkV51xaUoyGlSxFd0BjeKDhfuQWyvooFhWpiieNHUa1pfdpdIJ9BUvZbFfazIkCsbXcJFp4MwaA3ZBEL3Q=w1792-h1024-s-no-gm?authuser=0",
+      "imageUrl": "/portfolio/pgcs.svg",
       "post_id": 476,
-      "summary": "A tool that lets multiple Pokemon Go devices share coordinates in one room and copy them in one tap.",
+      "summary": "An invite-only private site for sharing text and files: passkey sign-in, real-time sync across multiple devices and rooms, and push notifications even when the page is closed.",
       "tags": [
         "Laravel",
         "Next.js",
         "Laravel Reverb",
-        "WebSocket",
-        "Docker"
+        "Passkey",
+        "Web Push"
       ]
     },
     {
