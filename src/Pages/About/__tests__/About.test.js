@@ -1,5 +1,7 @@
 /* eslint-disable import/first */
 import React from 'react'
+import fs from 'node:fs'
+import path from 'node:path'
 import {render, screen, within, fireEvent, waitFor} from '@testing-library/react'
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query'
 import {IntlProvider} from 'react-intl'
@@ -286,6 +288,51 @@ describe('About page', () => {
         expect(card).toHaveAttribute('href', `/single-post?post_id=${postId}`)
         expect(screen.queryByText(/AI agent 維運平台/)).not.toBeInTheDocument()
         expect(screen.queryByText(/AI Agent Operations Platform/)).not.toBeInTheDocument()
+    })
+
+    // 決策 29vsz-1 第 2~5、16 點:PGCS 卡講現在的產品,名稱與位置不動
+    const pgcs = {
+        en: {
+            postId: 476,
+            summary: 'An invite-only private site for sharing text and files: passkey sign-in, real-time sync across multiple devices and rooms, and push notifications even when the page is closed.',
+        },
+        'zh-TW': {
+            postId: 418,
+            summary: '邀請制的私人文字與檔案分享站:passkey 登入,多裝置、多房間即時同步,關掉網頁也收得到推播。',
+        },
+    }
+    const fourthCard = () => within(section('portfolio')).getAllByRole('link')[3]
+
+    it.each(['en', 'zh-TW'])('%s: the fourth card is still PGCS, linking to its article, told as the current product', (locale) => {
+        renderAbout(locale)
+
+        const card = fourthCard()
+        expect(within(card).getByRole('heading').textContent).toBe('PGCS')
+        expect(card).toHaveAttribute('href', `/single-post?post_id=${pgcs[locale].postId}`)
+        expect(card.textContent).toContain(pgcs[locale].summary)
+        expect(screen.queryByText(/Pokemon Go/i)).not.toBeInTheDocument()
+    })
+
+    it.each(['en', 'zh-TW'])('%s: the PGCS card lists exactly its five tech tags, in order', (locale) => {
+        renderAbout(locale)
+
+        const tags = within(fourthCard()).getAllByRole('listitem').map(item => item.textContent)
+        expect(tags).toEqual(['Laravel', 'Next.js', 'Laravel Reverb', 'Passkey', 'Web Push'])
+    })
+
+    it('the PGCS card shows the same in-site picture in both languages, and that picture has no text in it', () => {
+        const pictureSrc = (locale) => {
+            const {unmount} = renderAbout(locale)
+            const src = within(fourthCard()).getByRole('img').getAttribute('src')
+            unmount()
+            return src
+        }
+
+        const src = pictureSrc('en')
+        expect(pictureSrc('zh-TW')).toBe(src)
+        expect(src).toMatch(/^\/portfolio\/[\w-]+\.svg$/)
+        const svg = fs.readFileSync(path.resolve(__dirname, '../../../../public', src.slice(1)), 'utf8')
+        expect(svg).not.toMatch(/<text\b/)
     })
 
     it('portfolio has one card per project, each with a sentence and tech tags, linking to its article', () => {
