@@ -81,10 +81,11 @@ export default function useOfflineSync() {
             store.setSending(true);
             store.setAuthNeeded(false);
             for (const listed of entries) {
+                // 先鎖再讀、讀完再看一次:鎖住之後各入口打不開這一筆,鎖住之前已經開著的這裡跳過(決策 24vsz-1 第 25 點)
+                store.setSendingId(listed.id);
                 if (heldByUser(listed.id)) continue;
                 const entry = await getQueued(listed.id);
-                if (!entry) continue;
-                store.setSendingId(entry.id);
+                if (!entry || heldByUser(entry.id)) continue;
                 try {
                     await sendOne(entry);
                     sent = true;
@@ -104,6 +105,7 @@ export default function useOfflineSync() {
                     break;
                 }
             }
+            store.setSendingId(null);
         } finally {
             runningRef.current = false;
             store.setSendingId(null);

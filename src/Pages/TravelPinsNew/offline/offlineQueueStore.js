@@ -1,6 +1,9 @@
 import {create} from 'zustand';
 import {listQueued} from '../../../offline/travelPinsDb';
 
+// 在動作的當下讀,不靠畫面上已經停用的按鈕:補送鎖住一筆到畫面跟上之間還點得到(決策 24vsz-1 第 25 點)
+export const isQueuedSending = (id) => id != null && useOfflineQueueStore.getState().sendingId === id;
+
 export const useOfflineQueueStore = create((set) => ({
     entries: [],
     loaded: false,

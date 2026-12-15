@@ -9,7 +9,7 @@ import { showTrip } from '../stores/listStore';
 import { searchFootprints } from '../utils/searchFootprints';
 import { useTripDates } from './Modals/TripField';
 import useOnlineStatus, {isOnlineNow} from '../../../hooks/useOnlineStatus';
-import { useOfflineQueueStore } from '../offline/offlineQueueStore';
+import { isQueuedSending, useOfflineQueueStore } from '../offline/offlineQueueStore';
 import { useModalStore } from '../stores/modalStore';
 import OfflinePhotoThumb from './Offline/OfflinePhotoThumb';
 
@@ -181,6 +181,7 @@ export default function TravelPinsSearchBar({ onLocationSelect }) {
 
   const handleSelect = (item) => {
     if (item.kind === 'pin' && item.value.queued) {
+      if (isQueuedSending(item.value.queued.id)) return;
       finishSelection(item.value.title || '');
       openModal('form', {queued: item.value.queued});
     } else if (item.kind === 'pin') {

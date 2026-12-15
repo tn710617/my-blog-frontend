@@ -21,6 +21,23 @@ vi.mock('mapbox-gl', () => {
 })
 vi.mock('mapbox-gl/dist/mapbox-gl.css', () => ({}))
 
+const readGate = vi.hoisted(() => ({hold: false, waiters: [], calls: 0}))
+vi.mock('../../../offline/travelPinsDb', async (importOriginal) => {
+    const actual = await importOriginal()
+    return {
+        ...actual,
+        getQueued: async (...args) => {
+            readGate.calls += 1
+            if (readGate.hold) await new Promise((resolve) => readGate.waiters.push(resolve))
+            return actual.getQueued(...args)
+        },
+    }
+})
+const releaseReads = () => {
+    readGate.hold = false
+    readGate.waiters.splice(0).forEach((resolve) => resolve())
+}
+
 import TravelPinsNew from '..'
 import {useModalStore} from '../stores/modalStore'
 import {useMapStore} from '../stores/mapStore'
@@ -411,6 +428,67 @@ describe('補送(驗收第 4、6、7 條)', () => {
             return screen.findByTestId('pending-queue-list')
         }
         const rowOf = (list, title) => within(list).getAllByTestId('pending-entry').find((row) => row.textContent.includes(title))
+
+        afterEach(() => releaseReads())
+
+        it('補送正從裝置讀那一筆時按它的修改與刪除:表單與刪除確認都不打開,讀完照常送出、只送一次', async () => {
+            readGate.hold = true
+            readGate.calls = 0
+            await queue({n: 1, fields: {title: '讀取中的那筆'}, queuedAt: '2026-12-14T01:00:00.000Z'})
+            renderPage()
+            await waitFor(() => expect(readGate.calls).toBe(1))
+
+            const row = rowOf(await openList(), '讀取中的那筆')
+            fireEvent.click(within(row).getByRole('button', {name: zh['travel_pins.offline.edit_entry']}))
+            fireEvent.click(within(row).getByRole('button', {name: zh['travel_pins.offline.delete_entry']}))
+            expect(useModalStore.getState().activeModal).toBe('pending')
+            expect(useModalStore.getState().modalData?.pendingDelete ?? null).toBeNull()
+            expect(screen.queryByRole('dialog', {name: zh['travel_pins.offline.edit_queued_title']})).toBeNull()
+
+            releaseReads()
+            await waitFor(() => expect(screen.queryByTestId('pending-queue-bar')).toBeNull())
+            expect(backend.creates.map((body) => body.title)).toEqual(['讀取中的那筆'])
+        })
+
+        it('補送正從裝置讀那一筆時它的修改表單被打開:讀完不送它;存檔後送出的是改過的內容,只送一次', async () => {
+            readGate.hold = true
+            readGate.calls = 0
+            const entry = await queue({n: 1, fields: {title: '要改的', note: '舊筆記'}, queuedAt: '2026-12-14T01:00:00.000Z'})
+            renderPage()
+            await waitFor(() => expect(readGate.calls).toBe(1))
+            act(() => useModalStore.getState().openModal('form', {queued: entry}))
+            const form = await screen.findByRole('dialog', {name: zh['travel_pins.offline.edit_queued_title']})
+
+            releaseReads()
+            await waitFor(() => expect(useOfflineQueueStore.getState().sending).toBe(false))
+            expect(backend.creates).toEqual([])
+
+            fireEvent.change(within(form).getByRole('textbox', {name: zh['travel_pins.form.travel_notes_label']}), {target: {value: '新筆記'}})
+            fireEvent.click(within(form).getByRole('button', {name: zh['travel_pins.form.save_button']}))
+            await waitFor(() => expect(backend.creates).toHaveLength(1))
+            expect(backend.creates[0]).toEqual(expect.objectContaining({title: '要改的', note: '新筆記', client_ref: entry.id}))
+            await waitFor(() => expect(screen.queryByTestId('pending-queue-bar')).toBeNull())
+            expect(backend.creates).toHaveLength(1)
+        })
+
+        it('補送正從裝置讀那一筆時它的刪除確認被打開:讀完不送它;確認刪掉後永遠不會送出', async () => {
+            readGate.hold = true
+            readGate.calls = 0
+            const entry = await queue({n: 1, fields: {title: '要刪的'}, queuedAt: '2026-12-14T01:00:00.000Z'})
+            renderPage()
+            await waitFor(() => expect(readGate.calls).toBe(1))
+            act(() => useModalStore.getState().openModal('pending', {pendingDelete: entry}))
+            await screen.findByRole('dialog', {name: zh['travel_pins.offline.delete_title']})
+
+            releaseReads()
+            await waitFor(() => expect(useOfflineQueueStore.getState().sending).toBe(false))
+            expect(backend.creates).toEqual([])
+
+            fireEvent.click(screen.getByRole('button', {name: zh['travel_pins.offline.delete_confirm']}))
+            await waitFor(async () => expect(await listQueued()).toEqual([]))
+            await act(async () => { await useOfflineQueueStore.getState().sendNow() })
+            expect(backend.creates).toEqual([])
+        })
 
         it('正在送出的那一筆:清單上標著送出中,修改與刪除按不了;搜尋結果裡也點不開', async () => {
             const gates = holdPosts()

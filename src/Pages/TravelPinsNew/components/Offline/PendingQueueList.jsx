@@ -1,7 +1,7 @@
 import React from 'react';
 import {useIntl} from 'react-intl';
 import {useModalStore} from '../../stores/modalStore';
-import {useOfflineQueueStore} from '../../offline/offlineQueueStore';
+import {isQueuedSending, useOfflineQueueStore} from '../../offline/offlineQueueStore';
 import {deleteQueued} from '../../../../offline/travelPinsDb';
 import SendNowButton from './SendNowButton';
 import PendingQueueStatus from './PendingQueueStatus';
@@ -58,6 +58,7 @@ const PendingQueueList = () => {
 
     if (pendingDelete) {
         const confirm = async () => {
+            if (isQueuedSending(pendingDelete.id)) return;
             await deleteQueued(pendingDelete.id);
             await refresh();
             updateModalData({pendingDelete: null});
@@ -86,8 +87,8 @@ const PendingQueueList = () => {
                     <ul className="space-y-3">
                         {entries.map((entry) => (
                             <PendingEntry key={entry.id} entry={entry} sending={entry.id === sendingId}
-                                          onEdit={(target) => openModal('form', {queued: target})}
-                                          onDelete={(target) => updateModalData({pendingDelete: target})}/>
+                                          onEdit={(target) => !isQueuedSending(target.id) && openModal('form', {queued: target})}
+                                          onDelete={(target) => !isQueuedSending(target.id) && updateModalData({pendingDelete: target})}/>
                         ))}
                     </ul>
                 )}

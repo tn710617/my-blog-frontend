@@ -16,7 +16,7 @@ import { dateTimeTitle, placeTitle } from '../../utils/placeTitle';
 import { isOnlineNow } from '../../../../hooks/useOnlineStatus';
 import { putQueued } from '../../../../offline/travelPinsDb';
 import { buildQueueEntry, entryPhotoItems, entryVoiceNoteItems, newClientRef } from '../../offline/queueEntry';
-import { useOfflineQueueStore } from '../../offline/offlineQueueStore';
+import { isQueuedSending, useOfflineQueueStore } from '../../offline/offlineQueueStore';
 
 const toDateInput = (iso) => {
   try {
@@ -289,6 +289,7 @@ const EditPinModal = () => {
   const save = async () => {
     if (busy || saving) return;
     if (!coordinates || coordinates.length !== 2) return;
+    if (queuedEntry && isQueuedSending(queuedEntry.id)) return;
 
     setSaving(true);
     setSaveFailed(false);
