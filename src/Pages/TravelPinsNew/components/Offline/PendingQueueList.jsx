@@ -7,7 +7,7 @@ import SendNowButton from './SendNowButton';
 import PendingQueueStatus from './PendingQueueStatus';
 import {DANGER, SECONDARY} from './offlineClass';
 
-const PendingEntry = ({entry, onEdit, onDelete}) => {
+const PendingEntry = ({entry, sending, onEdit, onDelete}) => {
     const intl = useIntl();
     const t = (id, values) => intl.formatMessage({id}, values);
     const photoCount = entry.photos.length;
@@ -23,17 +23,18 @@ const PendingEntry = ({entry, onEdit, onDelete}) => {
                     {voiceCount > 0 && ` · 🎙️ ${voiceCount}`}
                 </p>
                 {entry.fields.note && <p className="mt-1 line-clamp-2 whitespace-pre-line text-sm text-slate-700">{entry.fields.note}</p>}
-                {entry.error && (
+                {sending && <p className="mt-1 text-sm font-semibold text-indigo-700">{t('travel_pins.offline.entry_sending')}</p>}
+                {entry.error && !sending && (
                     <p className="mt-1 text-sm text-red-700">
                         {entry.error === 'server' ? t('travel_pins.offline.entry_server_error') : t('travel_pins.offline.entry_invalid', {message: entry.error})}
                     </p>
                 )}
             </div>
             <div className="flex gap-2">
-                <button type="button" onClick={() => onEdit(entry)} className={`${SECONDARY} flex-1`}>
+                <button type="button" onClick={() => onEdit(entry)} disabled={sending} className={`${SECONDARY} flex-1`}>
                     {t('travel_pins.offline.edit_entry')}
                 </button>
-                <button type="button" onClick={() => onDelete(entry)} className={`${SECONDARY} text-red-700`}>
+                <button type="button" onClick={() => onDelete(entry)} disabled={sending} className={`${SECONDARY} text-red-700`}>
                     {t('travel_pins.offline.delete_entry')}
                 </button>
             </div>
@@ -46,6 +47,8 @@ const PendingQueueList = () => {
     const intl = useIntl();
     const t = (id, values) => intl.formatMessage({id}, values);
     const entries = useOfflineQueueStore((s) => s.entries);
+    // 正在送出的那一筆不能改、不能刪:請求已經出去,改的會被送完清掉、刪的仍會建出點(決策 24vsz-1 第 25 點)
+    const sendingId = useOfflineQueueStore((s) => s.sendingId);
     const refresh = useOfflineQueueStore((s) => s.refresh);
     const modalData = useModalStore((s) => s.modalData);
     const openModal = useModalStore((s) => s.openModal);
@@ -82,7 +85,7 @@ const PendingQueueList = () => {
                 : (
                     <ul className="space-y-3">
                         {entries.map((entry) => (
-                            <PendingEntry key={entry.id} entry={entry}
+                            <PendingEntry key={entry.id} entry={entry} sending={entry.id === sendingId}
                                           onEdit={(target) => openModal('form', {queued: target})}
                                           onDelete={(target) => updateModalData({pendingDelete: target})}/>
                         ))}

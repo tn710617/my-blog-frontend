@@ -5,6 +5,7 @@ export const useOfflineQueueStore = create((set) => ({
     entries: [],
     loaded: false,
     sending: false,
+    sendingId: null,
     authNeeded: false,
     sendNow: () => {},
     refresh: async () => {
@@ -15,6 +16,7 @@ export const useOfflineQueueStore = create((set) => ({
         }
     },
     setSending: (sending) => set({sending}),
+    setSendingId: (sendingId) => set({sendingId}),
     setAuthNeeded: (authNeeded) => set({authNeeded}),
     registerSendNow: (sendNow) => set({sendNow}),
 }));

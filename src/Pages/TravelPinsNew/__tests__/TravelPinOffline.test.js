@@ -393,6 +393,93 @@ describe('補送(驗收第 4、6、7 條)', () => {
         await waitFor(() => expect(screen.queryByTestId('pending-queue-bar')).toBeNull())
     })
 
+    describe('補送與使用者同時動到同一筆', () => {
+        const holdPosts = () => {
+            const gates = []
+            server.use(http.post('*/travel-pins', async ({request}) => {
+                const body = await readCreate(request)
+                backend.creates.push(body)
+                await new Promise((resolve) => gates.push(resolve))
+                const pin = apiPin(backend.nextId++, {title: body.title, note: body.note, client_ref: body.client_ref})
+                backend.pins.push(pin)
+                return HttpResponse.json({data: pin}, {status: 201})
+            }))
+            return gates
+        }
+        const openList = async () => {
+            fireEvent.click(within(await pendingBar()).getByRole('button', {name: /筆沒送出/}))
+            return screen.findByTestId('pending-queue-list')
+        }
+        const rowOf = (list, title) => within(list).getAllByTestId('pending-entry').find((row) => row.textContent.includes(title))
+
+        it('正在送出的那一筆:清單上標著送出中,修改與刪除按不了;搜尋結果裡也點不開', async () => {
+            const gates = holdPosts()
+            await queue({n: 1, fields: {title: '送出中的那筆'}, queuedAt: '2026-12-14T01:00:00.000Z'})
+            await queue({n: 2, fields: {title: '排在後面的'}, queuedAt: '2026-12-14T02:00:00.000Z'})
+            renderPage()
+            await waitFor(() => expect(backend.creates).toHaveLength(1))
+
+            const list = await openList()
+            const busy = rowOf(list, '送出中的那筆')
+            expect(busy).toHaveTextContent(zh['travel_pins.offline.entry_sending'])
+            expect(within(busy).getByRole('button', {name: zh['travel_pins.offline.edit_entry']})).toBeDisabled()
+            expect(within(busy).getByRole('button', {name: zh['travel_pins.offline.delete_entry']})).toBeDisabled()
+            const waiting = rowOf(list, '排在後面的')
+            expect(within(waiting).getByRole('button', {name: zh['travel_pins.offline.edit_entry']})).toBeEnabled()
+            act(() => useModalStore.getState().closeModal())
+
+            fireEvent.change(screen.getByRole('textbox', {name: zh['travel_pins.search.placeholder']}), {target: {value: '送出中'}})
+            expect(within(await screen.findByTestId('search-section-footprints')).getByTestId('search-footprint-queued')).toBeDisabled()
+
+            gates.shift()()
+            await waitFor(() => expect(backend.creates).toHaveLength(2))
+            gates.shift()()
+            await waitFor(() => expect(screen.queryByTestId('pending-queue-bar')).toBeNull())
+        })
+
+        it('補送途中打開排在後面那一筆來改:這一輪不送它;存檔後送出的是改過的內容,只送一次', async () => {
+            const gates = holdPosts()
+            await queue({n: 1, fields: {title: '先送的'}, queuedAt: '2026-12-14T01:00:00.000Z'})
+            const later = await queue({n: 2, fields: {title: '後送的', note: '舊筆記'}, queuedAt: '2026-12-14T02:00:00.000Z'})
+            renderPage()
+            await waitFor(() => expect(backend.creates).toHaveLength(1))
+
+            fireEvent.click(within(rowOf(await openList(), '後送的')).getByRole('button', {name: zh['travel_pins.offline.edit_entry']}))
+            const form = await screen.findByRole('dialog', {name: zh['travel_pins.offline.edit_queued_title']})
+            gates.shift()()
+            await waitFor(() => expect(useOfflineQueueStore.getState().sending).toBe(false))
+            expect(backend.creates.map((body) => body.title)).toEqual(['先送的'])
+
+            fireEvent.change(within(form).getByRole('textbox', {name: zh['travel_pins.form.travel_notes_label']}), {target: {value: '新筆記'}})
+            fireEvent.click(within(form).getByRole('button', {name: zh['travel_pins.form.save_button']}))
+            await waitFor(() => expect(backend.creates).toHaveLength(2))
+            expect(backend.creates[1]).toEqual(expect.objectContaining({title: '後送的', note: '新筆記', client_ref: later.id}))
+            gates.shift()()
+            await waitFor(() => expect(screen.queryByTestId('pending-queue-bar')).toBeNull())
+            expect(backend.pins.filter((pin) => pin.client_ref === later.id)).toHaveLength(1)
+        })
+
+        it('補送途中對排在後面那一筆按刪除:等確認的時候不送它;確認刪掉後它永遠不會送出', async () => {
+            const gates = holdPosts()
+            await queue({n: 1, fields: {title: '先送的'}, queuedAt: '2026-12-14T01:00:00.000Z'})
+            await queue({n: 2, fields: {title: '要刪的'}, queuedAt: '2026-12-14T02:00:00.000Z'})
+            renderPage()
+            await waitFor(() => expect(backend.creates).toHaveLength(1))
+
+            fireEvent.click(within(rowOf(await openList(), '要刪的')).getByRole('button', {name: zh['travel_pins.offline.delete_entry']}))
+            await screen.findByRole('dialog', {name: zh['travel_pins.offline.delete_title']})
+            gates.shift()()
+            await waitFor(() => expect(useOfflineQueueStore.getState().sending).toBe(false))
+            expect(backend.creates.map((body) => body.title)).toEqual(['先送的'])
+
+            fireEvent.click(screen.getByRole('button', {name: zh['travel_pins.offline.delete_confirm']}))
+            await waitFor(async () => expect(await listQueued()).toEqual([]))
+            await act(async () => { await useOfflineQueueStore.getState().sendNow() })
+            await waitFor(() => expect(useOfflineQueueStore.getState().sending).toBe(false))
+            expect(backend.creates.map((body) => body.title)).toEqual(['先送的'])
+        })
+    })
+
     it('頁面一打開就送;回到前景也送', async () => {
         await queue({n: 1})
         renderPage()

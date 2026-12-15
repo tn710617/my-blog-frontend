@@ -4,7 +4,8 @@ import {useQueryClient} from '@tanstack/react-query';
 import useAxios from '../../../APIs/useAxios';
 import {postNewPin, TRAVEL_PINS_QUERY_KEYS, transformPinFromAPI} from '../../../APIs/travel-pins';
 import {TRAVEL_TRIPS_QUERY_KEY} from '../../../APIs/travel-trips';
-import {deleteQueued, putQueued} from '../../../offline/travelPinsDb';
+import {deleteQueued, getQueued, putQueued} from '../../../offline/travelPinsDb';
+import {useModalStore} from '../stores/modalStore';
 import {useAuthStore} from '../../../stores';
 import {isOnlineNow} from '../../../hooks/useOnlineStatus';
 import {reversePlaceName} from '../utils/placeTitle';
@@ -21,6 +22,13 @@ const addPinToCache = (queryClient, pin) => {
 const validationMessage = (error) => {
     const errors = error.response?.data?.errors;
     return errors ? Object.values(errors).flat().join(' ') : (error.response?.data?.message || '');
+};
+
+// 使用者正開著修改表單或刪除確認的那一筆這一輪不送:送出去的會是舊內容,或是使用者正要刪掉的(決策 24vsz-1 第 25 點)
+const heldByUser = (id) => {
+    const {activeModal, modalData} = useModalStore.getState();
+    return (activeModal === 'form' && modalData?.queued?.id === id)
+        || (activeModal === 'pending' && modalData?.pendingDelete?.id === id);
 };
 
 // 補送(決策 24vsz-1 第 25 點):頁面打開、回到前景、由離線變上線、登入後各觸發一次,另由「現在送出」觸發。
@@ -72,7 +80,11 @@ export default function useOfflineSync() {
             if (entries.length === 0) return;
             store.setSending(true);
             store.setAuthNeeded(false);
-            for (const entry of entries) {
+            for (const listed of entries) {
+                if (heldByUser(listed.id)) continue;
+                const entry = await getQueued(listed.id);
+                if (!entry) continue;
+                store.setSendingId(entry.id);
                 try {
                     await sendOne(entry);
                     sent = true;
@@ -94,6 +106,7 @@ export default function useOfflineSync() {
             }
         } finally {
             runningRef.current = false;
+            store.setSendingId(null);
             store.setSending(false);
             await store.refresh();
             if (sent) queryClient.invalidateQueries({queryKey: TRAVEL_TRIPS_QUERY_KEY});

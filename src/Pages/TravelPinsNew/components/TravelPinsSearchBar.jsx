@@ -91,6 +91,7 @@ export default function TravelPinsSearchBar({ onLocationSelect }) {
 
   // 還沒送出、只在這台裝置裡的幾筆也搜得到,點了打開那一筆(決策 24vsz-1 第 23、25 點)
   const queuedEntries = useOfflineQueueStore((s) => s.entries);
+  const sendingId = useOfflineQueueStore((s) => s.sendingId);
   const openModal = useModalStore((s) => s.openModal);
   const searchablePins = useMemo(() => [
     ...pins,
@@ -262,7 +263,7 @@ export default function TravelPinsSearchBar({ onLocationSelect }) {
     searchInputRef.current?.focus();
   };
 
-  const rowClass = (index) => `w-full min-h-11 px-4 py-3 text-left transition-all duration-200 flex items-center gap-3 select-none active:bg-blue-100 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-indigo-500 ${
+  const rowClass = (index) => `w-full min-h-11 px-4 py-3 text-left transition-all duration-200 flex items-center gap-3 select-none active:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-indigo-500 ${
     index === selectedIndex
       ? 'bg-gradient-to-r from-blue-50 to-indigo-50 border-l-4 border-blue-400'
       : 'hover:bg-gradient-to-r hover:from-gray-50 hover:to-blue-50 border-l-4 border-transparent'
@@ -294,7 +295,7 @@ export default function TravelPinsSearchBar({ onLocationSelect }) {
       const date = pin.visited_at ? intl.formatDate(new Date(pin.visited_at), {timeZone: 'UTC'}) : '';
       return (
         <button type="button" key={item.key} data-testid={pin.queued ? 'search-footprint-queued' : 'search-footprint-pin'}
-                data-pin-id={pin.queued ? undefined : pin.id}
+                data-pin-id={pin.queued ? undefined : pin.id} disabled={!!pin.queued && pin.queued.id === sendingId}
                 onClick={() => handleSelect(item)} className={rowClass(index)}>
           <div className={iconClass(index)}>
             {pin.photo_url && online ? <img src={pin.photo_url} alt="" loading="lazy" className="w-10 h-10 object-cover"/>

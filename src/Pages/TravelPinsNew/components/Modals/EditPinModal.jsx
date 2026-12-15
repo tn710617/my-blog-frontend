@@ -278,6 +278,8 @@ const EditPinModal = () => {
     });
     await putQueued(entry);
     await useOfflineQueueStore.getState().refresh();
+    // 開著表單的那一筆補送時被跳過,存好就接著送(決策 24vsz-1 第 25 點)
+    if (queuedEntry) useOfflineQueueStore.getState().sendNow();
   };
 
   const isNetworkError = (error) => !error?.response;

@@ -599,5 +599,6 @@
   "travel_pins.offline.voice_unavailable": "You're offline, so voice notes can't play.",
   "travel_pins.offline.videos_unavailable": "You're offline, so videos can't load.",
   "travel_pins.offline.photo_offline_short": "Offline",
-  "travel_pins.offline.search_queued": "Not sent yet"
+  "travel_pins.offline.search_queued": "Not sent yet",
+  "travel_pins.offline.entry_sending": "Sending — you can edit or delete it once this finishes."
 }

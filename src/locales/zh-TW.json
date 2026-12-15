@@ -600,5 +600,6 @@
   "travel_pins.offline.voice_unavailable": "沒有網路,錄音放不出來。",
   "travel_pins.offline.videos_unavailable": "沒有網路,影片載不出來。",
   "travel_pins.offline.photo_offline_short": "離線",
-  "travel_pins.offline.search_queued": "還沒送出"
+  "travel_pins.offline.search_queued": "還沒送出",
+  "travel_pins.offline.entry_sending": "送出中,送完之前不能改或刪。"
 }
