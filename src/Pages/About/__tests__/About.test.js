@@ -177,7 +177,7 @@ describe('About page', () => {
         })
     })
 
-    // 決策 18-1 第 7 點:AI 那一條的證據分「開發」「應用」兩半,開發由多 AI 協作開發流程撐、應用由 AI agent 維運平台撐(票 19)
+    // 決策 18-1 第 7 點:AI 那一條的證據分「開發」「應用」兩半,開發由多 AI 協作開發流程撐、應用由 Agent All 撐(決策 30vsz)
     const aiHalfHrefs = (name) => within(document.getElementById('intro-ai_workflow').closest('li'))
         .getAllByRole('list', {name}).flatMap(list => within(list).getAllByRole('link'))
         .map(a => decodeURIComponent(a.getAttribute('href')))
@@ -270,6 +270,22 @@ describe('About page', () => {
             const card = cards.find(c => c.getAttribute('href') === `/single-post?post_id=${id}`)
             expect(within(card).getByRole('img').getAttribute('src')).toBeTruthy()
         })
+    })
+
+    // 決策 30vsz-1 第 1、5 點:AI 平台卡中英都叫 Agent All,除了名字什麼都沒變
+    it.each([
+        ['en', 669],
+        ['zh-TW', 668],
+    ])('%s: the AI platform card is named Agent All, still links to its article, and the portfolio is still nine cards', (locale, postId) => {
+        renderAbout(locale)
+
+        const portfolio = section('portfolio')
+        const cards = within(portfolio).getAllByRole('link')
+        expect(cards).toHaveLength(9)
+        const card = within(portfolio).getByRole('heading', {name: 'Agent All'}).closest('a')
+        expect(card).toHaveAttribute('href', `/single-post?post_id=${postId}`)
+        expect(screen.queryByText(/AI agent 維運平台/)).not.toBeInTheDocument()
+        expect(screen.queryByText(/AI Agent Operations Platform/)).not.toBeInTheDocument()
     })
 
     it('portfolio has one card per project, each with a sentence and tech tags, linking to its article', () => {

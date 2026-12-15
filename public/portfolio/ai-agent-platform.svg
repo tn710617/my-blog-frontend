@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" role="img" aria-label="Sites connect out to a central platform through layered defenses">
-  <!-- 票 19:AI agent 維運平台卡片圖。照維運平台那篇架構文章的圖畫:各地結構不同的現場只往外連,中央外圍一層層防線。不放文字,中英兩版共用。 -->
+  <!-- Agent All 卡片圖(決策 30vsz)。照 Agent All 那篇架構文章的圖畫:各地結構不同的現場只往外連,中央外圍一層層防線。不放文字,中英兩版共用。 -->
   <rect width="1280" height="720" fill="#0f2a44"/>
   <defs>
     <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#60a5fa"/></marker>

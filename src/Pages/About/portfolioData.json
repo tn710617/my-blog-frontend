@@ -1,7 +1,7 @@
 {
   "zh_TW": [
     {
-      "title": "AI agent 維運平台",
+      "title": "Agent All",
       "imageUrl": "/portfolio/ai-agent-platform.svg",
       "post_id": 668,
       "summary": "參與打造的 AI 平台:讓 AI 用自然語言查各地結構不同的資料,以唯讀連線、分層防線與人確認守住安全。",
@@ -110,7 +110,7 @@
   ],
   "en": [
     {
-      "title": "AI Agent Operations Platform",
+      "title": "Agent All",
       "imageUrl": "/portfolio/ai-agent-platform.svg",
       "post_id": 669,
       "summary": "An AI platform I helped build: AI answers natural-language questions over differently structured data at many sites, kept safe by read-only access, layered defenses and human confirmation.",
