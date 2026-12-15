@@ -4,7 +4,7 @@ import {useQueryClient} from '@tanstack/react-query';
 import useAxios from '../../../APIs/useAxios';
 import {postNewPin, TRAVEL_PINS_QUERY_KEYS, transformPinFromAPI} from '../../../APIs/travel-pins';
 import {TRAVEL_TRIPS_QUERY_KEY} from '../../../APIs/travel-trips';
-import {deleteQueued, listQueued, putQueued} from '../../../offline/travelPinsDb';
+import {deleteQueued, putQueued} from '../../../offline/travelPinsDb';
 import {useAuthStore} from '../../../stores';
 import {isOnlineNow} from '../../../hooks/useOnlineStatus';
 import {reversePlaceName} from '../utils/placeTitle';
@@ -67,7 +67,8 @@ export default function useOfflineSync() {
         runningRef.current = true;
         let sent = false;
         try {
-            const entries = await listQueued();
+            await store.refresh();
+            const {entries} = useOfflineQueueStore.getState();
             if (entries.length === 0) return;
             store.setSending(true);
             store.setAuthNeeded(false);
@@ -75,6 +76,7 @@ export default function useOfflineSync() {
                 try {
                     await sendOne(entry);
                     sent = true;
+                    await store.refresh();
                 } catch (error) {
                     const status = error?.response?.status;
                     if (status === 401) {

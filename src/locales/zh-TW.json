@@ -598,5 +598,7 @@
   "travel_pins.offline.no_location": "拿不到手機定位,地圖也還沒載入,沒辦法定位置。請到訊號好一點的地方再試。",
   "travel_pins.offline.photos_unavailable": "沒有網路,照片載不出來。",
   "travel_pins.offline.voice_unavailable": "沒有網路,錄音放不出來。",
-  "travel_pins.offline.videos_unavailable": "沒有網路,影片載不出來。"
+  "travel_pins.offline.videos_unavailable": "沒有網路,影片載不出來。",
+  "travel_pins.offline.photo_offline_short": "離線",
+  "travel_pins.offline.search_queued": "還沒送出"
 }

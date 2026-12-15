@@ -369,6 +369,30 @@ describe('補送(驗收第 4、6、7 條)', () => {
         expect(await listQueued()).toEqual([])
     })
 
+    it('有網路時一打開就補送:送出期間「還有 N 筆沒送出」與送出中照樣看得到,每送完一筆數字跟著減', async () => {
+        const gates = []
+        server.use(http.post('*/travel-pins', async ({request}) => {
+            const body = await readCreate(request)
+            backend.creates.push(body)
+            await new Promise((resolve) => gates.push(resolve))
+            return HttpResponse.json({data: apiPin(backend.nextId++, {title: body.title})}, {status: 201})
+        }))
+        await queue({n: 1, queuedAt: '2026-12-14T01:00:00.000Z'})
+        await queue({n: 2, queuedAt: '2026-12-14T02:00:00.000Z'})
+        renderPage()
+
+        await waitFor(() => expect(backend.creates).toHaveLength(1))
+        const bar = await pendingBar()
+        expect(bar).toHaveTextContent('還有 2 筆沒送出')
+        expect(within(bar).getByRole('button', {name: zh['travel_pins.offline.sending']})).toHaveAttribute('aria-busy', 'true')
+
+        gates.shift()()
+        await waitFor(() => expect(backend.creates).toHaveLength(2))
+        await waitFor(async () => expect(await pendingBar()).toHaveTextContent('還有 1 筆沒送出'))
+        gates.shift()()
+        await waitFor(() => expect(screen.queryByTestId('pending-queue-bar')).toBeNull())
+    })
+
     it('頁面一打開就送;回到前景也送', async () => {
         await queue({n: 1})
         renderPage()
@@ -422,7 +446,7 @@ describe('補送(驗收第 4、6、7 條)', () => {
         act(() => setOnline(true))
 
         await waitFor(() => expect(backend.renames).toHaveLength(1))
-        expect(backend.creates.map((body) => body.title)).toEqual(['2026-12-14 09:30', '自己取的'])
+        await waitFor(() => expect(backend.creates.map((body) => body.title)).toEqual(['2026-12-14 09:30', '自己取的']))
         expect(backend.renames[0]).toEqual({id: backend.pins[0].id, title: '清水寺附近'})
         await waitFor(() => expect(screen.queryByTestId('pending-queue-bar')).toBeNull())
         expect(backend.renames).toHaveLength(1)
@@ -591,6 +615,53 @@ describe('離線時看得到、搜得到上次載入過的足跡(驗收第 10 �
         await new Promise((resolve) => setTimeout(resolve, 400))
         expect(screen.queryByTestId('search-section-places')).toBeNull()
         expect(geocode).not.toHaveBeenCalled()
+    })
+
+    it('離線時還沒送出的那幾筆也搜得到,標著還沒送出;點了打開那一筆', async () => {
+        setOnline(false)
+        await queue({n: 1, fields: {title: '山頂茶屋', note: '霧很大'}})
+        renderPage()
+        await pendingBar()
+
+        fireEvent.change(screen.getByRole('textbox', {name: zh['travel_pins.search.placeholder']}), {target: {value: '茶屋'}})
+        const section = await screen.findByTestId('search-section-footprints')
+        const row = within(section).getByTestId('search-footprint-queued')
+        expect(row).toHaveTextContent('山頂茶屋')
+        expect(row).toHaveTextContent(zh['travel_pins.offline.search_queued'])
+        expect(clickablesMissingAppFeel(section)).toEqual([])
+
+        fireEvent.click(row)
+        const form = await screen.findByRole('dialog', {name: zh['travel_pins.offline.edit_queued_title']})
+        expect(within(form).getByRole('textbox', {name: zh['travel_pins.form.travel_notes_label']})).toHaveValue('霧很大')
+    })
+
+    it('離線時搜尋結果與清單的照片位置不載遠端的圖,寫著離線;有網路時照常是縮圖', async () => {
+        mockViewport('desktop')
+        backend.pins = [apiPin(1, {title: '金閣寺', photo_url: 'https://cdn.test/1.jpg', photos: [{id: 1, url: 'https://cdn.test/1.jpg'}]})]
+        const online = renderPage()
+        await waitFor(() => expect(document.querySelector('[data-pin-id="1"] [data-testid="pin-list-thumb"]')).not.toBeNull())
+        fireEvent.change(screen.getByRole('textbox', {name: zh['travel_pins.search.placeholder']}), {target: {value: '金閣'}})
+        expect(within(await screen.findByTestId('search-section-footprints')).getByTestId('search-footprint-pin').querySelector('img')).not.toBeNull()
+        await waitFor(async () => expect(await (await import('../../../offline/travelPinsDb')).loadSnapshot('pins:admin')).toHaveLength(1))
+        online.unmount()
+
+        setOnline(false)
+        server.use(http.get('*/travel-pins', () => HttpResponse.error()), http.get('*/travel-trips', () => HttpResponse.error()))
+        renderPage()
+        const item = await waitFor(() => {
+            const el = document.querySelector('[data-testid="travel-pins-list"] li[data-pin-id="1"]')
+            expect(el).not.toBeNull()
+            return el
+        })
+        expect(item.querySelector('img')).toBeNull()
+        expect(within(item).getByTestId('offline-photo-thumb')).toHaveTextContent(zh['travel_pins.offline.photo_offline_short'])
+        expect(within(item).getByText(zh['travel_pins.offline.photos_unavailable'])).toBeInTheDocument()
+
+        fireEvent.change(screen.getByRole('textbox', {name: zh['travel_pins.search.placeholder']}), {target: {value: '金閣'}})
+        const row = within(await screen.findByTestId('search-section-footprints')).getByTestId('search-footprint-pin')
+        expect(row.querySelector('img')).toBeNull()
+        expect(within(row).getByTestId('offline-photo-thumb')).toHaveTextContent(zh['travel_pins.offline.photo_offline_short'])
+        expect(within(row).getByText(zh['travel_pins.offline.photos_unavailable'])).toBeInTheDocument()
     })
 
     it('登出後不留管理者那一份:離線的訪客讀不到只有自己看的點', async () => {

@@ -597,5 +597,7 @@
   "travel_pins.offline.no_location": "Can't get your location and the map hasn't loaded, so there's no place to pin. Try again where the signal is better.",
   "travel_pins.offline.photos_unavailable": "You're offline, so photos can't load.",
   "travel_pins.offline.voice_unavailable": "You're offline, so voice notes can't play.",
-  "travel_pins.offline.videos_unavailable": "You're offline, so videos can't load."
+  "travel_pins.offline.videos_unavailable": "You're offline, so videos can't load.",
+  "travel_pins.offline.photo_offline_short": "Offline",
+  "travel_pins.offline.search_queued": "Not sent yet"
 }
