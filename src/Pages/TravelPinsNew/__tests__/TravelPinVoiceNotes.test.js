@@ -474,6 +474,7 @@ describe('錄音在按「儲存」之後才進主機(決策 24vsz-1 第 11 點�
         await waitFor(() => expect(notes(sheet)).toHaveLength(2))
         expect(writes).toEqual([])
 
+        await waitFor(() => expect(within(sheet).getByRole('button', {name: zh['travel_pins.form.save_button']})).toBeEnabled())
         fireEvent.click(within(sheet).getByRole('button', {name: zh['travel_pins.form.save_button']}))
 
         await waitFor(() => expect(writes).toHaveLength(1))
