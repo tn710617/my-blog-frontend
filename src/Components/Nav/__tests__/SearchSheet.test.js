@@ -27,6 +27,7 @@ vi.mock('../../../APIs/auth', () => ({
 }))
 vi.mock('../../../APIs/posts', () => ({
     useDrafts: () => ({isSuccess: true, data: []}),
+    useRevisionsTotal: () => 0,
     useInfinitePosts: () => searchResults,
     useSemanticSearchPosts: () => ({isSuccess: false, isFetching: false}),
 }))

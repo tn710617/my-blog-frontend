@@ -10,7 +10,7 @@ import {useLogout} from "../../APIs/auth";
 import {useAuthStore, useLoginModalStore} from "../../stores";
 import LogoutButton from "./LogoutButton";
 import LoginButton from "./LoginButton";
-import SettingsButton, {DraftCountBadge, useDraftCount} from "./SettingsButton";
+import SettingsButton, {PendingCountBadge, usePendingCount} from "./SettingsButton";
 import LocaleDropdown from "./LocaleDropdown";
 import MainNavLinks from "./MainNavLinks";
 import MePanel from "./MePanel";
@@ -124,13 +124,13 @@ function MeButton({onClick, showDraftCount = false}) {
         >
             <MdOutlinePersonOutline className="h-6 w-6" aria-hidden="true"/>
             <span>{intl.formatMessage({id: "nav.me"})}</span>
-            {showDraftCount && <MeDraftCount/>}
+            {showDraftCount && <MePendingCount/>}
         </button>
     )
 }
 
-function MeDraftCount() {
-    return <DraftCountBadge count={useDraftCount()}/>
+function MePendingCount() {
+    return <PendingCountBadge count={usePendingCount()}/>
 }
 
 // 電腦寬上方導覽右側(1024~1279 管理者登入後改用「我的」,決策 23vsz-1 第 6 點):語言、登入;管理者登入後是寫文章、設定(含待審篇數)、登出。

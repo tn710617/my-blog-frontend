@@ -7,7 +7,7 @@ import {requestLeave} from "../../hooks/leaveRequest";
 import {useAuthStore, useLocaleStore, useLoginModalStore} from "../../stores";
 import {useLogout} from "../../APIs/auth";
 import useChangeLocale from "./useChangeLocale";
-import {DraftCountBadge, useDraftCount} from "./SettingsButton";
+import {PendingCountBadge, usePendingCount} from "./SettingsButton";
 import Spinner from "../Spinner";
 
 export const LOCALE_OPTIONS = [
@@ -18,7 +18,7 @@ export const LOCALE_OPTIONS = [
 const ROW_CLASS = "flex min-h-[52px] w-full items-center gap-3 rounded-xl px-3 text-left text-base font-medium text-gray-800 transition-colors hover:bg-gray-100 active:bg-gray-200 select-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 disabled:opacity-60"
 
 // 「我的」面板(決策 23vsz-1 第 5 點):讀者只看到語言切換與登入;
-// 管理者登入後多出寫文章、設定(含 passkey 管理,有待審草稿時顯示篇數)與登出。
+// 管理者登入後多出寫文章、設定(含 passkey 管理,有待審的草稿或修訂版時顯示篇數,決策 31ve4-1 第 13 點)與登出。
 // 電腦寬 1024~1279 管理者登入後也用這個面板,頁首才不超出畫面(決策 23vsz-1 第 6 點)。
 export default function MePanel({open, onClose}) {
     const intl = useIntl()
@@ -86,7 +86,7 @@ function AdminEntries({onClose}) {
     const intl = useIntl()
     const navigateFromSheet = useSheetNavigate()
     const logout = useLogout()
-    const draftCount = useDraftCount()
+    const pendingCount = usePendingCount()
 
     const go = (to) => {
         navigateFromSheet(to)
@@ -105,7 +105,7 @@ function AdminEntries({onClose}) {
                 <span className="flex flex-1 flex-col">
                     <span className="flex items-center gap-2">
                         {intl.formatMessage({id: "nav.settings"})}
-                        <DraftCountBadge count={draftCount}/>
+                        <PendingCountBadge count={pendingCount}/>
                     </span>
                     <span className="text-xs font-normal text-gray-500">{intl.formatMessage({id: "nav.settings.hint"})}</span>
                 </span>
