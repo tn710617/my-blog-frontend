@@ -75,6 +75,7 @@ export default function PendingRevisions() {
     const forbidden = revisions.error?.response?.status === 403
 
     const run = async () => {
+        if (!confirming) return
         const {action, revision} = confirming
         setConfirming(null)
         setFailure(null)

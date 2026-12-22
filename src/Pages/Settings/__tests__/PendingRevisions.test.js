@@ -101,6 +101,19 @@ describe('PendingRevisions', () => {
         await waitFor(() => expect(screen.queryByRole('article', {name: 'Queues, revised'})).toBeNull())
     })
 
+    it('pressing confirm twice sends one request', async () => {
+        renderSection()
+        const article = await card()
+
+        fireEvent.click(within(article).getByRole('button', {name: en['settings.revisions.publish_button']}))
+        const confirm = within(await screen.findByRole('dialog')).getByRole('button', {name: en['settings.revisions.publish_button']})
+        fireEvent.click(confirm)
+        fireEvent.click(confirm)
+
+        await waitFor(() => expect(screen.queryByRole('article', {name: 'Queues, revised'})).toBeNull())
+        expect(calls).toHaveLength(1)
+    })
+
     it('discard asks first, then deletes the version it showed and removes the card', async () => {
         renderSection()
         const article = await card()
