@@ -187,6 +187,9 @@ describe('/demo/choose 照劇本演出', () => {
         [6, () => {
             expect(stage().querySelectorAll('[data-check]')).toHaveLength(3)
             expect(within(stage()).getByTestId('demo-db-counter')).toHaveTextContent('9 left')
+            const counterTexts = [...stage().querySelectorAll('text')].filter(text => /\d+ left/.test(text.textContent))
+            expect(counterTexts.map(text => text.textContent)).toEqual(['10 left', '9 left'])
+            counterTexts.forEach(text => expect(text).toHaveClass('demo-anim'))
             expect(within(stage()).getByTestId('demo-range-ruler')).toHaveTextContent(en['demo.choose.prop.floor'])
         }],
         [7, () => {
@@ -315,7 +318,6 @@ describe('動態與輔助工具', () => {
 })
 
 describe('A7 的動畫重複播', () => {
-    // 需求方看樣品時要 A7 能重複看(決策 33ve4-1 第 4 點)
     afterEach(() => vi.useRealTimers())
 
     it('停在 A7 時動畫每隔幾秒重頭播一次;別的步驟不重播', () => {

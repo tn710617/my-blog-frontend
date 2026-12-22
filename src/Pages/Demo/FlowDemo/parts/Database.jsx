@@ -4,7 +4,7 @@ function CounterText({cx, cy, lines, fontSize, style, testId}) {
     const top = cy - ((lines.length - 1) * fontSize * 1.2) / 2
     return (
         <text data-testid={testId} x={cx} y={top} dy={"0.35em"} textAnchor={"middle"} fontSize={fontSize} fontWeight={700}
-              fill={"#ffffff"} style={style}>
+              fill={"#ffffff"} className={style ? "demo-anim" : undefined} style={style}>
             {lines.map((line, index) => <tspan key={index} x={cx} dy={index === 0 ? "0.35em" : fontSize * 1.2}>{line}</tspan>)}
         </text>
     )

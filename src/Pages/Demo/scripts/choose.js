@@ -27,7 +27,6 @@ export const chooseScript = {
                 step("A4"),
                 step("A5", {highlight: true}),
                 step("A6", {highlight: true}),
-                // 需求方看樣品時要 A7 能重複看,動畫跑完不用按上一步再下一步(決策 33ve4-1 第 4 點)。
                 step("A7", {highlight: true, replayEvery: 5}),
                 step("A8", {highlight: true}),
                 step("A9"),

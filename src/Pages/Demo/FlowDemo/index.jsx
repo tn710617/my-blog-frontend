@@ -32,7 +32,6 @@ export default function FlowDemo({script}) {
         currentScenarioRef.current?.scrollIntoView?.({block: "nearest", inline: "nearest"})
     }, [scenario.id])
 
-    // 劇本給了 replayEvery 的那一步,動畫每隔幾秒重頭播一次,看的人不用按上一步再下一步才看得到(需求方看 A7 樣品時要的,決策 33ve4-1 第 4 點)。
     useEffect(() => {
         setCycle(0)
         if (reduced || !step.replayEvery) return undefined
