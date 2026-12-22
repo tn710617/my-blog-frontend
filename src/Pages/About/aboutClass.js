@@ -12,5 +12,5 @@ export const TEXT_LINK_CLASS = `inline-flex min-h-11 lg:min-h-8 items-center rou
 // 原地展開的小按鈕(看完整內容、全部標籤)
 export const TOGGLE_CLASS = `inline-flex min-h-11 items-center rounded text-sm text-gray-500 select-none hover:text-gray-800 active:text-gray-900 ${FOCUS_RING}`
 
-// 整張卡片可點(作品集、週報小卡):滑鼠移上陰影加深、按下縮一點
+// 卡片上的連結(作品集、週報小卡):沒有 demo 的作品卡與週報小卡是整張,有 demo 的作品卡是圖與標題那一塊;按下縮一點(決策 23vsz-1 第 6 點、31ve4-1 第 6 點)
 export const CARD_LINK_CLASS = `min-h-11 transition duration-300 active:scale-[0.99] ${FOCUS_RING}`
