@@ -1,0 +1,19 @@
+@keyframes aa-dim {
+    from { opacity: 1; }
+    to { opacity: 0.3; }
+}
+
+@keyframes aa-walk {
+    from { transform: translateX(var(--aa-dx)); }
+    to { transform: translateX(0); }
+}
+
+@keyframes aa-flip {
+    0%, 20% { transform: translate(0, 0); opacity: 1; }
+    80%, 100% { transform: translate(var(--aa-dx), -4px); opacity: 0; }
+}
+
+@keyframes aa-press {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(0.82); }
+}
