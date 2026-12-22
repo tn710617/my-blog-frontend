@@ -10,10 +10,12 @@ import SectionNav from "./SectionNav";
 import BackToTop from "./BackToTop";
 import {useIntl} from "react-intl";
 import usePageMeta from "../../hooks/usePageMeta";
+import useScrollToHash from "../SinglePost/useScrollToHash";
 
 export default function About() {
     const intl = useIntl()
     usePageMeta(intl.formatMessage({id: "page_title.about"}))
+    useScrollToHash(true)
     const setCategoryId = useCategoryStore((state) => state.setCategoryId)
     useEffect(() => {
         setCategoryId(null)

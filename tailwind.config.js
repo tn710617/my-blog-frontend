@@ -14,6 +14,16 @@ module.exports = {
             backgroundImage: {
                 'gradient-radial': 'radial-gradient(var(--tw-gradient-stops))',
             },
+            // 作品集 demo 的亮點框從下方滑出(決策 31ve4-1 第 16 點,src/Pages/Demo/FlowDemo/StepPanel.jsx)
+            keyframes: {
+                'demo-rise': {
+                    from: {opacity: '0', transform: 'translateY(16px)'},
+                    to: {opacity: '1', transform: 'translateY(0)'},
+                },
+            },
+            animation: {
+                'demo-rise': 'demo-rise 250ms ease-out',
+            },
         },
     },
     plugins: [

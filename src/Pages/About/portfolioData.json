@@ -65,6 +65,7 @@
       "title": "Choose",
       "imageUrl": "https://lh3.googleusercontent.com/pw/AP1GczMFzy4zXovUzqDnwE3Y1m-O3HhMh-8_iJHDVK1fztG-i3-Db83ukNL_w0kFzlxStxsdoAYdFh_e1RvBKHM26GCPe1z-f1D3Q1ojsV7grcdXvlxbtMyo_Qnh99Rcpaf3IzMKDX6u-HFhri-ZInl4WweZWg=w1792-h1024-s-no-gm?authuser=0",
       "post_id": 421,
+      "demo": "/demo/choose",
       "summary": "尾牙互動遊戲平台,以 SQS 削峰與自動擴縮扛住上千人同時搶紅包。",
       "tags": [
         "Laravel",
@@ -175,6 +176,7 @@
       "title": "Choose",
       "imageUrl": "https://lh3.googleusercontent.com/pw/AP1GczMFzy4zXovUzqDnwE3Y1m-O3HhMh-8_iJHDVK1fztG-i3-Db83ukNL_w0kFzlxStxsdoAYdFh_e1RvBKHM26GCPe1z-f1D3Q1ojsV7grcdXvlxbtMyo_Qnh99Rcpaf3IzMKDX6u-HFhri-ZInl4WweZWg=w1792-h1024-s-no-gm?authuser=0",
       "post_id": 422,
+      "demo": "/demo/choose",
       "summary": "An interactive year-end party game platform that absorbs thousands of simultaneous red-packet grabs with SQS and auto scaling.",
       "tags": [
         "Laravel",
