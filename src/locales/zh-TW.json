@@ -450,7 +450,7 @@
   "nav.me": "我的",
   "nav.me.language": "語言",
   "nav.create_post": "寫文章",
-  "nav.settings.hint": "待審草稿、標籤、AI 鑰匙、passkey",
+  "nav.settings.hint": "待審修訂與草稿、標籤、AI 鑰匙、passkey",
   "sheet.close": "關閉",
   "travel_pins.form.more": "更多(標題、日期、誰看得到、旅程、影片、文章)",
   "travel_pins.form.title_optional_hint": "可以不填:不填就用這個位置的地名當標題,之後可以改。",

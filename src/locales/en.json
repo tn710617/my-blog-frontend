@@ -448,7 +448,7 @@
   "nav.me": "Me",
   "nav.me.language": "Language",
   "nav.create_post": "Write a post",
-  "nav.settings.hint": "Drafts, tags, AI keys, passkeys",
+  "nav.settings.hint": "Revisions & drafts, tags, AI keys, passkeys",
   "sheet.close": "Close",
   "travel_pins.form.more": "More (title, date, who can see it, trip, videos, posts)",
   "travel_pins.form.title_optional_hint": "Optional: leave it empty to use the name of this place. You can change it later.",
