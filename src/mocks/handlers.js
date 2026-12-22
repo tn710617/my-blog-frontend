@@ -34,6 +34,11 @@ export const handlers = [
     return HttpResponse.json({ data: { id: Number(params.id), tag_name: `Tag ${params.id}`, is_private: false } })
   }),
 
+  // 待審修訂版(決策 31ve4-1 第 13 點):預設沒有;要測清單的測試自己覆寫。要排在 posts/:id 前面,否則被它接走
+  http.get('*/posts/revisions', () => {
+    return HttpResponse.json({ data: [], links: {}, meta: { current_page: 1, last_page: 1, per_page: 20, total: 0 } })
+  }),
+
   // Single post show
   http.get('*/posts/:id', ({ params }) => {
     const { id } = params

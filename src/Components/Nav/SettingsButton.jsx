@@ -2,30 +2,31 @@ import React from "react";
 import {Link} from "react-router";
 import {useIntl} from "react-intl";
 import {MdSettings} from "react-icons/md";
-import {useDrafts} from "../../APIs/posts";
+import {useDrafts, useRevisionsTotal} from "../../APIs/posts";
 
-// 待審草稿篇數(決策 18-1 第 5 點)。只在登入後掛上,沒有草稿或還沒載到時不顯示數字。
-export function useDraftCount() {
+// 待審篇數 = 待審草稿 + 待審修訂版(決策 18-1 第 5 點、31ve4-1 第 13 點)。只在登入後掛上,沒有待審或還沒載到時不顯示數字。
+export function usePendingCount() {
     const drafts = useDrafts()
-    return drafts.isSuccess ? drafts.data.length : 0
+    const revisions = useRevisionsTotal()
+    return (drafts.isSuccess ? drafts.data.length : 0) + revisions
 }
 
-export function DraftCountBadge({count}) {
+export function PendingCountBadge({count}) {
     const intl = useIntl()
     if (!count) return null
     return (
-        <span data-testid="draft-count"
-              aria-label={intl.formatMessage({id: "nav.settings.draft_count"}, {count})}
+        <span data-testid="pending-count"
+              aria-label={intl.formatMessage({id: "nav.settings.pending_count"}, {count})}
               className="inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-red-500 px-1.5 text-xs font-bold text-white">
             {count}
         </span>
     )
 }
 
-// 已登入時電腦版上方導覽的「後台設定」入口(決策 18-1 第 6 點;手機版在「我的」面板,決策 23vsz-1 第 5 點):有待審草稿時顯示篇數。
+// 已登入時電腦版上方導覽的「後台設定」入口(決策 18-1 第 6 點;手機版在「我的」面板,決策 23vsz-1 第 5 點):有待審草稿或修訂版時顯示篇數(決策 31ve4-1 第 13 點)。
 export default function SettingsButton() {
     const intl = useIntl()
-    const count = useDraftCount()
+    const count = usePendingCount()
     const label = intl.formatMessage({id: "nav.settings"})
     // 寬度不到 1536px 時只留圖示與篇數,名字放在 aria-label 與 title
     return (
@@ -39,7 +40,7 @@ export default function SettingsButton() {
             <span className="hidden 2xl:inline whitespace-nowrap text-sm font-medium text-amber-700 group-hover:text-amber-800">
                 {label}
             </span>
-            <DraftCountBadge count={count}/>
+            <PendingCountBadge count={count}/>
         </Link>
     )
 }

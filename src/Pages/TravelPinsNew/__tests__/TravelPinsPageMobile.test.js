@@ -28,6 +28,7 @@ vi.mock('../../../APIs/auth', () => ({
 }))
 vi.mock('../../../APIs/posts', () => ({
     useDrafts: () => ({isSuccess: true, data: []}),
+    useRevisionsTotal: () => 0,
     usePostPicker: () => ({data: [], isFetching: false, isSuccess: false}),
 }))
 vi.mock('../../../Components/Nav/SearchBoxComponent', () => ({

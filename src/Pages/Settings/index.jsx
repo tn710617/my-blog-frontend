@@ -4,6 +4,7 @@ import {MdSettings} from "react-icons/md";
 import Passkeys from "../Passkeys";
 import AiKeys from "./AiKeys";
 import PendingDrafts from "./PendingDrafts";
+import PendingRevisions from "./PendingRevisions";
 import TagManagement from "./TagManagement";
 import usePageMeta from "../../hooks/usePageMeta";
 
@@ -11,6 +12,7 @@ import usePageMeta from "../../hooks/usePageMeta";
 // 導覽列上原本的 passkey 按鈕收成這一個入口(Nav/SettingsButton.jsx),入口上顯示待審篇數。
 // 版面(決策 23vsz-1 第 2、6 點,票 36vsz):手機寬四區一欄;lg 起整頁最寬 max-w-6xl、分左右兩欄 ——
 // 左邊待審草稿與標籤管理,右邊 AI 鑰匙與 passkey。
+// 待審修訂版放在兩欄上方、佔滿整寬,電腦寬才放得下原文與修訂並排(決策 31ve4-1 第 13 點)。
 export default function Settings() {
     const intl = useIntl()
     usePageMeta(intl.formatMessage({id: "page_title.settings"}))
@@ -20,6 +22,9 @@ export default function Settings() {
             <div className="mb-6 flex items-center gap-2 text-2xl">
                 <MdSettings aria-hidden="true"/>
                 <h1 className="font-semibold">{intl.formatMessage({id: "settings.title"})}</h1>
+            </div>
+            <div className="mb-6">
+                <PendingRevisions/>
             </div>
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start">
                 <div className="flex min-w-0 flex-col gap-6">
