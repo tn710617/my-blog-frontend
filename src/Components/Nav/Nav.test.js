@@ -18,8 +18,10 @@ vi.mock('../../APIs/auth', () => ({
   useLogout: () => ({ mutateAsync: mockLogout, isPending: false }),
 }))
 let mockDrafts = []
+let mockRevisionsTotal = 0
 vi.mock('../../APIs/posts', () => ({
   useDrafts: () => ({ isSuccess: true, data: mockDrafts }),
+  useRevisionsTotal: () => mockRevisionsTotal,
 }))
 vi.mock('./SearchBoxComponent', () => ({
   default: () => <div data-testid="search-component" />
@@ -160,8 +162,34 @@ describe('手機寬的細頁首與「我的」面板', () => {
     expect(within(panel).getByText(en['nav.create_post'])).toBeInTheDocument()
     expect(within(panel).getByText(en['nav.settings'])).toBeInTheDocument()
     expect(within(panel).getByText(en['nav.logout_button'])).toBeInTheDocument()
-    expect(within(panel).getByTestId('draft-count')).toHaveTextContent('2')
+    expect(within(panel).getByTestId('pending-count')).toHaveTextContent('2')
     expect(within(panel).queryByText(en['nav.login_button'])).toBeNull()
+  })
+
+  // 待審篇數含修訂版(決策 31ve4-1 第 13 點):只有修訂、沒有草稿時也顯示篇數
+  it('登入、沒有草稿但有 2 份待審修訂:面板的設定旁顯示 2', async () => {
+    mockDrafts = []
+    mockRevisionsTotal = 2
+    setLoggedIn(true)
+    renderNav()
+    fireEvent.click(screen.getByRole('button', { name: en['nav.me'] }))
+
+    const panel = await screen.findByTestId('me-panel')
+    expect(Number(within(panel).getByTestId('pending-count').textContent)).toBeGreaterThan(0)
+    expect(within(panel).getByTestId('pending-count')).toHaveTextContent('2')
+    mockRevisionsTotal = 0
+  })
+
+  it('電腦寬:有 1 篇草稿與 2 份修訂時,設定入口顯示 3', async () => {
+    mockViewport('desktop')
+    mockDrafts = [{ id: 1 }]
+    mockRevisionsTotal = 2
+    setLoggedIn(true)
+    renderNav()
+
+    expect(await screen.findByTestId('pending-count')).toHaveTextContent('3')
+    mockRevisionsTotal = 0
+    resetViewport()
   })
 
   it('面板裡按登入:面板關掉、打開登入小視窗(passkey 優先),不直接叫錢包', async () => {
@@ -208,7 +236,7 @@ describe('電腦寬(1280 以上):語言、登入與管理者入口排在上方�
     const account = screen.getByTestId('desktop-account')
     expect(within(account).getByRole('link', { name: en['nav.create_post'] })).toHaveAttribute('href', '/create-post')
     expect(within(account).getByRole('link', { name: new RegExp(en['nav.settings']) })).toHaveAttribute('href', '/settings')
-    expect(within(account).getByTestId('draft-count')).toHaveTextContent('3')
+    expect(within(account).getByTestId('pending-count')).toHaveTextContent('3')
     expect(within(account).getByText(en['nav.logout_button'])).toBeInTheDocument()
     expect(screen.queryByText('Passkeys')).toBeNull()
   })
@@ -217,7 +245,7 @@ describe('電腦寬(1280 以上):語言、登入與管理者入口排在上方�
     mockDrafts = []
     setLoggedIn(true)
     const { unmount } = renderNav()
-    expect(screen.queryByTestId('draft-count')).toBeNull()
+    expect(screen.queryByTestId('pending-count')).toBeNull()
     unmount()
 
     setLoggedIn(false)
@@ -252,7 +280,7 @@ describe('電腦寬 1024~1279、管理者登入:收進「我的」', () => {
     renderNav()
     const account = screen.getByTestId('desktop-account')
     expect(within(account).getByRole('button', { name: new RegExp(`^${en['nav.me']}`) })).toBeInTheDocument()
-    expect(within(account).getByTestId('draft-count')).toHaveTextContent('3')
+    expect(within(account).getByTestId('pending-count')).toHaveTextContent('3')
     expect(within(account).queryByTestId('locale-dropdown')).toBeNull()
     expect(within(account).queryByRole('link')).toBeNull()
     expect(within(account).queryByText(en['nav.logout_button'])).toBeNull()
@@ -268,7 +296,7 @@ describe('電腦寬 1024~1279、管理者登入:收進「我的」', () => {
     expect(within(panel).getByRole('group', { name: en['nav.me.language'] })).toBeInTheDocument()
     expect(within(panel).getByRole('button', { name: en['nav.create_post'] })).toBeEnabled()
     expect(within(panel).getByRole('button', { name: new RegExp(en['nav.settings']) })).toBeEnabled()
-    expect(within(panel).getByTestId('draft-count')).toHaveTextContent('3')
+    expect(within(panel).getByTestId('pending-count')).toHaveTextContent('3')
     expect(within(panel).getByRole('button', { name: en['nav.logout_button'] })).toBeEnabled()
 
     fireEvent.click(within(panel).getByRole('button', { name: en['nav.create_post'] }))

@@ -181,7 +181,7 @@ export function useRelatedPosts(postId, tagIds = [], postLocale, limit = 3, opti
     })
 }
 
-// 待審草稿(決策 18-1 第 5 點):只列草稿、不分語系。後台設定頁的待審區與導覽列入口的篇數都用它。
+// 待審草稿(決策 18-1 第 5 點):不分語系。後台設定頁的待審草稿區用它;導覽列入口的篇數是它加上待審修訂版(決策 31ve4-1 第 13 點)。
 export const DRAFTS_QUERY_KEY = ['drafts']
 
 export function useDrafts(options = {}) {
@@ -211,6 +211,79 @@ export function usePublishPost() {
             queryClient.invalidateQueries({queryKey: ['grouped-posts']})
         },
     })
+}
+
+// 文章修訂版(決策 31ve4-1 第 12、13 點):AI 鑰匙替公開文章送的修訂,待審區比對後發布或丟棄。
+export const REVISIONS_QUERY_KEY = ['post-revisions']
+
+export function useRevisions(options = {}) {
+    const axios = useAxios()
+    return useInfiniteQuery({
+        queryKey: REVISIONS_QUERY_KEY,
+        queryFn: async ({pageParam}) => {
+            const res = await axios.get(`posts/revisions?${queryString.stringify({page: pageParam})}`)
+            return res.data
+        },
+        initialPageParam: 1,
+        getNextPageParam: (lastPage) => lastPage.meta.current_page < lastPage.meta.last_page ? lastPage.meta.current_page + 1 : null,
+        ...options
+    })
+}
+
+// 導覽列待審篇數的修訂那一半(決策 31ve4-1 第 13 點):後端分頁回應的 meta.total。
+export function useRevisionsTotal() {
+    const revisions = useRevisions()
+    return revisions.data?.pages?.[0]?.meta?.total ?? 0
+}
+
+function withoutRevision(data, postId) {
+    if (!data) return data
+    const removed = data.pages.reduce((count, page) => count + page.data.filter((revision) => revision.post_id === postId).length, 0)
+    return {
+        ...data,
+        pages: data.pages.map((page) => ({
+            ...page,
+            data: page.data.filter((revision) => revision.post_id !== postId),
+            meta: {...page.meta, total: Math.max(0, page.meta.total - removed)},
+        })),
+    }
+}
+
+function useRevisionMutation(request, onSuccess) {
+    const queryClient = useQueryClient()
+    return useMutation({
+        mutationFn: request,
+        onMutate: async ({postId}) => {
+            await queryClient.cancelQueries({queryKey: REVISIONS_QUERY_KEY})
+            const previous = queryClient.getQueryData(REVISIONS_QUERY_KEY)
+            queryClient.setQueryData(REVISIONS_QUERY_KEY, (data) => withoutRevision(data, postId))
+            return {previous}
+        },
+        onError: (error, variables, context) => {
+            queryClient.setQueryData(REVISIONS_QUERY_KEY, context?.previous)
+        },
+        onSuccess,
+        onSettled: () => queryClient.invalidateQueries({queryKey: REVISIONS_QUERY_KEY}),
+    })
+}
+
+export function usePublishRevision() {
+    const axios = useAxios()
+    const queryClient = useQueryClient()
+    return useRevisionMutation(
+        async ({postId, version}) => (await axios.post(`posts/${postId}/revision/publish`, {version})).data.data,
+        () => {
+            queryClient.invalidateQueries({queryKey: ['posts']})
+            queryClient.invalidateQueries({queryKey: ['grouped-posts']})
+        },
+    )
+}
+
+export function useDiscardRevision() {
+    const axios = useAxios()
+    return useRevisionMutation(
+        async ({postId, version}) => axios.delete(`posts/${postId}/revision`, {data: {version}}),
+    )
 }
 
 // 連文章用的挑選(旅遊地圖點與旅程,決策 24vsz-1 第 14 點):沿用文章列表的 `search`,

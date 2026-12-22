@@ -33,6 +33,7 @@ vi.mock('../../../APIs/posts', () => ({
     useStorePost: () => save,
     useUpdatePost: () => save,
     useDrafts: () => ({isSuccess: true, data: []}),
+    useRevisionsTotal: () => 0,
     useShowPost: () => ({
         data: {
             id: 487, post_title: 'Hello', post_content: 'twelve chars', category_id: 2, is_public: true,

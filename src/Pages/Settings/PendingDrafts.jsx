@@ -5,7 +5,7 @@ import {Link} from "react-router";
 import {MdOutlineRateReview} from "react-icons/md";
 import {useDrafts} from "../../APIs/posts";
 
-// 待審草稿(決策 18-1 第 5 點):只列草稿、不分語系;點進文章頁,在文章頁選單按「發布」。
+// 待審草稿(決策 18-1 第 5 點):不分語系;點進文章頁,在文章頁選單按「發布」。待審的修訂版在 PendingRevisions(決策 31ve4-1 第 13 點)。
 export default function PendingDrafts() {
     const intl = useIntl()
     const drafts = useDrafts()
