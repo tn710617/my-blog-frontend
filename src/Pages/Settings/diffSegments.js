@@ -98,5 +98,35 @@ export function diffText(before, after) {
     }
 
     push(segments, 'equal', a.slice(endA).join(''))
-    return segments
+    return groupChanges(segments)
+}
+
+function groupChanges(segments) {
+    const grouped = []
+    let deleted = ''
+    let inserted = ''
+    const flush = () => {
+        push(grouped, 'delete', deleted)
+        push(grouped, 'insert', inserted)
+        deleted = ''
+        inserted = ''
+    }
+    segments.forEach((segment, index) => {
+        if (segment.type === 'delete') {
+            deleted += segment.text
+        } else if (segment.type === 'insert') {
+            inserted += segment.text
+        } else {
+            const between = index > 0 && index < segments.length - 1
+            if (between && /^\s+$/.test(segment.text)) {
+                deleted += segment.text
+                inserted += segment.text
+            } else {
+                flush()
+                push(grouped, 'equal', segment.text)
+            }
+        }
+    })
+    flush()
+    return grouped
 }

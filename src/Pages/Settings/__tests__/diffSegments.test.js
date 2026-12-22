@@ -25,6 +25,17 @@ describe('diffText', () => {
         ])
     })
 
+    it('keeps a rewritten phrase as one deleted run and one inserted run instead of alternating word by word', () => {
+        const segments = diffText('We retry forever until it works.', 'We retry with exponential backoff, at most five times.')
+
+        expect(segments).toEqual([
+            {type: 'equal', text: 'We retry '},
+            {type: 'delete', text: 'forever until it works'},
+            {type: 'insert', text: 'with exponential backoff, at most five times'},
+            {type: 'equal', text: '.'},
+        ])
+    })
+
     it('handles identical, empty and fully replaced texts', () => {
         expect(diffText('same', 'same')).toEqual([{type: 'equal', text: 'same'}])
         expect(diffText('', 'new')).toEqual([{type: 'insert', text: 'new'}])
