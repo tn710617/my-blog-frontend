@@ -1,3 +1,4 @@
+import {useEffect, useRef, useState} from "react";
 import {useIntl} from "react-intl";
 import {Link} from "react-router";
 import usePageMeta from "../../../hooks/usePageMeta";
@@ -23,6 +24,21 @@ export default function FlowDemo({script}) {
     const orientation = isDesktop ? "wide" : "tall"
     const {width, height} = script.stage[orientation]
     const Scene = script.Scene
+    const [cycle, setCycle] = useState(0)
+    const currentScenarioRef = useRef(null)
+
+    // 手機寬情境膠囊一排左右滑,選中的那顆要在畫面裡(決策 33ve4-1 第 9 點)。
+    useEffect(() => {
+        currentScenarioRef.current?.scrollIntoView?.({block: "nearest", inline: "nearest"})
+    }, [scenario.id])
+
+    // 劇本給了 replayEvery 的那一步,動畫每隔幾秒重頭播一次,看的人不用按上一步再下一步才看得到(需求方看 A7 樣品時要的,決策 33ve4-1 第 4 點)。
+    useEffect(() => {
+        setCycle(0)
+        if (reduced || !step.replayEvery) return undefined
+        const timer = setInterval(() => setCycle(value => value + 1), step.replayEvery * 1000)
+        return () => clearInterval(timer)
+    }, [scenario.id, step.id, step.replayEvery, reduced])
 
     return (
         <div data-testid={"demo-page"}
@@ -40,21 +56,24 @@ export default function FlowDemo({script}) {
             </div>
             {script.scenarios.length > 1 && (
                 <nav aria-label={t("demo.layout.scenarios_label")} className={"shrink-0"}>
-                    <ul className={"grid grid-cols-2 gap-2 lg:flex"}>
+                    <ul className={"no-scrollbar -mx-3 flex gap-2 overflow-x-auto px-3 lg:mx-0 lg:px-0"}>
                         {script.scenarios.map(s => {
                             const current = s.id === scenario.id
                             return (
-                                <li key={s.id} className={"min-w-0"}>
+                                <li key={s.id} className={"shrink-0"}>
                                     <Link to={{search: searchFor(s.id, 0)}}
+                                          ref={current ? currentScenarioRef : undefined}
                                           aria-current={current ? "page" : undefined}
-                                          className={`flex h-full min-h-11 flex-col justify-center rounded-xl border-2 px-3 py-1 text-left select-none transition active:scale-[0.98] ${FOCUS_RING} ${
+                                          className={`flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full border-2 px-4 py-1 select-none transition active:scale-[0.98] ${FOCUS_RING} ${
                                               current
                                                   ? "border-gray-800 bg-gray-800 text-white hover:bg-gray-700 active:bg-gray-900"
                                                   : "border-gray-200 bg-white text-gray-700 hover:border-gray-400 active:bg-gray-100"
                                           }`}>
-                                        <span className={"text-[13px] font-bold leading-tight lg:text-sm"}>{t(s.nameId)}</span>
+                                        <span className={"text-[13px] font-bold lg:text-sm"}>{t(s.nameId)}</span>
                                         {s.taglineId && (
-                                            <span className={`text-xs leading-tight ${current ? "text-gray-300" : "text-gray-500"}`}>{t(s.taglineId)}</span>
+                                            <span className={`text-xs ${current ? "text-gray-300" : "text-gray-500"}`}>
+                                                <span aria-hidden={true}>· </span>{t(s.taglineId)}
+                                            </span>
                                         )}
                                     </Link>
                                 </li>
@@ -67,11 +86,11 @@ export default function FlowDemo({script}) {
                 <section aria-label={t("demo.layout.diagram_label")} data-testid={"demo-stage"}
                          className={"min-h-0 flex-1 rounded-xl bg-white p-1 shadow-lg lg:flex-none lg:p-4"}>
                     <DemoMotionContext.Provider value={{reduced}}>
-                        <svg key={`${scenario.id}-${step.id}-${orientation}`}
+                        <svg key={`${scenario.id}-${step.id}-${orientation}-${cycle}`} data-replay-cycle={cycle}
                              viewBox={`0 0 ${width} ${height}`} preserveAspectRatio={"xMidYMid meet"}
                              role={"img"} aria-label={t(step.sceneId)}
                              className={"block h-full w-full lg:h-auto"}>
-                            <Scene step={step} orientation={orientation}/>
+                            <Scene scenario={scenario} step={step} orientation={orientation}/>
                         </svg>
                     </DemoMotionContext.Provider>
                 </section>

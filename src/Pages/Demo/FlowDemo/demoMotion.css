@@ -26,13 +26,31 @@
     to { opacity: 0; transform: scale(1.7); }
 }
 
+@keyframes demo-vanish {
+    from { opacity: 1; }
+    to { opacity: 0; }
+}
+
+@keyframes demo-spin {
+    to { transform: rotate(360deg); }
+}
+
 .demo-anim {
     transform-box: fill-box;
     transform-origin: center;
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .demo-anim {
+    @keyframes demo-vanish {
+    from { opacity: 1; }
+    to { opacity: 0; }
+}
+
+@keyframes demo-spin {
+    to { transform: rotate(360deg); }
+}
+
+.demo-anim {
         animation: none !important;
     }
 }

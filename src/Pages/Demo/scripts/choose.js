@@ -1,7 +1,14 @@
 import ChooseScene, {CHOOSE_STAGE} from "../Choose/ChooseScene";
 
 // 內容照 demo-scripts/choose.md〈劇本(畫面版)〉,不自己發明(決策 31ve4-1 第 7 點、33ve4-1 第 7 點)。
-// 這一輪是粗樣品,只有搶紅包的 A1、A2、A5、A7 四步(決策 33ve4-1 第 10 點 ②)。
+const step = (id, {highlight = false, replayEvery} = {}) => ({
+    id,
+    textId: `demo.choose.step.${id}.text`,
+    sceneId: `demo.choose.step.${id}.scene`,
+    ...(highlight ? {highlightId: `demo.choose.step.${id}.highlight`} : {}),
+    ...(replayEvery ? {replayEvery} : {}),
+})
+
 export const chooseScript = {
     id: "choose",
     nameId: "demo.choose.name",
@@ -13,12 +20,31 @@ export const chooseScript = {
             id: "grab",
             nameId: "demo.choose.scenario.grab.name",
             taglineId: "demo.choose.scenario.grab.tagline",
-            steps: ["A1", "A2", "A5", "A7"].map(id => ({
-                id,
-                textId: `demo.choose.step.${id}.text`,
-                sceneId: `demo.choose.step.${id}.scene`,
-                ...(id === "A5" || id === "A7" ? {highlightId: `demo.choose.step.${id}.highlight`} : {}),
-            })),
+            steps: [
+                step("A1"),
+                step("A2"),
+                step("A3", {highlight: true}),
+                step("A4"),
+                step("A5", {highlight: true}),
+                step("A6", {highlight: true}),
+                // 需求方看樣品時要 A7 能重複看,動畫跑完不用按上一步再下一步(決策 33ve4-1 第 4 點)。
+                step("A7", {highlight: true, replayEvery: 5}),
+                step("A8", {highlight: true}),
+                step("A9"),
+                step("A10", {highlight: true}),
+            ],
+        },
+        {
+            id: "import",
+            nameId: "demo.choose.scenario.import.name",
+            steps: [
+                step("B1"),
+                step("B2"),
+                step("B3"),
+                step("B4", {highlight: true}),
+                step("B5"),
+                step("B6"),
+            ],
         },
     ],
 }

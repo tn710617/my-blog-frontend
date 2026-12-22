@@ -1,4 +1,7 @@
 import React from 'react'
+import fs from 'node:fs'
+import path from 'node:path'
+import {act} from '@testing-library/react'
 import {render, screen, within, fireEvent} from '@testing-library/react'
 import {IntlProvider} from 'react-intl'
 import {BrowserRouter, MemoryRouter, Route, Routes, useLocation} from 'react-router'
@@ -38,6 +41,8 @@ const stepText = () => screen.getByTestId('demo-step-text')
 const nextButton = (locale = 'en') => within(panel()).getByRole('button', {name: messagesOf[locale]['demo.layout.next']})
 const location = () => screen.getByTestId('location').textContent
 const grabSteps = chooseScript.scenarios[0].steps
+const importSteps = chooseScript.scenarios[1].steps
+const importLink = (locale = 'en') => screen.getByRole('link', {name: new RegExp(messagesOf[locale]['demo.choose.scenario.import.name'])})
 
 // 一份與 Choose 無關的假劇本:兩個情境、自己的場景(決策 31ve4-1 第 5 點、33ve4-1 第 3 點)
 function FakeScene({step}) {
@@ -93,7 +98,7 @@ function mockReducedMotion(reduced) {
 
 afterEach(() => resetViewport())
 
-describe('/demo/choose 照劇本演出(這一輪是搶紅包四步粗樣品)', () => {
+describe('/demo/choose 照劇本演出', () => {
     it.each(['en', 'zh-TW'])('%s:按「下一步」走完搶紅包,每一步的說明依序出現,有亮點的那幾步跳出亮點框', (locale) => {
         const messages = messagesOf[locale]
         renderDemo({locale})
@@ -114,52 +119,128 @@ describe('/demo/choose 照劇本演出(這一輪是搶紅包四步粗樣品)', (
         expect(within(panel()).queryByRole('button', {name: messages['demo.layout.next']})).not.toBeInTheDocument()
         fireEvent.click(within(panel()).getByRole('button', {name: messages['demo.layout.restart']}))
         expect(stepText()).toHaveTextContent(messages[grabSteps[0].textId])
+
+        fireEvent.click(importLink(locale))
+        importSteps.forEach((step, index) => {
+            expect(stepText()).toHaveTextContent(messages[step.textId])
+            const highlight = within(panel()).queryByTestId('demo-highlight')
+            if (step.highlightId) expect(highlight).toHaveTextContent(messages[step.highlightId])
+            else expect(highlight).not.toBeInTheDocument()
+            if (index < importSteps.length - 1) fireEvent.click(nextButton(locale))
+        })
     })
 
-    it('樣品四步是劇本畫面版的 A1 產品、A2 問題、A5 排隊區接住、A7 不超發', () => {
-        expect(grabSteps.map(step => step.id)).toEqual(['A1', 'A2', 'A5', 'A7'])
-        expect(grabSteps.filter(step => step.highlightId).map(step => step.id)).toEqual(['A5', 'A7'])
+    it('劇本畫面版的每一步都有:搶紅包 A1~A10、名單匯入 B1~B6,亮點框在劇本有寫的那幾步', () => {
+        expect(grabSteps.map(step => step.id)).toEqual(['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8', 'A9', 'A10'])
+        expect(importSteps.map(step => step.id)).toEqual(['B1', 'B2', 'B3', 'B4', 'B5', 'B6'])
+        expect([...grabSteps, ...importSteps].filter(step => step.highlightId).map(step => step.id))
+            .toEqual(['A3', 'A5', 'A6', 'A7', 'A8', 'A10', 'B4'])
+    })
+
+    it('切到名單匯入:先演這個情境要做什麼(B1)、再演問題(B2),網址記著情境', () => {
+        renderDemo()
+        fireEvent.click(importLink())
+        expect(stepText()).toHaveTextContent(en['demo.choose.step.B1.text'])
+        expect(location()).toBe('/demo/choose?scenario=import')
+        fireEvent.click(nextButton())
+        expect(stepText()).toHaveTextContent(en['demo.choose.step.B2.text'])
+        expect(location()).toBe('/demo/choose?scenario=import&step=2')
     })
 
     it.each(['en', 'zh-TW'])('%s:每一步的說明只有一句,面板裡不再有「A → B → C」流向行', (locale) => {
         renderDemo({locale})
-        grabSteps.forEach((step, index) => {
-            expect(stepText().textContent).toBe(messagesOf[locale][step.textId])
-            expect(stepText().textContent.match(/[。.](?=\s|$)/g) ?? []).toHaveLength(1)
-            expect(panel().textContent).not.toMatch(/→\s*\S+\s*→/)
-            expect(within(panel()).queryByRole('list')).not.toBeInTheDocument()
-            if (index < grabSteps.length - 1) fireEvent.click(nextButton(locale))
+        ;[grabSteps, importSteps].forEach((steps, scenarioIndex) => {
+            if (scenarioIndex === 1) fireEvent.click(importLink(locale))
+            steps.forEach((step, index) => {
+                expect(stepText().textContent).toBe(messagesOf[locale][step.textId])
+                expect(stepText().textContent.match(/[。.](?=\s|$)/g) ?? []).toHaveLength(1)
+                expect(panel().textContent).not.toMatch(/→\s*\S+\s*→/)
+                expect(within(panel()).queryByRole('list')).not.toBeInTheDocument()
+                if (index < steps.length - 1) fireEvent.click(nextButton(locale))
+            })
         })
     })
 
-    it('每一步的部件狀態照劇本:A1 產品圖示、A2 伺服器塞爆、A5 排隊區接住、A7 一台打勾一台打叉', () => {
-        renderDemo()
-        const part = (id) => stage().querySelector(`[data-part="${id}"]`)
+    const part = (id) => stage().querySelector(`[data-part="${id}"]`)
+    const openStep = (stepNumber, scenario) =>
+        renderDemo({path: `/demo/choose?${scenario ? `scenario=${scenario}&` : ''}step=${stepNumber}`})
 
-        expect(stage().querySelector('[data-testid="demo-app-icons"]')).toBeInTheDocument()
-        expect(part('phones')).toHaveAttribute('data-state', 'on')
-        expect(part('server')).toHaveAttribute('data-state', 'dim')
-        expect(part('queue')).toBeNull()
+    it.each([
+        [1, () => {
+            expect(stage().querySelector('[data-testid="demo-app-icons"]')).toBeInTheDocument()
+            expect(part('server')).toHaveAttribute('data-state', 'dim')
+            expect(part('queue')).toBeNull()
+        }],
+        [2, () => {
+            expect(stage().querySelector('[data-server-state="overloaded"]')).toBeInTheDocument()
+            expect(part('queue')).toBeNull()
+        }],
+        [3, () => {
+            expect(part('ws')).toHaveAttribute('data-state', 'on')
+            expect(stage().querySelectorAll('[data-phone-screen="packet"]')).toHaveLength(8)
+        }],
+        [5, () => {
+            expect(part('queue')).toHaveAttribute('data-state', 'on')
+            expect(Number(stage().querySelector('[data-queue-dots]').getAttribute('data-queue-dots'))).toBeGreaterThan(0)
+            expect(stage().querySelector('[data-server-state="overloaded"]')).toBeNull()
+        }],
+        [6, () => {
+            expect(stage().querySelectorAll('[data-check]')).toHaveLength(3)
+            expect(within(stage()).getByTestId('demo-db-counter')).toHaveTextContent('9 left')
+            expect(within(stage()).getByTestId('demo-range-ruler')).toHaveTextContent(en['demo.choose.prop.floor'])
+        }],
+        [7, () => {
+            expect(stage().querySelectorAll('[data-server-state]')).toHaveLength(2)
+            expect(stage().querySelector('[data-badge="win"]')).toBeInTheDocument()
+            expect(stage().querySelector('[data-badge="lose"]')).toBeInTheDocument()
+            expect(within(stage()).getByTestId('demo-db-counter')).toHaveTextContent('1 left')
+            expect(within(stage()).getByTestId('demo-lose-bubble')).toHaveTextContent(en['demo.choose.prop.not_fast_enough'])
+        }],
+        [8, () => {
+            expect(within(stage()).getByTestId('demo-win-bubble')).toHaveTextContent(en['demo.choose.prop.you_got_one'])
+            expect(within(stage()).getByTestId('demo-lose-bubble')).toBeInTheDocument()
+        }],
+        [9, () => expect(within(stage()).getByTestId('demo-win-bubble')).toBeInTheDocument()],
+        [10, () => {
+            expect(within(stage()).getByTestId('demo-db-counter')).toHaveTextContent('0 left')
+            expect(within(stage()).getByTestId('demo-all-gone')).toHaveTextContent(en['demo.choose.prop.all_gone'])
+        }],
+    ])('搶紅包第 %s 步的部件狀態照劇本', (stepNumber, check) => {
+        openStep(stepNumber)
+        check()
+    })
 
-        fireEvent.click(nextButton())
-        expect(stage().querySelector('[data-server-state="overloaded"]')).toBeInTheDocument()
-        expect(part('queue')).toBeNull()
-
-        fireEvent.click(nextButton())
-        expect(part('queue')).toHaveAttribute('data-state', 'on')
-        expect(Number(stage().querySelector('[data-queue-dots]').getAttribute('data-queue-dots'))).toBeGreaterThan(0)
-        expect(stage().querySelector('[data-server-state="overloaded"]')).toBeNull()
-
-        fireEvent.click(nextButton())
-        expect(stage().querySelectorAll('[data-server-state]')).toHaveLength(2)
-        expect(stage().querySelector('[data-badge="win"]')).toBeInTheDocument()
-        expect(stage().querySelector('[data-badge="lose"]')).toBeInTheDocument()
-        expect(within(stage()).getByTestId('demo-db-counter')).toHaveTextContent('1 left')
-        expect(within(stage()).getByTestId('demo-lose-bubble')).toHaveTextContent(en['demo.choose.prop.not_fast_enough'])
+    it.each([
+        [1, () => {
+            expect(part('admin')).toHaveAttribute('data-state', 'on')
+            expect(part('server')).toHaveAttribute('data-state', 'dim')
+            expect(within(stage()).getByTestId('demo-excel')).toBeInTheDocument()
+        }],
+        [2, () => {
+            expect(within(stage()).getByTestId('demo-waiting')).toBeInTheDocument()
+            expect(within(stage()).getByTestId('demo-file-captions')).toHaveTextContent(en['demo.choose.prop.rows'])
+        }],
+        [4, () => {
+            expect(within(stage()).getByTestId('demo-got-it')).toHaveTextContent(en['demo.choose.prop.got_it'])
+            expect(stage().querySelector('[data-lock="closed"]')).toBeInTheDocument()
+            expect(stage().querySelector('[data-testid="demo-waiting"]')).toBeNull()
+        }],
+        [5, () => {
+            expect(within(stage()).getByTestId('demo-db-counter')).toHaveTextContent('3 / 10 batches')
+            expect(within(stage()).getByTestId('demo-error-list')).toBeInTheDocument()
+        }],
+        [6, () => {
+            expect(within(stage()).getByTestId('demo-db-counter')).toHaveTextContent('10 / 10 batches')
+            expect(stage().querySelector('[data-lock="open"]')).toBeInTheDocument()
+            expect(within(stage()).getByTestId('demo-login')).toHaveTextContent(en['demo.choose.prop.login_company'])
+        }],
+    ])('名單匯入第 %s 步的部件狀態照劇本', (stepNumber, check) => {
+        openStep(stepNumber, 'import')
+        check()
     })
 
     it('網址帶第幾步就直接打開那一步;網址的情境或步數不對就從第一步開始', () => {
-        const {unmount} = renderDemo({path: '/demo/choose?step=3'})
+        const {unmount} = renderDemo({path: '/demo/choose?step=5'})
         expect(stepText()).toHaveTextContent(en['demo.choose.step.A5.text'])
         unmount()
         ;['/demo/choose?scenario=nope&step=2', '/demo/choose?step=99', '/demo/choose?step=abc'].forEach(path => {
@@ -189,29 +270,79 @@ describe('動態與輔助工具', () => {
     it('開「減少動態效果」:每一步都沒有流動的小點、沒有掛動畫,但狀態照樣顯示', () => {
         mockReducedMotion(true)
         renderDemo()
-        grabSteps.forEach((step, index) => {
+        const noMotion = () => {
             expect(stage().querySelectorAll('[data-flow-dot]')).toHaveLength(0)
             stage().querySelectorAll('[style]').forEach(el => expect(el.getAttribute('style')).not.toMatch(/animation/))
+        }
+        grabSteps.forEach((step, index) => {
+            noMotion()
+            if (step.id === 'A6') {
+                expect(within(stage()).getAllByText(/left/)).toHaveLength(1)
+                expect(within(stage()).getByTestId('demo-db-counter')).toHaveTextContent('9 left')
+            }
+            if (step.id === 'A7') {
+                expect(stage().querySelector('[data-badge="win"]')).toBeInTheDocument()
+                expect(stage().querySelector('[data-badge="lose"]')).toBeInTheDocument()
+                expect(within(stage()).getByTestId('demo-lose-bubble')).toBeInTheDocument()
+            }
+            if (step.id === 'A10') expect(stage().querySelector('[data-queue-dots]')).toHaveAttribute('data-queue-dots', '0')
             if (index < grabSteps.length - 1) fireEvent.click(nextButton())
         })
-        expect(stage().querySelector('[data-badge="win"]')).toBeInTheDocument()
-        expect(stage().querySelector('[data-badge="lose"]')).toBeInTheDocument()
-        expect(within(stage()).getByTestId('demo-lose-bubble')).toBeInTheDocument()
-        expect(within(stage()).getByTestId('demo-db-counter')).toHaveTextContent('1 left')
+        expect(stage().querySelectorAll('[data-queue-dots] circle')).toHaveLength(0)
+        fireEvent.click(importLink())
+        importSteps.forEach((_, index) => {
+            noMotion()
+            if (index < importSteps.length - 1) fireEvent.click(nextButton())
+        })
     })
 
     // 每一步一句給螢幕閱讀器讀的文字(決策 33ve4-1 第 13 點)
     it.each(['en', 'zh-TW'])('%s:每一步念出「說明 + 畫面」,示意圖的可讀名稱跟著換', (locale) => {
         const messages = messagesOf[locale]
         renderDemo({locale})
-        grabSteps.forEach((step, index) => {
-            const live = stepText().closest('[aria-live]')
-            expect(live).toHaveAttribute('aria-live', 'polite')
-            expect(live).toHaveTextContent(messages[step.textId])
-            expect(within(live).getByTestId('demo-step-scene')).toHaveTextContent(messages[step.sceneId])
-            expect(within(stage()).getByRole('img')).toHaveAttribute('aria-label', messages[step.sceneId])
-            if (index < grabSteps.length - 1) fireEvent.click(nextButton(locale))
+        ;[grabSteps, importSteps].forEach((steps, scenarioIndex) => {
+            if (scenarioIndex === 1) fireEvent.click(importLink(locale))
+            steps.forEach((step, index) => {
+                const live = stepText().closest('[aria-live]')
+                expect(live).toHaveAttribute('aria-live', 'polite')
+                expect(live).toHaveTextContent(messages[step.textId])
+                expect(within(live).getByTestId('demo-step-scene')).toHaveTextContent(messages[step.sceneId])
+                expect(within(stage()).getByRole('img')).toHaveAttribute('aria-label', messages[step.sceneId])
+                if (index < steps.length - 1) fireEvent.click(nextButton(locale))
+            })
         })
+    })
+})
+
+describe('A7 的動畫重複播', () => {
+    // 需求方看樣品時要 A7 能重複看(決策 33ve4-1 第 4 點)
+    afterEach(() => vi.useRealTimers())
+
+    it('停在 A7 時動畫每隔幾秒重頭播一次;別的步驟不重播', () => {
+        vi.useFakeTimers()
+        const a7 = grabSteps.find(step => step.id === 'A7')
+        expect(a7.replayEvery).toBeGreaterThan(0)
+        renderDemo({path: '/demo/choose?step=7'})
+        const first = within(stage()).getByRole('img')
+        expect(first).toHaveAttribute('data-replay-cycle', '0')
+
+        act(() => vi.advanceTimersByTime(a7.replayEvery * 1000))
+        const second = within(stage()).getByRole('img')
+        expect(second).toHaveAttribute('data-replay-cycle', '1')
+        expect(second).not.toBe(first)
+
+        fireEvent.click(nextButton())
+        act(() => vi.advanceTimersByTime(a7.replayEvery * 3000))
+        expect(within(stage()).getByRole('img')).toHaveAttribute('data-replay-cycle', '0')
+        expect(grabSteps.concat(importSteps).filter(step => step.replayEvery).map(step => step.id)).toEqual(['A7'])
+    })
+
+    it('開「減少動態效果」時不重播', () => {
+        vi.useFakeTimers()
+        mockReducedMotion(true)
+        renderDemo({path: '/demo/choose?step=7'})
+        act(() => vi.advanceTimersByTime(20000))
+        expect(within(stage()).getByRole('img')).toHaveAttribute('data-replay-cycle', '0')
     })
 })
 
@@ -260,7 +391,8 @@ describe('共用版型與內容分開', () => {
     })
 
     it('只有一個情境時不畫情境切換', () => {
-        renderDemo()
+        const single = {...fakeScript, scenarios: [fakeScript.scenarios[0]]}
+        renderDemo({path: '/demo/fake', element: <FlowDemo script={single}/>, messages: fakeMessages})
         expect(screen.queryByRole('navigation', {name: en['demo.layout.scenarios_label']})).not.toBeInTheDocument()
     })
 })
@@ -281,18 +413,22 @@ describe('示意聲明與語言', () => {
         if (orientation === 'wide') mockViewport('desktop')
         const {container} = renderDemo()
         const cjk = /[\u3000-\u303f\u3400-\u9fff\uff00-\uffef]/
-        grabSteps.forEach((_, index) => {
-            expect(container.textContent).not.toMatch(cjk)
-            container.querySelectorAll('[aria-label]').forEach(el => expect(el.getAttribute('aria-label')).not.toMatch(cjk))
-            if (index < grabSteps.length - 1) fireEvent.click(nextButton())
+        ;[grabSteps, importSteps].forEach((steps, scenarioIndex) => {
+            if (scenarioIndex === 1) fireEvent.click(importLink())
+            steps.forEach((_, index) => {
+                expect(container.textContent).not.toMatch(cjk)
+                container.querySelectorAll('[aria-label]').forEach(el => expect(el.getAttribute('aria-label')).not.toMatch(cjk))
+                if (index < steps.length - 1) fireEvent.click(nextButton())
+            })
         })
     })
 
     it('劇本與場景用到的每個字在中英兩份語系檔都有', () => {
-        const ids = [chooseScript.nameId,
-            'demo.choose.node.host', 'demo.choose.node.phones', 'demo.choose.node.queue', 'demo.choose.node.server',
-            'demo.choose.node.db', 'demo.choose.node.ws',
-            'demo.choose.prop.start', 'demo.choose.prop.packets_left', 'demo.choose.prop.not_fast_enough']
+        const sceneDir = path.resolve(__dirname, '../Choose')
+        const sceneIds = fs.readdirSync(sceneDir)
+            .flatMap(file => [...fs.readFileSync(path.join(sceneDir, file), 'utf8').matchAll(/"(demo\.choose\.[\w.]+)"/g)].map(match => match[1]))
+        expect(sceneIds.length).toBeGreaterThan(20)
+        const ids = [chooseScript.nameId, ...sceneIds]
         chooseScript.scenarios.forEach(scenario => {
             ids.push(scenario.nameId)
             if (scenario.taglineId) ids.push(scenario.taglineId)
@@ -348,6 +484,20 @@ describe('手機與電腦的版面', () => {
         expect(svg.getAttribute('class')).toMatch(/\bh-full\b/)
         expect(stage().compareDocumentPosition(panel()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
         expect(panel().className).not.toMatch(/\b(absolute|fixed)\b/)
+    })
+
+    it('手機寬情境膠囊一排左右滑,切情境時選中的那顆捲進畫面', () => {
+        const scrolled = []
+        Element.prototype.scrollIntoView = function () { scrolled.push(this) }
+        try {
+            renderDemo()
+            fireEvent.click(importLink())
+            expect(scrolled.at(-1)).toBe(importLink())
+            expect(importLink()).toHaveAttribute('aria-current', 'page')
+            expect(importLink().closest('ul').className).toMatch(/overflow-x-auto/)
+        } finally {
+            delete Element.prototype.scrollIntoView
+        }
     })
 
     it('電腦寬:示意圖換成左→右的橫向排法', () => {
