@@ -98,12 +98,12 @@ beforeEach(() => {
     )
 })
 
-const renderAbout = (locale = 'en') => {
+const renderAbout = (locale = 'en', path = '/about') => {
     const queryClient = new QueryClient({defaultOptions: {queries: {retry: false}}})
     return render(
         <IntlProvider locale={locale} messages={locale === 'en' ? en : zhTW}>
             <QueryClientProvider client={queryClient}>
-                <MemoryRouter initialEntries={['/about']}>
+                <MemoryRouter initialEntries={[path]}>
                     <Routes>
                         <Route path="/about" element={<About/>}/>
                     </Routes>
@@ -114,6 +114,10 @@ const renderAbout = (locale = 'en') => {
 }
 
 const section = (id) => document.getElementById(id)
+// 有 demo 的卡裡有好幾個連結,開文章的是第一個(圖與標題),決策 31ve4-1 第 6 點
+const portfolioCards = () => Array.from(section('portfolio').querySelectorAll('[data-portfolio-card]'))
+const articleHref = (card) => (card.matches('a') ? card : within(card).getAllByRole('link')[0]).getAttribute('href')
+const cardTitled = (title) => portfolioCards().find(card => within(card).getByRole('heading').textContent === title)
 
 describe('About page', () => {
     it('shows every section without any click, and has no show/hide toggle', async () => {
@@ -263,13 +267,13 @@ describe('About page', () => {
     ])('%s: portfolio gains the two AI cards, each with an image and linking to its article', (locale, ids) => {
         renderAbout(locale)
 
-        const cards = within(section('portfolio')).getAllByRole('link')
+        const cards = portfolioCards()
         expect(cards).toHaveLength(7 + 2)
-        const hrefs = cards.map(card => card.getAttribute('href'))
+        const hrefs = cards.map(articleHref)
         expect(hrefs).toContain(`/single-post?post_id=${ids.platform}`)
         expect(hrefs).toContain(`/single-post?post_id=${ids.workflow}`)
         ;[ids.platform, ids.workflow].forEach(id => {
-            const card = cards.find(c => c.getAttribute('href') === `/single-post?post_id=${id}`)
+            const card = cards.find(c => articleHref(c) === `/single-post?post_id=${id}`)
             expect(within(card).getByRole('img').getAttribute('src')).toBeTruthy()
         })
     })
@@ -282,8 +286,7 @@ describe('About page', () => {
         renderAbout(locale)
 
         const portfolio = section('portfolio')
-        const cards = within(portfolio).getAllByRole('link')
-        expect(cards).toHaveLength(9)
+        expect(portfolioCards()).toHaveLength(9)
         const card = within(portfolio).getByRole('heading', {name: 'Agent All'}).closest('a')
         expect(card).toHaveAttribute('href', `/single-post?post_id=${postId}`)
         expect(screen.queryByText(/AI agent 維運平台/)).not.toBeInTheDocument()
@@ -301,7 +304,7 @@ describe('About page', () => {
             summary: '邀請制的私人文字與檔案分享站:passkey 登入,多裝置、多房間即時同步,關掉網頁也收得到推播。',
         },
     }
-    const fourthCard = () => within(section('portfolio')).getAllByRole('link')[3]
+    const fourthCard = () => portfolioCards()[3]
 
     it.each(['en', 'zh-TW'])('%s: the fourth card is still PGCS, linking to its article, told as the current product', (locale) => {
         renderAbout(locale)
@@ -338,15 +341,57 @@ describe('About page', () => {
     it('portfolio has one card per project, each with a sentence and tech tags, linking to its article', () => {
         renderAbout('en')
 
-        const cards = within(section('portfolio')).getAllByRole('link')
+        const cards = portfolioCards()
         expect(cards).toHaveLength(portfolioData.en.length)
         cards.forEach((card, index) => {
             const project = portfolioData.en[index]
-            expect(card).toHaveAttribute('href', `/single-post?post_id=${project.post_id}`)
+            expect(articleHref(card)).toBe(`/single-post?post_id=${project.post_id}`)
             expect(within(card).getByText(project.summary)).toBeInTheDocument()
             expect(project.tags.length).toBeGreaterThan(0)
             project.tags.forEach(tag => expect(within(card).getByText(tag)).toBeInTheDocument())
         })
+    })
+
+    // 決策 31ve4-1 第 6 點:有 demo 的卡底部並排「看 demo」「讀文章」,圖與標題仍開文章;沒有 demo 的卡維持整張一個連結
+    it.each([
+        ['en', 422],
+        ['zh-TW', 421],
+    ])('%s: the Choose card has "view demo" to /demo/choose beside "read the article"; picture and title still open the article', (locale, postId) => {
+        renderAbout(locale)
+        const messages = locale === 'en' ? en : zhTW
+        const card = cardTitled('Choose')
+
+        expect(card.matches('a')).toBe(false)
+        expect(within(card).getByRole('link', {name: messages['about.portfolio.view_demo']})).toHaveAttribute('href', '/demo/choose')
+        expect(within(card).getByRole('link', {name: new RegExp(messages['about.portfolio.read_article'])}))
+            .toHaveAttribute('href', `/single-post?post_id=${postId}`)
+        const titleLink = within(card).getByRole('heading', {name: 'Choose'}).closest('a')
+        expect(titleLink).toHaveAttribute('href', `/single-post?post_id=${postId}`)
+        expect(within(titleLink).getByRole('img')).toBeInTheDocument()
+    })
+
+    it.each(['en', 'zh-TW'])('%s: the LearnOrDie Blog card has no "view demo" and is still one link to its article', (locale) => {
+        renderAbout(locale)
+        const messages = locale === 'en' ? en : zhTW
+        const card = cardTitled('LearnOrDie Blog')
+
+        expect(within(card).queryByText(messages['about.portfolio.view_demo'])).not.toBeInTheDocument()
+        expect(card.matches('a')).toBe(true)
+        expect(within(section('portfolio')).getAllByRole('link', {name: messages['about.portfolio.view_demo']})).toHaveLength(1)
+    })
+
+    it('opening /about#portfolio scrolls the portfolio section into view', () => {
+        const scrolled = []
+        const original = Element.prototype.scrollIntoView
+        Element.prototype.scrollIntoView = function () {
+            scrolled.push(this.id)
+        }
+        try {
+            renderAbout('en', '/about#portfolio')
+            expect(scrolled).toContain('portfolio')
+        } finally {
+            Element.prototype.scrollIntoView = original
+        }
     })
 
     it('skills are static groups of clickable tags leading to that tag\'s articles, without counts', async () => {
