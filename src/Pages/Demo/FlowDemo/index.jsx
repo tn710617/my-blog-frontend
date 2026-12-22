@@ -1,40 +1,43 @@
-import {useEffect, useRef} from "react";
 import {useIntl} from "react-intl";
 import {Link} from "react-router";
 import usePageMeta from "../../../hooks/usePageMeta";
+import useIsDesktop from "../../../hooks/useIsDesktop";
 import useDemoStep from "./useDemoStep";
-import DemoDiagram from "./DemoDiagram";
+import useReducedMotion from "./useReducedMotion";
+import {DemoMotionContext} from "./motion";
 import StepPanel from "./StepPanel";
-import {FOCUS_RING, TEXT_LINK_CLASS} from "./demoClass";
+import {FOCUS_RING} from "./demoClass";
 
-// 七張 demo 共用這個版型,每張只給一份劇本資料、不改這裡;示意聲明寫在這裡、不放進劇本(決策 31ve4-1 第 4、5 點)。
+// 共用版型只承載不因專案而異的那一層,舞台裡畫什麼由劇本的 Scene 決定(決策 33ve4-1 第 3 點)。
+// 手機寬整頁佔滿頁首與底部導覽之間,舞台縮放到剩下的高度,整張圖一個畫面放得下、不用捲(決策 33ve4-1 第 9 點)。
 export default function FlowDemo({script}) {
     const intl = useIntl()
     const t = (id, values) => intl.formatMessage({id}, values)
     const {scenario, stepIndex, step, goToStep, searchFor} = useDemoStep(script)
+    const isDesktop = useIsDesktop()
+    const reduced = useReducedMotion()
     const project = t(script.nameId)
     const title = t("demo.layout.page_title", {project})
     usePageMeta(title)
     const postId = script.articlePostIds[intl.locale] ?? script.articlePostIds.en
-    const scrollerRef = useRef(null)
-
-    useEffect(() => {
-        const scroller = scrollerRef.current
-        if (!scroller || scroller.scrollHeight <= scroller.clientHeight) return
-        const first = scroller.querySelector('[data-active="true"]')
-        if (!first) return
-        const offset = first.getBoundingClientRect().top - scroller.getBoundingClientRect().top
-        scroller.scrollTop += offset - 8
-    }, [scenario.id, stepIndex])
+    const orientation = isDesktop ? "wide" : "tall"
+    const {width, height} = script.stage[orientation]
+    const Scene = script.Scene
 
     return (
         <div data-testid={"demo-page"}
              className={"mx-auto flex w-full max-w-6xl flex-col gap-2 px-3 pt-2 h-[calc(100dvh-3.5rem-56px-env(safe-area-inset-top)-env(safe-area-inset-bottom))] lg:h-auto lg:gap-5 lg:px-6 lg:py-8"}>
             <p role={"note"}
-               className={"shrink-0 rounded-lg border border-amber-200 bg-amber-50 px-3 py-1 text-xs leading-snug text-amber-900 lg:py-2 lg:text-sm"}>
+               className={"shrink-0 rounded-lg border border-amber-200 bg-amber-50 px-3 py-1 text-[11px] leading-snug text-amber-900 lg:py-2 lg:text-sm"}>
                 {t("demo.layout.disclaimer")}
             </p>
-            <h1 className={"shrink-0 text-lg font-bold leading-tight text-gray-900 lg:text-3xl"}>{title}</h1>
+            <div className={"flex shrink-0 items-center gap-1"}>
+                <Link to={"/about#portfolio"} aria-label={t("demo.layout.back_to_portfolio")}
+                      className={`-ml-2 inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-xl text-gray-700 select-none transition hover:bg-gray-100 active:scale-95 active:bg-gray-200 ${FOCUS_RING}`}>
+                    <span aria-hidden={true}>←</span>
+                </Link>
+                <h1 className={"text-lg font-bold leading-tight text-gray-900 lg:text-3xl"}>{title}</h1>
+            </div>
             {script.scenarios.length > 1 && (
                 <nav aria-label={t("demo.layout.scenarios_label")} className={"shrink-0"}>
                     <ul className={"grid grid-cols-2 gap-2 lg:flex"}>
@@ -49,10 +52,10 @@ export default function FlowDemo({script}) {
                                                   ? "border-gray-800 bg-gray-800 text-white hover:bg-gray-700 active:bg-gray-900"
                                                   : "border-gray-200 bg-white text-gray-700 hover:border-gray-400 active:bg-gray-100"
                                           }`}>
-                                            <span className={"text-[13px] font-bold leading-tight lg:text-sm"}>{t(s.nameId)}</span>
-                                            {s.taglineId && (
-                                                <span className={`text-xs leading-tight ${current ? "text-gray-300" : "text-gray-500"}`}>{t(s.taglineId)}</span>
-                                            )}
+                                        <span className={"text-[13px] font-bold leading-tight lg:text-sm"}>{t(s.nameId)}</span>
+                                        {s.taglineId && (
+                                            <span className={`text-xs leading-tight ${current ? "text-gray-300" : "text-gray-500"}`}>{t(s.taglineId)}</span>
+                                        )}
                                     </Link>
                                 </li>
                             )
@@ -61,18 +64,19 @@ export default function FlowDemo({script}) {
                 </nav>
             )}
             <div className={"flex min-h-0 flex-1 flex-col gap-2 lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start lg:gap-6"}>
-                <div ref={scrollerRef} className={"flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain lg:overflow-visible"}>
-                    <DemoDiagram script={script} scenario={scenario} step={step}/>
-                    <div className={"flex flex-wrap gap-x-6 px-1"}>
-                        <Link to={`/single-post?post_id=${postId}`} className={TEXT_LINK_CLASS}>
-                            {t("demo.layout.read_article")}
-                        </Link>
-                        <Link to={"/about#portfolio"} className={TEXT_LINK_CLASS}>
-                            {t("demo.layout.back_to_portfolio")}
-                        </Link>
-                    </div>
-                </div>
-                <StepPanel script={script} scenario={scenario} stepIndex={stepIndex} step={step} goToStep={goToStep}/>
+                <section aria-label={t("demo.layout.diagram_label")} data-testid={"demo-stage"}
+                         className={"min-h-0 flex-1 rounded-xl bg-white p-1 shadow-lg lg:flex-none lg:p-4"}>
+                    <DemoMotionContext.Provider value={{reduced}}>
+                        <svg key={`${scenario.id}-${step.id}-${orientation}`}
+                             viewBox={`0 0 ${width} ${height}`} preserveAspectRatio={"xMidYMid meet"}
+                             role={"img"} aria-label={t(step.sceneId)}
+                             className={"block h-full w-full lg:h-auto"}>
+                            <Scene step={step} orientation={orientation}/>
+                        </svg>
+                    </DemoMotionContext.Provider>
+                </section>
+                <StepPanel scenario={scenario} stepIndex={stepIndex} step={step} goToStep={goToStep}
+                           articleHref={`/single-post?post_id=${postId}`}/>
             </div>
         </div>
     )

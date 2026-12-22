@@ -1,0 +1,38 @@
+@keyframes demo-fly {
+    0% { transform: translate(0, 0); opacity: 0; }
+    12% { opacity: 1; }
+    88% { opacity: 1; }
+    100% { transform: translate(var(--demo-dx), var(--demo-dy)); opacity: 0; }
+}
+
+@keyframes demo-appear {
+    from { opacity: 0; transform: scale(0.6); }
+    to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes demo-shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-3px); }
+    75% { transform: translateX(3px); }
+}
+
+@keyframes demo-bob {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-5px); }
+}
+
+@keyframes demo-tap {
+    from { opacity: 0.8; transform: scale(0.7); }
+    to { opacity: 0; transform: scale(1.7); }
+}
+
+.demo-anim {
+    transform-box: fill-box;
+    transform-origin: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .demo-anim {
+        animation: none !important;
+    }
+}

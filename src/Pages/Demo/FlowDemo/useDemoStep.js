@@ -1,5 +1,6 @@
 import {useSearchParams} from "react-router";
 
+// 情境切換是連結、留一筆瀏覽紀錄;上一步 / 下一步只換網址的 step、不多記,上一頁直接離開 demo(決策 33ve4-1 第 11 點)。
 export default function useDemoStep(script) {
     const [searchParams, setSearchParams] = useSearchParams()
 
@@ -19,7 +20,7 @@ export default function useDemoStep(script) {
         return query ? `?${query}` : ""
     }
 
-    const goToStep = (index) => setSearchParams(new URLSearchParams(searchFor(scenario.id, index)))
+    const goToStep = (index) => setSearchParams(new URLSearchParams(searchFor(scenario.id, index)), {replace: true})
 
     return {scenario, stepIndex, step: scenario.steps[stepIndex], goToStep, searchFor}
 }
