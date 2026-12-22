@@ -277,6 +277,7 @@ describe('照片在按「儲存」之後才進主機(決策 23vsz-1 第 11、12 
         await waitFor(() => expect(thumbnails(sheet)).toHaveLength(2))
         expect(writes).toEqual([])
 
+        await waitFor(() => expect(within(sheet).getByRole('button', {name: zh['travel_pins.form.save_button']})).toBeEnabled())
         fireEvent.click(within(sheet).getByRole('button', {name: zh['travel_pins.form.save_button']}))
 
         await waitFor(() => expect(writes).toHaveLength(1))
@@ -313,6 +314,7 @@ describe('照片在按「儲存」之後才進主機(決策 23vsz-1 第 11、12 
         pickPhotos(sheet, [plainJpeg()])
         await waitFor(() => expect(thumbnails(sheet)).toHaveLength(3))
 
+        await waitFor(() => expect(within(sheet).getByRole('button', {name: zh['travel_pins.form.update_button']})).toBeEnabled())
         fireEvent.click(within(sheet).getByRole('button', {name: zh['travel_pins.form.update_button']}))
 
         await waitFor(() => expect(writes).toHaveLength(1))
@@ -352,6 +354,7 @@ describe('從照片讀拍攝地點與時間,問要不要套用(決策 24vsz-1 �
         openMore(sheet)
         expect(sheet.querySelector('#pin-visited-at')).toHaveValue('2024-04-03')
 
+        await waitFor(() => expect(within(sheet).getByRole('button', {name: zh['travel_pins.form.save_button']})).toBeEnabled())
         fireEvent.click(within(sheet).getByRole('button', {name: zh['travel_pins.form.save_button']}))
 
         await waitFor(() => expect(writes).toHaveLength(1))
@@ -369,6 +372,7 @@ describe('從照片讀拍攝地點與時間,問要不要套用(決策 24vsz-1 �
         await waitFor(() => expect(thumbnails(sheet)).toHaveLength(1))
 
         fireEvent.click(within(prompt).getByRole('button', {name: '不用'}))
+        await waitFor(() => expect(within(sheet).getByRole('button', {name: zh['travel_pins.form.save_button']})).toBeEnabled())
         fireEvent.click(within(sheet).getByRole('button', {name: zh['travel_pins.form.save_button']}))
 
         await waitFor(() => expect(writes).toHaveLength(1))
@@ -383,6 +387,7 @@ describe('從照片讀拍攝地點與時間,問要不要套用(決策 24vsz-1 �
         fireEvent.click(within(await within(sheet).findByTestId('photo-info-prompt')).getByRole('button', {name: '用'}))
         await waitFor(() => expect(thumbnails(sheet)).toHaveLength(4))
 
+        await waitFor(() => expect(within(sheet).getByRole('button', {name: zh['travel_pins.form.update_button']})).toBeEnabled())
         fireEvent.click(within(sheet).getByRole('button', {name: zh['travel_pins.form.update_button']}))
 
         await waitFor(() => expect(writes).toHaveLength(1))
