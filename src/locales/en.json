@@ -653,7 +653,7 @@
   "demo.choose.node.ws": "Real-time push (WebSocket)",
   "demo.choose.mark.whole_room": "Whole room",
   "demo.choose.mark.tapping": "Tapping away",
-  "demo.choose.mark.bypassed": "Bypassed",
+  "demo.choose.mark.bypassed": "Skips the server",
   "demo.choose.mark.only_that_person": "Only to that person",
   "demo.choose.mark.emptied": "Emptied",
   "demo.choose.mark.import_locked": "Import locked",

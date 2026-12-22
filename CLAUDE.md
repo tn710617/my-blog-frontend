@@ -263,4 +263,4 @@ Vitest 設定在 `vite.config.js` 的 `test` 區塊（`globals:true`、`environm
 - TypeScript 設定寬鬆（`strict:false`），JSX 用 `react-jsx`。Tailwind content 掃 `./src/**/*.{js,jsx,ts,tsx}`，自訂 `.no-scrollbar`。
 
 ## commit 訊息
-commit 訊息依 dispatch-flow plugin 的規矩，不加 AI 署名。
+commit 訊息依 dispatch-flow plugin 的規矩。
