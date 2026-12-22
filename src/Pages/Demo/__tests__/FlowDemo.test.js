@@ -317,13 +317,18 @@ describe('動態與輔助工具', () => {
     })
 })
 
-describe('A7 的動畫重複播', () => {
+describe('一連串照順序發生的步驟,動畫重複播', () => {
     afterEach(() => vi.useRealTimers())
 
-    it('停在 A7 時動畫每隔幾秒重頭播一次;別的步驟不重播', () => {
+    it('哪幾步重播:A3、A6~A10、B4~B6,每 5 秒一次', () => {
+        const replaying = grabSteps.concat(importSteps).filter(step => step.replayEvery)
+        expect(replaying.map(step => step.id)).toEqual(['A3', 'A6', 'A7', 'A8', 'A9', 'A10', 'B4', 'B5', 'B6'])
+        replaying.forEach(step => expect(step.replayEvery).toBe(5))
+    })
+
+    it('停在 A7 時動畫每隔幾秒重頭播一次;換一步從頭算', () => {
         vi.useFakeTimers()
         const a7 = grabSteps.find(step => step.id === 'A7')
-        expect(a7.replayEvery).toBeGreaterThan(0)
         renderDemo({path: '/demo/choose?step=7'})
         const first = within(stage()).getByRole('img')
         expect(first).toHaveAttribute('data-replay-cycle', '0')
@@ -334,9 +339,15 @@ describe('A7 的動畫重複播', () => {
         expect(second).not.toBe(first)
 
         fireEvent.click(nextButton())
-        act(() => vi.advanceTimersByTime(a7.replayEvery * 3000))
         expect(within(stage()).getByRole('img')).toHaveAttribute('data-replay-cycle', '0')
-        expect(grabSteps.concat(importSteps).filter(step => step.replayEvery).map(step => step.id)).toEqual(['A7'])
+    })
+
+    it('沒設 replayEvery 的步驟不重播', () => {
+        vi.useFakeTimers()
+        expect(grabSteps.find(step => step.id === 'A5').replayEvery).toBeUndefined()
+        renderDemo({path: '/demo/choose?step=5'})
+        act(() => vi.advanceTimersByTime(20000))
+        expect(within(stage()).getByRole('img')).toHaveAttribute('data-replay-cycle', '0')
     })
 
     it('開「減少動態效果」時不重播', () => {
