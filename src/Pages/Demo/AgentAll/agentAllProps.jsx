@@ -364,7 +364,7 @@ export function PillButton({x, y, w, h, label, font, tone = "primary", tapAt, te
     return (
         <g data-testid={testId}>
             <rect x={x} y={y} width={w} height={h} rx={Math.min(h / 2, font)} fill={look.fill} stroke={look.stroke} strokeWidth={1.2}/>
-            <text x={x + w / 2} y={top} dy={"0.35em"} textAnchor={"middle"} fontSize={font} fontWeight={700} fill={look.text}>
+            <text x={x + w / 2} y={top} textAnchor={"middle"} fontSize={font} fontWeight={700} fill={look.text}>
                 {rows.map((row, index) => <tspan key={index} x={x + w / 2} dy={index === 0 ? "0.35em" : font * 1.15}>{row}</tspan>)}
             </text>
             {tapAt !== undefined && !reduced && (

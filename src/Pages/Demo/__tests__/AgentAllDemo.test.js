@@ -213,6 +213,9 @@ describe('會計情境每一步的部件狀態照劇本', () => {
         expect(byTestId('demo-ai-scan')).toBeInTheDocument()
         expect(byTestId('demo-ai-comment')).toBeInTheDocument()
         expectWrapped(byTestId('demo-submit-anyway'), en['demo.agent_all.prop.submit_anyway'])
+        const text = byTestId('demo-submit-anyway').querySelector('text')
+        const shifts = [text, ...text.querySelectorAll('tspan')].filter(el => el.getAttribute('dy') === '0.35em')
+        expect(shifts).toHaveLength(1)
         const laptop = part('laptop')
         expect(laptop).toHaveAttribute('data-state', 'on')
         expect(within(laptop).getByTestId('demo-voucher')).toBeInTheDocument()
@@ -329,6 +332,17 @@ describe('問答情境每一步的部件狀態照劇本', () => {
         expect(byTestId('demo-db-link')).toBeInTheDocument()
         expect(within(part('guide')).getByTestId('demo-guide')).toBeInTheDocument()
         expect(part('guide')).toHaveTextContent(en['demo.agent_all.node.guide'])
+    })
+
+    it.each([3, 4, 5])('Q%i 資料庫的連線接在亮起的「接公司資料」那一格正下方,不是別格底下', (stepNumber) => {
+        open('qa', stepNumber)
+        const block = stage().querySelector('[data-module="data"] rect')
+        const blockMid = Number(block.getAttribute('x')) + Number(block.getAttribute('width')) / 2
+        const [start, bend] = byTestId('demo-db-link').querySelector('polyline').getAttribute('points').split(' ')
+            .map(point => point.split(',').map(Number))
+        expect(start[0]).toBeCloseTo(blockMid, 5)
+        expect(bend[0]).toBeCloseTo(blockMid, 5)
+        expect(bend[1]).toBeGreaterThanOrEqual(start[1])
     })
 
     it('Q4 一句話問:LINE 對話送出問題,AI 翻開說明書寫下查詢單,小點去資料庫再回來', () => {

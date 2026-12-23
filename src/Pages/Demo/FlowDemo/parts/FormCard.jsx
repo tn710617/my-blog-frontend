@@ -1,9 +1,9 @@
 import {animationStyle, useDemoMotion} from "../motion";
 
 // 減少動態時欄位直接停在填好的樣子(決策 33ve4-1 第 4 點)。
-export default function FormCard({x, y, w, fields, rowH, fontSize, mark, fillColor = "#c7d2fe", askDelay = 0, askFillDelay = 0}) {
+export default function FormCard({x, y, w, fields, rowH, fontSize, mark, fillColor = "#c7d2fe", askDelay = 0, askFillDelay = 0, labelShare = 0.42}) {
     const {reduced} = useDemoMotion()
-    const labelW = w * 0.42
+    const labelW = w * labelShare
     const pad = rowH * 0.18
     return (
         <g data-testid={"demo-form"}>

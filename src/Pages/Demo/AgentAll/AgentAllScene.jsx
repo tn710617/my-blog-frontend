@@ -240,7 +240,7 @@ export default function AgentAllScene({step, orientation}) {
                           h={phoneScreen.w * 0.42} kind={"paper"} testId={"demo-proof"}/>
             )}
             {formFields && (
-                <FormCard {...formBox} y={formTop} fields={formFields} rowH={formRowH} fontSize={formFont} mark={aiMark}
+                <FormCard {...formBox} y={formTop} fields={formFields} rowH={formRowH} fontSize={formFont} mark={aiMark} labelShare={0.5}
                           askDelay={C4_TIMING.ask} askFillDelay={C4_TIMING.askFill}/>
             )}
             {id === "L2" && leaveTypeDropdown()}
@@ -416,9 +416,11 @@ export default function AgentAllScene({step, orientation}) {
     }
 
     const dbTop = [g.db.cx, g.db.cy - g.db.h / 2]
-    const baseRight = [g.platform.base.x + g.platform.base.w * 0.92, g.platform.base.y + g.platform.base.h]
     const guideAt = [g.guide.cx, g.guide.cy]
     const dataBlock = blockCenter(g, "data")
+    const labelFont = g.platform.blocks.font
+    const underData = [dataBlock[0], g.platform.moduleLabelY + labelFont * 1.8]
+    const elbow = [dataBlock[0], Math.max(underData[1], g.guide.cy)]
     const qaBlock = blockCenter(g, "qa")
 
     return (
@@ -430,7 +432,7 @@ export default function AgentAllScene({step, orientation}) {
             {(id === "Q3" || id === "Q4" || id === "Q5") && (
                 <g data-testid={"demo-db-link"} className={"demo-anim"} style={id === "Q3" ? appearAt(Q3_TIMING.line) : undefined}
                    opacity={id === "Q5" ? 0.3 : 1}>
-                    <polyline points={[baseRight, guideAt, dbTop].map(point => point.join(",")).join(" ")} fill={"none"} stroke={"#6366f1"}
+                    <polyline points={[underData, elbow, guideAt, dbTop].map(point => point.join(",")).join(" ")} fill={"none"} stroke={"#6366f1"}
                               strokeWidth={2} strokeDasharray={"5 4"}/>
                 </g>
             )}
