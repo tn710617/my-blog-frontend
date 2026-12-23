@@ -3,13 +3,14 @@
     {
       "title": "Agent All",
       "imageUrl": "/portfolio/ai-agent-platform.svg",
-      "post_id": 668,
-      "summary": "參與打造的 AI 平台:讓 AI 用自然語言查各地結構不同的資料,以唯讀連線、分層防線與人確認守住安全。",
+      "post_id": 680,
+      "demo": "/demo/agent-all",
+      "summary": "參與打造的 AI 原生企業平台:問答、人事、會計等模組由 AI 協助每個流程環節,最終決定權留在使用者手上。",
       "tags": [
-        "AI Agent",
+        "AI Native",
         "Human-in-the-Loop",
-        "Outbound-only Gateway",
-        "Audit Log"
+        "LLM Agent",
+        "RPA"
       ]
     },
     {
@@ -114,13 +115,14 @@
     {
       "title": "Agent All",
       "imageUrl": "/portfolio/ai-agent-platform.svg",
-      "post_id": 669,
-      "summary": "An AI platform I helped build: AI answers natural-language questions over differently structured data at many sites, kept safe by read-only access, layered defenses and human confirmation.",
+      "post_id": 681,
+      "demo": "/demo/agent-all",
+      "summary": "An AI-native enterprise platform I helped build: AI assists every step in modules like Q&A, HR and accounting, while the final decision stays with the user.",
       "tags": [
-        "AI Agent",
+        "AI Native",
         "Human-in-the-Loop",
-        "Outbound-only Gateway",
-        "Audit Log"
+        "LLM Agent",
+        "RPA"
       ]
     },
     {

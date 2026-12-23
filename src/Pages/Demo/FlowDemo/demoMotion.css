@@ -35,6 +35,11 @@
     to { transform: rotate(360deg); }
 }
 
+@keyframes demo-ask-flash {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.15; }
+}
+
 .demo-anim {
     transform-box: fill-box;
     transform-origin: center;

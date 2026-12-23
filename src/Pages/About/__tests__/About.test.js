@@ -262,8 +262,8 @@ describe('About page', () => {
 
     // 決策 18-1 第 7 點:作品集多兩張 AI 卡(上線前 7 張),點進去是各自那一語系的文章(票 19)
     it.each([
-        ['en', {platform: 669, workflow: 663}],
-        ['zh-TW', {platform: 668, workflow: 662}],
+        ['en', {platform: 681, workflow: 663}],
+        ['zh-TW', {platform: 680, workflow: 662}],
     ])('%s: portfolio gains the two AI cards, each with an image and linking to its article', (locale, ids) => {
         renderAbout(locale)
 
@@ -278,11 +278,11 @@ describe('About page', () => {
         })
     })
 
-    // 決策 30vsz-1 第 1、5 點:AI 平台卡中英都叫 Agent All,除了名字什麼都沒變
+    // 決策 30vsz-1 第 1、5 點:AI 平台卡中英都叫 Agent All;決策 34ve4-1 第 11 點起連到產品總覽
     it.each([
-        ['en', 669],
-        ['zh-TW', 668],
-    ])('%s: the AI platform card is named Agent All, still links to its article, and the portfolio is still nine cards', (locale, postId) => {
+        ['en', 681],
+        ['zh-TW', 680],
+    ])('%s: the AI platform card is named Agent All, links to the product overview, and the portfolio is still nine cards', (locale, postId) => {
         renderAbout(locale)
 
         const portfolio = section('portfolio')
@@ -377,7 +377,50 @@ describe('About page', () => {
 
         expect(within(card).queryByText(messages['about.portfolio.view_demo'])).not.toBeInTheDocument()
         expect(card.matches('a')).toBe(true)
-        expect(within(section('portfolio')).getAllByRole('link', {name: messages['about.portfolio.view_demo']})).toHaveLength(1)
+        expect(within(section('portfolio')).getAllByRole('link', {name: messages['about.portfolio.view_demo']})).toHaveLength(2)
+    })
+
+    // 決策 34ve4-1 第 11、12 點:Agent All 卡連產品總覽、帶「看 demo」,介紹句與標籤照劇本〈作品卡〉
+    const agentAll = {
+        en: {
+            postId: 681,
+            summary: 'An AI-native enterprise platform I helped build: AI assists every step in modules like Q&A, HR and accounting, while the final decision stays with the user.',
+        },
+        'zh-TW': {
+            postId: 680,
+            summary: '參與打造的 AI 原生企業平台:問答、人事、會計等模組由 AI 協助每個流程環節,最終決定權留在使用者手上。',
+        },
+    }
+
+    it.each(['en', 'zh-TW'])('%s: the Agent All card has "view demo" to /demo/agent-all beside "read the article" to the overview, with its sentence and four tags', (locale) => {
+        renderAbout(locale)
+        const messages = locale === 'en' ? en : zhTW
+        const {postId, summary} = agentAll[locale]
+        const card = cardTitled('Agent All')
+
+        expect(card.matches('a')).toBe(false)
+        expect(within(card).getByRole('link', {name: messages['about.portfolio.view_demo']})).toHaveAttribute('href', '/demo/agent-all')
+        expect(within(card).getByRole('link', {name: new RegExp(messages['about.portfolio.read_article'])}))
+            .toHaveAttribute('href', `/single-post?post_id=${postId}`)
+        const titleLink = within(card).getByRole('heading', {name: 'Agent All'}).closest('a')
+        expect(titleLink).toHaveAttribute('href', `/single-post?post_id=${postId}`)
+        expect(card.textContent).toContain(summary)
+        expect(within(card).getAllByRole('listitem').map(item => item.textContent)).toEqual(['AI Native', 'Human-in-the-Loop', 'LLM Agent', 'RPA'])
+    })
+
+    it('the Agent All card shows the same in-site picture in both languages, and that picture has no text in it', () => {
+        const pictureSrc = (locale) => {
+            const {unmount} = renderAbout(locale)
+            const src = within(cardTitled('Agent All')).getByRole('img').getAttribute('src')
+            unmount()
+            return src
+        }
+
+        const src = pictureSrc('en')
+        expect(pictureSrc('zh-TW')).toBe(src)
+        expect(src).toBe('/portfolio/ai-agent-platform.svg')
+        const svg = fs.readFileSync(path.resolve(__dirname, '../../../../public', src.slice(1)), 'utf8')
+        expect(svg).not.toMatch(/<text\b/)
     })
 
     it('opening /about#portfolio scrolls the portfolio section into view', () => {
