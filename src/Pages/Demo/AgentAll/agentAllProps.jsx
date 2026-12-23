@@ -136,14 +136,50 @@ export function Robot({cx, cy, s, walkFrom}) {
     )
 }
 
+export const TYPING_BEAT = 0.5
+
 export function TypingHand({cx, cy, s}) {
     const {reduced} = useDemoMotion()
+    const kbW = s * 1.4
+    const kbH = s * 0.5
+    const kbX = cx - kbW / 2
+    const kbY = cy + s * 0.12
+    const cols = 7
+    const keyRows = 3
+    const gap = s * 0.035
+    const keyW = (kbW - gap * (cols + 1)) / cols
+    const keyH = (kbH - gap * (keyRows + 1)) / keyRows
+    const keyAt = (row, col) => [kbX + gap + col * (keyW + gap), kbY + gap + row * (keyH + gap)]
+    const pressed = [[0, 2], [1, 4], [0, 3]]
+    const palmW = s * 0.62
+    const palmX = cx - palmW / 2
+    const palmY = kbY - s * 0.42
+    const fingerW = palmW / 4 - s * 0.02
     return (
-        <g data-testid={"demo-typing-hand"} className={"demo-anim"}
-           style={animationStyle(reduced, "demo-bob", {duration: 0.5, repeat: Infinity, easing: "ease-in-out"})}>
-            <rect x={cx - s * 0.5} y={cy + s * 0.15} width={s} height={s * 0.28} rx={s * 0.05} fill={"#9ca3af"}/>
-            <path d={`M ${cx - s * 0.25} ${cy + s * 0.12} v ${-s * 0.3} a ${s * 0.08} ${s * 0.08} 0 0 1 ${s * 0.16} 0 v ${s * 0.12} h ${s * 0.3} a ${s * 0.08} ${s * 0.08} 0 0 1 0 ${s * 0.18} Z`}
-                  fill={"#fcd34d"} stroke={"#92400e"} strokeWidth={1}/>
+        <g data-testid={"demo-typing-hand"}>
+            <rect x={kbX} y={kbY} width={kbW} height={kbH} rx={s * 0.06} fill={"#475569"}/>
+            {Array.from({length: keyRows}, (_, row) => Array.from({length: cols}, (_, col) => {
+                const [x, y] = keyAt(row, col)
+                return <rect key={`${row}-${col}`} x={x} y={y} width={keyW} height={keyH} rx={s * 0.02} fill={"#e2e8f0"}/>
+            }))}
+            {pressed.map(([row, col], index) => {
+                const [x, y] = keyAt(row, col)
+                return (
+                    <rect key={`lit-${index}`} data-typing-key={true} className={"demo-anim"} x={x} y={y} width={keyW} height={keyH} rx={s * 0.02}
+                          fill={"#4f46e5"} opacity={0}
+                          style={animationStyle(reduced, "aa-key", {duration: TYPING_BEAT * pressed.length, delay: TYPING_BEAT * index, repeat: Infinity, easing: "linear"})}/>
+                )
+            })}
+            <g className={"demo-anim"}
+               style={animationStyle(reduced, "aa-tap", {duration: TYPING_BEAT, repeat: Infinity, easing: "ease-in-out"})}>
+                <rect x={cx - palmW * 0.42} y={palmY - s * 0.22} width={palmW * 0.84} height={s * 0.26} rx={s * 0.04} fill={"#60a5fa"}/>
+                <rect x={palmX} y={palmY} width={palmW} height={s * 0.3} rx={s * 0.12} fill={"#fcd34d"} stroke={"#92400e"} strokeWidth={1}/>
+                {[0, 1, 2, 3].map(index => (
+                    <rect key={index} x={palmX + s * 0.01 + index * (fingerW + s * 0.02)} y={palmY + s * 0.18}
+                          width={fingerW} height={s * (index === 1 || index === 2 ? 0.3 : 0.25)} rx={fingerW / 2}
+                          fill={"#fcd34d"} stroke={"#92400e"} strokeWidth={1}/>
+                ))}
+            </g>
         </g>
     )
 }
@@ -158,6 +194,15 @@ function CheckBadge({cx, cy, r, delay, testId}) {
                   strokeWidth={r * 0.22} strokeLinecap={"round"} strokeLinejoin={"round"}/>
         </g>
     )
+}
+
+const TYPING_CHARS = 6
+
+function typingStyle(reduced, name, extra) {
+    const style = animationStyle(reduced, name, {
+        duration: TYPING_BEAT * TYPING_CHARS / 0.8, repeat: Infinity, easing: `steps(${TYPING_CHARS}, end)`,
+    })
+    return style && {...style, ...extra}
 }
 
 // 通用的 ERP 視窗:標題列寫部件名、一格登入、三格欄位;沒有品牌(決策 33ve4-1 第 5 點)。
@@ -198,8 +243,13 @@ export function ErpWindow({box, mode = "idle", title, loginLabel, font, steps}) 
                                   style={at !== null ? animationStyle(reduced, "demo-appear", {duration: 0.25, delay: at}) : undefined}/>
                         )}
                         {mode === "manual" && index === 1 && (
-                            <rect className={"demo-anim"} x={rowX + 4} y={top + rowH * 0.28} width={1.5} height={rowH * 0.44} fill={"#0f172a"}
-                                  style={animationStyle(reduced, "demo-ask-flash", {duration: 0.8, repeat: Infinity, easing: "steps(1)"})}/>
+                            <g data-erp-typing={true}>
+                                <rect className={"demo-anim"} x={rowX + 2} y={top + rowH * 0.2 + 2} width={rowW * 0.7} height={rowH * 0.6 - 4} rx={2}
+                                      fill={"#94a3b8"}
+                                      style={typingStyle(reduced, "aa-type", {transformOrigin: "left center"})}/>
+                                <rect className={"demo-anim"} x={rowX + 2 + rowW * 0.7} y={top + rowH * 0.28} width={1.5} height={rowH * 0.44} fill={"#0f172a"}
+                                      style={typingStyle(reduced, "aa-caret", {"--aa-dx": `${-rowW * 0.7}px`})}/>
+                            </g>
                         )}
                     </g>
                 )

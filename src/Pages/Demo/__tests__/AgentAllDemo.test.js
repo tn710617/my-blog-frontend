@@ -123,6 +123,8 @@ describe('會計情境每一步的部件狀態照劇本', () => {
         expect(within(stage()).getByTestId('demo-receipt-stack')).toBeInTheDocument()
         expect(within(stage()).getByTestId('demo-typing-hand')).toBeInTheDocument()
         expect(stage().querySelector('[data-erp="manual"]')).toBeInTheDocument()
+        expect(stage().querySelectorAll('[data-typing-key]')).toHaveLength(3)
+        expect(stage().querySelector('[data-erp="manual"] [data-erp-typing]')).not.toBeNull()
         expect(part('robot')).toBeNull()
     })
 
