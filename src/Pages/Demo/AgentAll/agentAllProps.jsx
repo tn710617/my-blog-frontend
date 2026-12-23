@@ -351,3 +351,335 @@ export function ReceiptStack({screen}) {
         </g>
     )
 }
+
+export function PillButton({x, y, w, h, label, font, tone = "primary", tapAt, testId, lines}) {
+    const {reduced} = useDemoMotion()
+    const look = {
+        primary: {fill: "#4f46e5", stroke: "#4f46e5", text: "#ffffff"},
+        approve: {fill: "#16a34a", stroke: "#16a34a", text: "#ffffff"},
+        outline: {fill: "#ffffff", stroke: "#9ca3af", text: "#374151"},
+    }[tone]
+    const rows = lines ?? [label]
+    const top = y + h / 2 - ((rows.length - 1) * font * 1.15) / 2
+    return (
+        <g data-testid={testId}>
+            <rect x={x} y={y} width={w} height={h} rx={Math.min(h / 2, font)} fill={look.fill} stroke={look.stroke} strokeWidth={1.2}/>
+            <text x={x + w / 2} y={top} dy={"0.35em"} textAnchor={"middle"} fontSize={font} fontWeight={700} fill={look.text}>
+                {rows.map((row, index) => <tspan key={index} x={x + w / 2} dy={index === 0 ? "0.35em" : font * 1.15}>{row}</tspan>)}
+            </text>
+            {tapAt !== undefined && !reduced && (
+                <circle className={"demo-anim"} cx={x + w / 2} cy={y + h / 2} r={h * 0.6} fill={"none"} stroke={look.stroke} strokeWidth={2}
+                        style={animationStyle(reduced, "demo-tap", {duration: 0.5, delay: tapAt})}/>
+            )}
+        </g>
+    )
+}
+
+export function Person({cx, cy, s, tone = "#f59e0b"}) {
+    return (
+        <g>
+            <circle cx={cx} cy={cy - s * 0.32} r={s * 0.2} fill={"#fcd34d"} stroke={"#92400e"} strokeWidth={1.5}/>
+            <path d={`M ${cx - s * 0.4} ${cy + s * 0.5} a ${s * 0.4} ${s * 0.42} 0 0 1 ${s * 0.8} 0 Z`} fill={tone}/>
+        </g>
+    )
+}
+
+export function SpeechBubble({box, lines, font, tailTo, delay, testId}) {
+    const {reduced} = useDemoMotion()
+    const lineH = font * 1.25
+    const top = box.y + box.h / 2 - ((lines.length - 1) * lineH) / 2
+    return (
+        <g data-testid={testId} className={"demo-anim"}
+           style={delay !== undefined ? animationStyle(reduced, "demo-appear", {duration: 0.3, delay}) : undefined}>
+            <path d={`M ${tailTo[0] - font * 0.5} ${box.y + box.h - 1} L ${tailTo[0]} ${tailTo[1]} L ${tailTo[0] + font * 0.6} ${box.y + box.h - 1} Z`}
+                  fill={"#ffffff"} stroke={"#6b7280"} strokeWidth={1.2}/>
+            <rect x={box.x} y={box.y} width={box.w} height={box.h} rx={font * 0.8} fill={"#ffffff"} stroke={"#6b7280"} strokeWidth={1.2}/>
+            <rect x={tailTo[0] - font * 0.45} y={box.y + box.h - 2.5} width={font * 1} height={3} fill={"#ffffff"}/>
+            <text x={box.x + box.w / 2} y={top} textAnchor={"middle"} fontSize={font} fontWeight={600} fill={"#111827"}>
+                {lines.map((line, index) => <tspan key={index} x={box.x + box.w / 2} dy={index === 0 ? "0.35em" : lineH}>{line}</tspan>)}
+            </text>
+        </g>
+    )
+}
+
+export function Guide({cx, cy, s, delay, testId = "demo-guide"}) {
+    const {reduced} = useDemoMotion()
+    const w = s * 0.46
+    const h = s * 0.6
+    return (
+        <g data-testid={testId} className={"demo-anim"}
+           style={delay !== undefined ? animationStyle(reduced, "demo-appear", {duration: 0.4, delay}) : undefined}>
+            <path d={`M ${cx} ${cy - h / 2 + s * 0.05} Q ${cx - w * 0.5} ${cy - h / 2 - s * 0.05} ${cx - w} ${cy - h / 2} V ${cy + h / 2} Q ${cx - w * 0.5} ${cy + h / 2 - s * 0.08} ${cx} ${cy + h / 2} Z`}
+                  fill={"#fef3c7"} stroke={"#b45309"} strokeWidth={1.5} strokeLinejoin={"round"}/>
+            <path d={`M ${cx} ${cy - h / 2 + s * 0.05} Q ${cx + w * 0.5} ${cy - h / 2 - s * 0.05} ${cx + w} ${cy - h / 2} V ${cy + h / 2} Q ${cx + w * 0.5} ${cy + h / 2 - s * 0.08} ${cx} ${cy + h / 2} Z`}
+                  fill={"#fef3c7"} stroke={"#b45309"} strokeWidth={1.5} strokeLinejoin={"round"}/>
+            {[0.25, 0.42, 0.59].map(top => (
+                <g key={top}>
+                    <rect x={cx - w * 0.8} y={cy - h / 2 + h * top} width={w * 0.6} height={Math.max(1.5, s * 0.03)} rx={1} fill={"#d97706"}/>
+                    <rect x={cx + w * 0.2} y={cy - h / 2 + h * top} width={w * 0.6} height={Math.max(1.5, s * 0.03)} rx={1} fill={"#d97706"}/>
+                </g>
+            ))}
+        </g>
+    )
+}
+
+export function Calendar({cx, cy, s}) {
+    const {reduced} = useDemoMotion()
+    const w = s
+    const h = s * 0.9
+    const x = cx - w / 2
+    const y = cy - h / 2
+    const page = (key, style) => (
+        <g key={key} className={"demo-anim"} style={style}>
+            <rect x={x} y={y + h * 0.22} width={w} height={h * 0.78} rx={s * 0.06} fill={"#ffffff"} stroke={"#9ca3af"} strokeWidth={1.2}/>
+            {[0, 1, 2].map(row => [0, 1, 2, 3].map(col => (
+                <rect key={`${row}-${col}`} x={x + w * (0.1 + col * 0.21)} y={y + h * (0.36 + row * 0.2)} width={w * 0.14} height={h * 0.12}
+                      rx={1} fill={"#e5e7eb"}/>
+            )))}
+        </g>
+    )
+    return (
+        <g data-testid={"demo-calendar"}>
+            {page("under")}
+            {!reduced && page("flip", {...animationStyle(reduced, "aa-flip", {duration: 1.1, repeat: Infinity, easing: "ease-in"}), "--aa-dx": `${w * 0.5}px`})}
+            <rect x={x} y={y} width={w} height={h * 0.26} rx={s * 0.06} fill={"#dc2626"}/>
+            <circle cx={x + w * 0.28} cy={y + h * 0.04} r={s * 0.05} fill={"#374151"}/>
+            <circle cx={x + w * 0.72} cy={y + h * 0.04} r={s * 0.05} fill={"#374151"}/>
+        </g>
+    )
+}
+
+export function TickingClock({cx, cy, r}) {
+    const {reduced} = useDemoMotion()
+    return (
+        <g data-testid={"demo-clock"}>
+            <circle cx={cx} cy={cy} r={r} fill={"#ffffff"} stroke={"#374151"} strokeWidth={Math.max(1.5, r * 0.12)}/>
+            <line x1={cx} y1={cy} x2={cx + r * 0.4} y2={cy} stroke={"#374151"} strokeWidth={Math.max(1.5, r * 0.12)} strokeLinecap={"round"}/>
+            <g className={reduced ? undefined : "demo-anim"}
+               style={reduced ? undefined : {...animationStyle(reduced, "demo-spin", {duration: 1.2, repeat: Infinity, easing: "linear"}), transformOrigin: `${cx}px ${cy}px`, transformBox: "view-box"}}>
+                <line x1={cx} y1={cy} x2={cx} y2={cy - r * 0.75} stroke={"#dc2626"} strokeWidth={Math.max(1.2, r * 0.1)} strokeLinecap={"round"}/>
+            </g>
+        </g>
+    )
+}
+
+export function Viewfinder({screen, delay}) {
+    const {reduced} = useDemoMotion()
+    const w = screen.w * 0.5
+    const h = w * 1.3
+    const x = screen.x + (screen.w - w) / 2
+    const y = screen.y + screen.h * 0.12
+    const c = w * 0.18
+    const m = w * 0.12
+    const corners = [
+        `M ${x - m} ${y - m + c} V ${y - m} H ${x - m + c}`,
+        `M ${x + w + m - c} ${y - m} H ${x + w + m} V ${y - m + c}`,
+        `M ${x - m} ${y + h + m - c} V ${y + h + m} H ${x - m + c}`,
+        `M ${x + w + m - c} ${y + h + m} H ${x + w + m} V ${y + h + m - c}`,
+    ]
+    return (
+        <g data-testid={"demo-viewfinder"}>
+            <DocSheet x={x} y={y} w={w} h={h} kind={"receipt"}/>
+            {corners.map(d => <path key={d} d={d} fill={"none"} stroke={"#111827"} strokeWidth={2} strokeLinecap={"round"}/>)}
+            {!reduced && (
+                <rect className={"demo-anim"} x={screen.x} y={screen.y} width={screen.w} height={screen.h} fill={"#ffffff"}
+                      style={animationStyle(reduced, "aa-shutter", {duration: 0.35, delay})}/>
+            )}
+            <circle cx={screen.x + screen.w / 2} cy={screen.y + screen.h * 0.88} r={screen.w * 0.1} fill={"#ffffff"} stroke={"#111827"} strokeWidth={2}/>
+        </g>
+    )
+}
+
+export function rowsCard({x, y, w, rows, font, rowH}) {
+    return rows.map((row, index) => {
+        const top = y + index * rowH
+        return (
+            <g key={row.key ?? index} data-card-row={row.key ?? index}>
+                <text x={x} y={top + rowH / 2} dy={"0.35em"} fontSize={font} fontWeight={600} fill={"#374151"}>{row.label}</text>
+                {row.bar !== false && (
+                    <rect x={x + w * 0.45} y={top + rowH * 0.22} width={w * 0.5} height={rowH * 0.56} rx={2} fill={row.fill ?? "#d1d5db"}/>
+                )}
+            </g>
+        )
+    })
+}
+
+export function ConfirmCard({screen, font, labels, timing}) {
+    const pad = screen.w * 0.05
+    const head = font * 1.9
+    const buttonH = font * 2
+    const rowH = (screen.h - pad * 3 - head - buttonH) / 3
+    const buttonW = screen.w * 0.34
+    const button = {x: screen.x + screen.w - pad - buttonW, y: screen.y + screen.h - pad - buttonH, w: buttonW, h: buttonH}
+    return (
+        <g data-testid={"demo-confirm-card"}>
+            <text x={screen.x + pad} y={screen.y + pad + head / 2} dy={"0.35em"} fontSize={font * 1.05} fontWeight={700} fill={"#111827"}>
+                {labels.title}
+            </text>
+            {rowsCard({x: screen.x + pad, y: screen.y + pad + head, w: screen.w - pad * 2, rows: labels.rows, font: font * 0.95, rowH})}
+            <PillButton {...button} label={labels.dispatch} font={font} tone={"approve"} tapAt={timing.press} testId={"demo-dispatch"}/>
+            <CheckBadge testId={"demo-dispatched"} cx={button.x + button.w} cy={button.y} r={buttonH * 0.42} delay={timing.done}/>
+        </g>
+    )
+}
+
+export const confirmButtonCenter = ({screen, font}) => {
+    const pad = screen.w * 0.05
+    const buttonH = font * 2
+    const buttonW = screen.w * 0.34
+    return [screen.x + screen.w - pad - buttonW / 2, screen.y + screen.h - pad - buttonH / 2]
+}
+
+export function FactCard({screen, font, labels, aiDelay}) {
+    const pad = screen.w * 0.05
+    const lineH = (screen.h - pad * 2) / 6
+    const x = screen.x + pad
+    let y = screen.y + pad
+    const line = (text, extra = {}) => {
+        const row = <text key={text} x={x} y={y + lineH / 2} dy={"0.35em"} fontSize={font} fill={"#1f2937"} {...extra}>{text}</text>
+        y += lineH
+        return row
+    }
+    const head = line(labels.programHead, {fontWeight: 700, fill: "#4b5563"})
+    const facts = labels.facts.map(fact => (
+        <g key={fact} data-fact={true}>{line(`· ${fact}`)}</g>
+    ))
+    const aiTop = y + lineH * 0.15
+    return (
+        <g data-testid={"demo-fact-card"}>
+            <rect x={screen.x + pad * 0.4} y={screen.y + pad * 0.5} width={screen.w - pad * 0.8} height={lineH * 4 + pad * 0.6} rx={4} fill={"#f1f5f9"}/>
+            {head}
+            {facts}
+            <g data-testid={"demo-ai-summary"}>
+                <rect x={screen.x + pad * 0.4} y={aiTop} width={screen.w - pad * 0.8} height={lineH * 1.7} rx={4} fill={"#f5f3ff"}/>
+                <text x={x + font * 1.6} y={aiTop + lineH * 0.55} dy={"0.35em"} fontSize={font} fontWeight={700} fill={AI_PURPLE}>{labels.aiHead}</text>
+                <AiMark cx={x + font * 0.6} cy={aiTop + lineH * 0.55} r={font * 0.55} delay={aiDelay}/>
+                <rect x={x} y={aiTop + lineH * 1.05} width={(screen.w - pad * 2) * 0.8} height={Math.max(2, lineH * 0.3)} rx={1} fill={"#c4b5fd"}/>
+            </g>
+        </g>
+    )
+}
+
+export function AttachmentCheck({x, y, w, rows, font, rowH, startAt, every}) {
+    const docW = Math.min(w * 0.3, rowH * 3)
+    const listX = x + docW + font
+    return (
+        <g data-testid={"demo-attachment-check"}>
+            <DocSheet x={x} y={y} w={docW} h={docW * 1.3} kind={"paper"}/>
+            {rows.map((row, index) => {
+                const cy = y + rowH * (index + 0.5)
+                const markX = x + w - font * 0.7
+                return (
+                    <g key={row.key} data-check={row.key} data-check-result={row.result}>
+                        <text x={listX} y={cy} dy={"0.35em"} fontSize={font} fill={"#374151"}>{row.label}</text>
+                        {row.result === "ok"
+                            ? <CheckBadge cx={markX} cy={cy} r={font * 0.6} delay={startAt + index * every}/>
+                            : <QuestionBadge cx={markX} cy={cy} r={font * 0.6} delay={startAt + index * every}/>}
+                    </g>
+                )
+            })}
+        </g>
+    )
+}
+
+function QuestionBadge({cx, cy, r, delay}) {
+    const {reduced} = useDemoMotion()
+    return (
+        <g className={"demo-anim"} style={animationStyle(reduced, "demo-appear", {duration: 0.3, delay})}>
+            <circle cx={cx} cy={cy} r={r} fill={"#f59e0b"}/>
+            <text x={cx} y={cy} dy={"0.35em"} textAnchor={"middle"} fontSize={r * 1.5} fontWeight={800} fill={"#ffffff"}>?</text>
+        </g>
+    )
+}
+
+export function NoteBar({x, y, w, h, tone = "warn", delay, testId, children}) {
+    const {reduced} = useDemoMotion()
+    const look = tone === "warn" ? {fill: "#fef3c7", stroke: "#f59e0b"} : {fill: "#dcfce7", stroke: "#16a34a"}
+    return (
+        <g data-testid={testId} className={"demo-anim"}
+           style={delay !== undefined ? animationStyle(reduced, "demo-appear", {duration: 0.3, delay}) : undefined}>
+            <rect x={x} y={y} width={w} height={h} rx={Math.min(6, h / 3)} fill={look.fill} stroke={look.stroke} strokeWidth={1.2}/>
+            {children}
+        </g>
+    )
+}
+
+export function AiScan({x, y, w, h, delay}) {
+    const {reduced} = useDemoMotion()
+    if (reduced) return null
+    return (
+        <rect data-testid={"demo-ai-scan"} className={"demo-anim"} x={x} y={y} width={w} height={h * 0.12} rx={2} fill={AI_PURPLE} fillOpacity={0.3}
+              style={{...animationStyle(reduced, "aa-sweep", {duration: 0.9, delay, easing: "ease-in-out"}), "--aa-dy": `${h * 0.88}px`}}/>
+    )
+}
+
+export function SystemScreen({screen, report}) {
+    const {reduced} = useDemoMotion()
+    const pad = screen.w * 0.05
+    const rowH = (screen.h - pad * 2) / 6
+    const listW = screen.w * 0.55
+    return (
+        <g data-testid={"demo-system-screen"}>
+            {[0, 1, 2, 3, 4, 5].map(index => (
+                <rect key={index} x={screen.x + pad} y={screen.y + pad + rowH * index + rowH * 0.2} width={listW} height={rowH * 0.6} rx={2}
+                      fill={"#e5e7eb"}/>
+            ))}
+            {!reduced && (
+                <rect className={"demo-anim"} x={screen.x + pad - 2} y={screen.y + pad} width={listW + 4} height={rowH} rx={3} fill={"none"}
+                      stroke={"#2563eb"} strokeWidth={2}
+                      style={{...animationStyle(reduced, "aa-scan", {duration: 1.2, repeat: Infinity, easing: "steps(5, end)"}), "--aa-dy": `${rowH * 5}px`}}/>
+            )}
+            <g className={"demo-anim"} style={animationStyle(reduced, "demo-appear", {duration: 0.4, delay: report})}>
+                <DocSheet testId={"demo-report"} x={screen.x + pad * 2 + listW} y={screen.y + pad} w={screen.w - listW - pad * 3}
+                          h={Math.min(screen.h - pad * 2, (screen.w - listW - pad * 3) * 1.35)} kind={"paper"}/>
+            </g>
+        </g>
+    )
+}
+
+export function MiniBars({box, labels, font}) {
+    const values = [0.5, 0.62, 0.95]
+    const chartH = box.h - font * 1.4
+    const slot = box.w / values.length
+    return (
+        <g data-testid={"demo-mini-chart"}>
+            {values.map((value, index) => {
+                const barW = slot * 0.5
+                const bx = box.x + slot * index + (slot - barW) / 2
+                const bh = chartH * value
+                return (
+                    <g key={index} data-bar={index}>
+                        <rect x={bx} y={box.y + chartH - bh} width={barW} height={bh} rx={1.5} fill={index === 2 ? "#4f46e5" : "#a5b4fc"}/>
+                        <text x={bx + barW / 2} y={box.y + box.h} textAnchor={"middle"} fontSize={font * 0.85} fill={"#4b5563"}>{labels[index]}</text>
+                    </g>
+                )
+            })}
+        </g>
+    )
+}
+
+export function CompanyDbIcons({cx, cy, s}) {
+    const stroke = {fill: "none", stroke: "#ffffff", strokeWidth: Math.max(1.2, s * 0.05), strokeLinecap: "round", strokeLinejoin: "round"}
+    const gap = s * 0.42
+    return (
+        <g data-testid={"demo-db-icons"}>
+            <g {...stroke}>
+                <rect x={cx - gap - s * 0.13} y={cy - s * 0.17} width={s * 0.26} height={s * 0.34} rx={1.5}/>
+                <path d={`M ${cx - gap - s * 0.07} ${cy - s * 0.06} h ${s * 0.14} M ${cx - gap - s * 0.07} ${cy + s * 0.04} h ${s * 0.1}`}/>
+            </g>
+            <g {...stroke}>
+                <path d={`M ${cx - s * 0.2} ${cy + s * 0.06} l ${s * 0.06} ${-s * 0.14} h ${s * 0.28} l ${s * 0.06} ${s * 0.14} v ${s * 0.08} h ${-s * 0.4} Z`}/>
+                <circle cx={cx - s * 0.1} cy={cy + s * 0.16} r={s * 0.04}/>
+                <circle cx={cx + s * 0.1} cy={cy + s * 0.16} r={s * 0.04}/>
+            </g>
+            <g {...stroke}>
+                <circle cx={cx + gap} cy={cy} r={s * 0.12}/>
+                <circle cx={cx + gap} cy={cy} r={s * 0.04}/>
+                {[0, 60, 120, 180, 240, 300].map(angle => {
+                    const rad = (angle * Math.PI) / 180
+                    return <path key={angle} d={`M ${cx + gap + Math.cos(rad) * s * 0.12} ${cy + Math.sin(rad) * s * 0.12} l ${Math.cos(rad) * s * 0.06} ${Math.sin(rad) * s * 0.06}`}/>
+                })}
+            </g>
+        </g>
+    )
+}
