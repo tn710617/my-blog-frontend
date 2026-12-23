@@ -340,13 +340,14 @@ export function Slot({x, y, w, h, testId}) {
                  strokeWidth={1.5} strokeDasharray={"5 3"}/>
 }
 
-export function DoneBubble({cx, cy, font, text, testId}) {
+export function DoneBubble({cx, cy, font, text, testId, anchor = "middle"}) {
     const w = textWidth(text, font) + font * 1.4
     const h = font * 1.9
+    const mid = anchor === "start" ? cx + w / 2 : cx
     return (
         <g data-testid={testId} data-done-bubble={true}>
-            <rect x={cx - w / 2} y={cy - h / 2} width={w} height={h} rx={h / 2} fill={"#ffffff"} stroke={"#16a34a"} strokeWidth={1.4}/>
-            <text x={cx} y={cy} dy={"0.35em"} textAnchor={"middle"} fontSize={font} fontWeight={700} fill={"#166534"}>{text}</text>
+            <rect x={mid - w / 2} y={cy - h / 2} width={w} height={h} rx={h / 2} fill={"#ffffff"} stroke={"#16a34a"} strokeWidth={1.4}/>
+            <text x={mid} y={cy} dy={"0.35em"} textAnchor={"middle"} fontSize={font} fontWeight={700} fill={"#166534"}>{text}</text>
         </g>
     )
 }

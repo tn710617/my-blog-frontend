@@ -8,6 +8,7 @@ import en from '../../../locales/en.json'
 import zhTW from '../../../locales/zh-TW.json'
 import {dispatchFlowScript} from '../scripts/dispatchFlow'
 import DispatchFlowDemo from '../DispatchFlow'
+import {DISPATCH_FLOW_GEOMETRY} from '../DispatchFlow/DispatchFlowScene'
 import {clickablesMissingAppFeel} from '../../../testUtils/clickableFeel'
 import {mockViewport, resetViewport} from '../../../testUtils/mockViewport'
 
@@ -167,7 +168,7 @@ describe('機器人頭上的牌子', () => {
                 if (role === roleOf('builder') || role === roleOf('reviewer')) expect(sign, stepId).toMatch(/Claude|Codex|Gemini/)
                 if (role === roleOf('reviewer')) expect(sign, stepId).toContain('Codex')
                 if (role === roleOf('decision') || role === roleOf('dispatcher')) expect(sign, stepId).toBe(role)
-                if (sign.includes(account)) expect(stepId).toBe('R3')
+                if (sign.includes(account)) expect(['R2', 'R3'], stepId).toContain(stepId)
             })
             stage().querySelectorAll('[data-testid="demo-robot-blue"], [data-testid="demo-robot-builder"]').forEach(robot => {
                 const sign = robot.querySelector('[data-robot-sign]')
@@ -352,6 +353,8 @@ describe('額度情境的部件狀態照劇本', () => {
         expect(byTestId('demo-lost-done')).toHaveTextContent(en['demo.dispatch_flow.prop.done'])
         expect(byTestId('demo-zzz')).toHaveTextContent('zzz')
         expect(stage().querySelectorAll('[data-account-card]')).toHaveLength(0)
+        expect(byTestId('demo-robot-builder').querySelector('[data-robot-sign]'))
+            .toHaveAttribute('data-robot-sign', `${en['demo.dispatch_flow.node.builder']}\nClaude · Account 1`)
     })
 
     it('R3 換帳號、換一家:牌子「Claude · 帳號 1」→「帳號 2」,綠「Gemini · 帳號 1」接手;不畫帳號卡、不畫叉叉', () => {
@@ -363,6 +366,15 @@ describe('額度情境的部件狀態照劇本', () => {
         expect(byTestId('demo-quota-green')).toHaveAttribute('data-quota', '0.9')
         expect(stage().textContent).not.toMatch(/[✕✗]/)
         expect(part('standby')).toBeNull()
+    })
+
+    it.each(['wide', 'tall'])('R3 退到生產線下方的藍色機器人(%s 排法):「帳號 2」那塊牌子掛在左邊,整塊在生產線下緣之下', (orientation) => {
+        if (orientation === 'wide') mockViewport('desktop')
+        open('quota', 3, 'zh-TW')
+        const belt = DISPATCH_FLOW_GEOMETRY[orientation].belt
+        const sign = byTestId('demo-sign-account-2')
+        expect(sign).toHaveAttribute('data-sign-place', 'left')
+        expect(Number(sign.querySelector('rect').getAttribute('y'))).toBeGreaterThan(belt.y + belt.h)
     })
 
     it('R4 排隊拿名額:機器旁三格名額坐滿,第四份先進排隊區;記憶體量表轉黃', () => {
@@ -380,6 +392,15 @@ describe('額度情境的部件狀態照劇本', () => {
         expect(within(part('watchdog')).getByTestId('demo-carried-done')).toHaveTextContent(en['demo.dispatch_flow.prop.done'])
         expect(part('watchdog')).toHaveTextContent(en['demo.dispatch_flow.node.watchdog'])
         expect(byTestId('demo-mainline-glow')).toBeInTheDocument()
+    })
+
+    it.each(['wide', 'tall'])('R5 看門狗叼著的「做完了」(%s 排法)接在鼻子前面,不壓到狗頭', (orientation) => {
+        if (orientation === 'wide') mockViewport('desktop')
+        open('quota', 5)
+        const head = byTestId('demo-watchdog').querySelectorAll('circle')[0]
+        const headRight = Number(head.getAttribute('cx')) + Number(head.getAttribute('r'))
+        const bubble = byTestId('demo-carried-done').querySelector('rect')
+        expect(Number(bubble.getAttribute('x'))).toBeGreaterThan(headRight)
     })
 })
 

@@ -184,10 +184,10 @@ export default function DispatchFlowScene({step, orientation}) {
     const signOf = (key, color) => (key === "builder" || key === "reviewer" ? `${node(key)}\n${BRAND[color]}` : node(key))
     const accountSign = (color, n) => `${node("builder")}\n${intl.formatMessage({id: "demo.dispatch_flow.prop.account"}, {brand: BRAND[color], n})}`
 
-    function station(key, color, extra) {
+    function station(key, color, extra, sign = signOf(key, color)) {
         return (
             <Part id={key} state={state(key)}>
-                <AiRobot cx={stationX[key]} cy={g.robot.cy} s={g.robot.s} color={color} sign={signOf(key, color)} signFont={g.robot.signFont}
+                <AiRobot cx={stationX[key]} cy={g.robot.cy} s={g.robot.s} color={color} sign={sign} signFont={g.robot.signFont}
                          testId={`demo-robot-${key}`}/>
                 {extra}
             </Part>
@@ -327,7 +327,7 @@ export default function DispatchFlowScene({step, orientation}) {
                     {station("builder", "blue", id === "R2" && (
                         <QuotaGauge testId={"demo-quota-blue"} {...quotaBox(robotAt("builder"))} fill={0.05} from={0.8} at={R2_TIMING.drain}
                                     duration={R2_TIMING.drainFor}/>
-                    ))}
+                    ), id === "R2" ? accountSign("blue", 1) : undefined)}
                     <Part id={"standby"} state={state("standby")}>
                         <AiRobot cx={g.standby.cx} cy={g.standby.cy} s={g.standby.s} color={"green"} sign={BRAND.green}
                                  signFont={Math.max(6, g.robot.signFont * g.standby.s / g.robot.s)} testId={"demo-robot-standby"}/>
@@ -560,7 +560,7 @@ export default function DispatchFlowScene({step, orientation}) {
                 "--df-bx": `${pick[0] - end[0]}px`, "--df-by": "0px",
                 animation: `df-three-stop ${R5_TIMING.dogPath}s ease-in-out 0s 1 both`,
             }
-            const mouth = [end[0] + d.s * 0.62, d.cy - d.s * 0.5]
+            const mouth = [end[0] + d.s * 0.68, d.cy - d.s * 0.2]
             return (
                 <>
                     {!reduced && (
@@ -576,7 +576,7 @@ export default function DispatchFlowScene({step, orientation}) {
                         <g className={"demo-anim"} style={dogStyle}>
                             <Watchdog cx={end[0]} cy={end[1]} s={d.s}>
                                 <g className={"demo-anim"} style={appearAt(R5_TIMING.pick)}>
-                                    <DoneBubble testId={"demo-carried-done"} cx={mouth[0]} cy={mouth[1]} font={g.font * 0.85} text={prop("done")}/>
+                                    <DoneBubble testId={"demo-carried-done"} cx={mouth[0]} cy={mouth[1]} font={g.font * 0.85} text={prop("done")} anchor={"start"}/>
                                 </g>
                             </Watchdog>
                             <PartLabel x={end[0]} y={end[1] + d.s * 0.62 + g.font * 0.6} text={node("watchdog")} size={g.font * 0.85}/>
@@ -731,8 +731,17 @@ export default function DispatchFlowScene({step, orientation}) {
                                 <QuotaGauge testId={"demo-quota-blue-1"} {...gauge(ax, ay)} fill={0.1} from={0.8} at={R3_TIMING.drain} duration={R3_TIMING.drainFor}/>
                             </g>
                         )}
+                        {!reduced && (
+                            <g className={"demo-anim"} style={appearAt(R3_TIMING.account2)}>
+                                <g className={"demo-anim"} style={vanishAt(R3_TIMING.swap)}>
+                                    <RobotSign {...signProps} text={accountSign("blue", 2)} testId={"demo-sign-account-2-at-station"}/>
+                                </g>
+                            </g>
+                        )}
+                        <g className={"demo-anim"} style={appearAt(R3_TIMING.swap + R3_TIMING.swapFor)}>
+                            <RobotSign {...signProps} place={"left"} text={accountSign("blue", 2)} testId={"demo-sign-account-2"}/>
+                        </g>
                         <g className={"demo-anim"} style={appearAt(R3_TIMING.account2)}>
-                            <RobotSign {...signProps} text={accountSign("blue", 2)} testId={"demo-sign-account-2"}/>
                             <QuotaGauge testId={"demo-quota-blue-2"} {...gauge(ax, ay)} fill={0.05} from={0.6} at={R3_TIMING.drain2} duration={R3_TIMING.drainFor}/>
                         </g>
                     </g>
