@@ -884,7 +884,7 @@
   "demo.dispatch_flow.step.P6.highlight": "The code's fingerprint is checked once more right before merging; if it doesn't match, the merge stops.",
   "demo.dispatch_flow.step.P6.scene": "Picture: one of ticket A's tests turns red, the lock opens at once and ticket A goes back to its own desk; ticket B leaves the queue, takes the lock, its tests all turn green, the fingerprint check gets a tick, and it goes into the main line.",
   "demo.dispatch_flow.step.R2.text": "When the quota runs out, the line stops; tests pile up and slow the machine; a lost message means a silent stall.",
-  "demo.dispatch_flow.step.R2.scene": "Picture: just one blue robot and one account card; its quota runs out and the whole line turns gray and stops. Next to it the machine runs several test suites at once, its memory gauge turns red and everything slows down. In another corner a robot finishes, its \"done\" bubble falls to the floor unseen, and \"zzz\" rises over the line.",
+  "demo.dispatch_flow.step.R2.scene": "Picture: only one blue builder is on the line; its quota runs out and the whole line turns gray and stops. The machine beside it runs several test suites at once; its memory gauge turns red and it overheats. In the other corner the reviewer finishes, but its \"Done\" bubble drops to the floor unseen, and \"zzz\" appears over the line.",
   "demo.dispatch_flow.step.R3.text": "When the quota is nearly used up, it switches accounts; if it can't, another vendor's AI takes over.",
   "demo.dispatch_flow.step.R3.highlight": "Not tied to any one AI vendor or any one account.",
   "demo.dispatch_flow.step.R3.scene": "Picture: the blue builder's sign reads \"Claude · Account 1\" and its quota gauge drops to a tenth; the sign changes to \"Claude · Account 2\", which runs out too; the green \"Gemini · Account 1\" picks up the ticket with its quota at nine tenths, and the line keeps moving.",
@@ -894,5 +894,17 @@
   "demo.dispatch_flow.step.R5.text": "A watchdog checks on every running AI and picks up what got lost.",
   "demo.dispatch_flow.step.R5.highlight": "Stuck too long or a message lost: no need to wait for a person to notice.",
   "demo.dispatch_flow.step.R5.scene": "Picture: a robot finishes and its \"done\" bubble falls to the floor; the watchdog patrols along the line, picks the bubble up and carries it to the dispatcher, and that ticket moves on.",
-  "demo.dispatch_flow.prop.account": "{brand} · Account {n}"
+  "demo.dispatch_flow.prop.account": "{brand} · Account {n}",
+  "demo.dispatch_flow.node.machine": "The machine",
+  "demo.dispatch_flow.node.watchdog": "Watchdog",
+  "demo.dispatch_flow.prop.done": "Done",
+  "demo.dispatch_flow.prop.mobile": "Mobile",
+  "demo.dispatch_flow.prop.question": "Question {n}",
+  "demo.dispatch_flow.prop.reply": "One-line reply",
+  "demo.dispatch_flow.prop.summary": "Plain summary",
+  "demo.dispatch_flow.prop.block_reason": "Blocked: plain-text\nkey in the log",
+  "demo.dispatch_flow.prop.decision_log": "Decision record",
+  "demo.dispatch_flow.prop.draft": "Draft",
+  "demo.dispatch_flow.prop.one_folder": "One shared folder",
+  "demo.dispatch_flow.prop.memory": "Memory"
 }

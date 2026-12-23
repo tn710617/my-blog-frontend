@@ -260,10 +260,10 @@ describe('About page', () => {
         expect(within(first).getByText(/Nginx/)).toBeInTheDocument()
     })
 
-    // 決策 18-1 第 7 點:作品集多兩張 AI 卡(上線前 7 張),點進去是各自那一語系的文章(票 19)
+    // 決策 18-1 第 7 點:作品集多兩張 AI 卡(上線前 7 張),點進去是各自那一語系的文章;兩張後來改連總覽(決策 34ve4-1 第 11 點、決策 35ve4-1 第 9 點)
     it.each([
-        ['en', {platform: 681, workflow: 663}],
-        ['zh-TW', {platform: 680, workflow: 662}],
+        ['en', {platform: 681, workflow: 687}],
+        ['zh-TW', {platform: 680, workflow: 686}],
     ])('%s: portfolio gains the two AI cards, each with an image and linking to its article', (locale, ids) => {
         renderAbout(locale)
 
@@ -377,7 +377,7 @@ describe('About page', () => {
 
         expect(within(card).queryByText(messages['about.portfolio.view_demo'])).not.toBeInTheDocument()
         expect(card.matches('a')).toBe(true)
-        expect(within(section('portfolio')).getAllByRole('link', {name: messages['about.portfolio.view_demo']})).toHaveLength(2)
+        expect(within(section('portfolio')).getAllByRole('link', {name: messages['about.portfolio.view_demo']})).toHaveLength(3)
     })
 
     // 決策 34ve4-1 第 11、12 點:Agent All 卡連產品總覽、帶「看 demo」,介紹句與標籤照劇本〈作品卡〉
@@ -419,6 +419,51 @@ describe('About page', () => {
         const src = pictureSrc('en')
         expect(pictureSrc('zh-TW')).toBe(src)
         expect(src).toBe('/portfolio/ai-agent-platform.svg')
+        const svg = fs.readFileSync(path.resolve(__dirname, '../../../../public', src.slice(1)), 'utf8')
+        expect(svg).not.toMatch(/<text\b/)
+    })
+
+    // 決策 35ve4-1 第 9 點:多 AI 協作開發流程卡標題照留,連總覽、帶「看 demo」,介紹句與標籤照劇本〈作品卡〉,圖照 demo 開場畫、不放文字
+    const dispatchFlow = {
+        en: {
+            title: 'Multi-AI Development Workflow',
+            postId: 687,
+            summary: "Dispatch Flow, an AI development workflow I designed: a team of AIs takes a one-line request all the way to a merged release, while I make the trade-offs from my phone; correctness comes from structure, and it isn't tied to any one AI vendor or account.",
+        },
+        'zh-TW': {
+            title: '多 AI 協作開發流程',
+            postId: 686,
+            summary: '自己設計的 AI 開發流程 Dispatch Flow:從一句需求到合併上線交給一群 AI 跑,人只在手機上做取捨;正確靠結構保證,不綁任何一家 AI 或帳號。',
+        },
+    }
+
+    it.each(['en', 'zh-TW'])('%s: the multi-AI workflow card has "view demo" to /demo/dispatch-flow beside "read the article" to the overview, with its sentence and four tags', (locale) => {
+        renderAbout(locale)
+        const messages = locale === 'en' ? en : zhTW
+        const {title, postId, summary} = dispatchFlow[locale]
+        const card = cardTitled(title)
+
+        expect(card.matches('a')).toBe(false)
+        expect(within(card).getByRole('link', {name: messages['about.portfolio.view_demo']})).toHaveAttribute('href', '/demo/dispatch-flow')
+        expect(within(card).getByRole('link', {name: new RegExp(messages['about.portfolio.read_article'])}))
+            .toHaveAttribute('href', `/single-post?post_id=${postId}`)
+        expect(within(card).getByRole('heading', {name: title}).closest('a')).toHaveAttribute('href', `/single-post?post_id=${postId}`)
+        expect(card.textContent).toContain(summary)
+        expect(within(card).getAllByRole('listitem').map(item => item.textContent))
+            .toEqual(['Multi-Agent Orchestration', 'Git Worktree', 'Human-in-the-Loop', 'Multi-LLM'])
+    })
+
+    it('the multi-AI workflow card shows the same in-site picture in both languages, and that picture has no text in it', () => {
+        const pictureSrc = (locale) => {
+            const {unmount} = renderAbout(locale)
+            const src = within(cardTitled(dispatchFlow[locale].title)).getByRole('img').getAttribute('src')
+            unmount()
+            return src
+        }
+
+        const src = pictureSrc('en')
+        expect(pictureSrc('zh-TW')).toBe(src)
+        expect(src).toBe('/portfolio/multi-ai-workflow.svg')
         const svg = fs.readFileSync(path.resolve(__dirname, '../../../../public', src.slice(1)), 'utf8')
         expect(svg).not.toMatch(/<text\b/)
     })

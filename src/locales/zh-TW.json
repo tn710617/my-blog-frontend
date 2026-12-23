@@ -885,7 +885,7 @@
   "demo.dispatch_flow.step.P6.highlight": "合之前再比對一次程式的指紋,對不上就擋下。",
   "demo.dispatch_flow.step.P6.scene": "畫面:票 A 的測試出現一格紅,鎖立刻打開,票 A 退回自己的桌上;票 B 從排隊區出來拿到鎖,測試全綠,指紋比對打勾,進了主線。",
   "demo.dispatch_flow.step.R2.text": "額度用完整條線就停;測試擠在一起拖慢機器;通知漏了,安靜停住。",
-  "demo.dispatch_flow.step.R2.scene": "畫面:只有一個藍色機器人、一張帳號卡;它頭上的額度見底,整條線變灰停住。旁邊那台機器同時跑好幾份測試,記憶體量表變紅、全部變慢。另一角一個機器人做完,「做完了」泡泡掉到地上沒人看見,線上冒出 zzz。",
+  "demo.dispatch_flow.step.R2.scene": "畫面:線上只有一個藍色施工者,頭上的額度見底,整條線變灰停住。旁邊那台機器同時跑好幾份測試,記憶體量表變紅、機器發燙。另一角審查者做完,「做完了」泡泡掉到地上沒人看見,線上冒出 zzz。",
   "demo.dispatch_flow.step.R3.text": "額度快用完,就換帳號;換不了,改由另一家 AI 接手。",
   "demo.dispatch_flow.step.R3.highlight": "不綁任何一家 AI、任何一個帳號。",
   "demo.dispatch_flow.step.R3.scene": "畫面:藍色施工者牌子寫「Claude · 帳號 1」,旁邊的額度降到剩一成;牌子換成「Claude · 帳號 2」,也見底;綠色「Gemini · 帳號 1」拿起票卡接手,額度九成,線繼續動。",
@@ -895,5 +895,17 @@
   "demo.dispatch_flow.step.R5.text": "看門狗巡一遍所有在跑的 AI,漏掉的撿回來。",
   "demo.dispatch_flow.step.R5.highlight": "停太久、通知漏了,不必等人發現。",
   "demo.dispatch_flow.step.R5.scene": "畫面:某個機器人做完,「做完了」泡泡掉在地上;看門狗沿線巡過來,叼起泡泡送到派工站,那張票往下走。",
-  "demo.dispatch_flow.prop.account": "{brand} · 帳號 {n}"
+  "demo.dispatch_flow.prop.account": "{brand} · 帳號 {n}",
+  "demo.dispatch_flow.node.machine": "那台機器",
+  "demo.dispatch_flow.node.watchdog": "看門狗",
+  "demo.dispatch_flow.prop.done": "做完了",
+  "demo.dispatch_flow.prop.mobile": "手機",
+  "demo.dispatch_flow.prop.question": "問題 {n}",
+  "demo.dispatch_flow.prop.reply": "回一句",
+  "demo.dispatch_flow.prop.summary": "白話摘要",
+  "demo.dispatch_flow.prop.block_reason": "擋:鑰匙明文進了紀錄",
+  "demo.dispatch_flow.prop.decision_log": "決策紀錄",
+  "demo.dispatch_flow.prop.draft": "草案",
+  "demo.dispatch_flow.prop.one_folder": "同一個資料夾",
+  "demo.dispatch_flow.prop.memory": "記憶體"
 }

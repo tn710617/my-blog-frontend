@@ -29,3 +29,18 @@
     50%, 80% { transform: translate(var(--df-bx), var(--df-by)); }
     90%, 100% { transform: translate(0, 0); }
 }
+
+@keyframes df-shackle-close {
+    from { transform: translateY(var(--df-lift)); }
+    to { transform: translateY(0); }
+}
+
+@keyframes df-undim {
+    from { opacity: 0.35; }
+    to { opacity: 1; }
+}
+
+@keyframes df-leave {
+    from { transform: translate(var(--df-dx), var(--df-dy)); opacity: 1; }
+    to { transform: translate(0, 0); opacity: 0.2; }
+}
