@@ -61,14 +61,18 @@ const SCRIPT = {
     quota: {
         'zh-TW': [
             ["R1", "一句需求進去,一群 AI 把它做到上線;人只在手機上做決定。", "每一段一個專門的 AI 角色;正確靠結構,不綁任何一家 AI。"],
-            ["R2", "額度用完整條線就停;測試擠在一起拖慢機器;通知漏了,安靜停住。", null],
+            ["R2a", "額度用完,整條線就停。", null],
+            ["R2b", "測試擠在一起,拖慢整台機器。", null],
+            ["R2c", "通知漏了,線就安靜停住。", null],
             ["R3", "額度快用完,就換帳號;換不了,改由另一家 AI 接手。", "不綁任何一家 AI、任何一個帳號。"],
             ["R4", "吃資源的工作排隊拿名額。", "機器記憶體吃緊時,也會先讓後來的等一等。"],
             ["R5", "看門狗巡一遍所有在跑的 AI,漏掉的撿回來。", "停太久、通知漏了,不必等人發現。"],
         ],
         en: [
             ["R1", "One request goes in, and a team of AIs takes it all the way to release; the person only makes decisions on a phone.", "A dedicated AI role for each stage; correctness comes from structure, not tied to any one AI vendor."],
-            ["R2", "When the quota runs out, the line stops; tests pile up and slow the machine; a lost message means a silent stall.", null],
+            ["R2a", "When the quota runs out, the line stops.", null],
+            ["R2b", "Tests pile up and slow the whole machine.", null],
+            ["R2c", "A lost message means a silent stall.", null],
             ["R3", "When the quota is nearly used up, it switches accounts; if it can't, another vendor's AI takes over.", "Not tied to any one AI vendor or any one account."],
             ["R4", "Resource-heavy work queues for a slot.", "When the machine is short on memory, newcomers wait a little first."],
             ["R5", "A watchdog checks on every running AI and picks up what got lost.", "Stuck too long or a message lost: no need to wait for a person to notice."],
@@ -123,7 +127,7 @@ const SCENARIOS = ['release', 'parallel', 'quota']
 const allSteps = () => dispatchFlowScript.scenarios.flatMap(scenario => scenario.steps.map((step, index) => [scenario.id, index + 1, step.id]))
 
 describe('/demo/dispatch-flow 照劇本演出', () => {
-    it('三個情境照劇本的順序:主情境 9 步、兩張票 6 步、額度 5 步,第 1 步都是共用開場', () => {
+    it('三個情境照劇本的順序:主情境 9 步、兩張票 6 步、額度 7 步,第 1 步都是共用開場', () => {
         expect(dispatchFlowScript.scenarios.map(scenario => scenario.id)).toEqual(SCENARIOS)
         SCENARIOS.forEach(id => expect(scenarioOf(id).steps.map(step => step.id)).toEqual(SCRIPT[id].en.map(([stepId]) => stepId)))
         const openings = SCENARIOS.map(id => scenarioOf(id).steps[0])
@@ -168,7 +172,7 @@ describe('機器人頭上的牌子', () => {
                 if (role === roleOf('builder') || role === roleOf('reviewer')) expect(sign, stepId).toMatch(/Claude|Codex|Gemini/)
                 if (role === roleOf('reviewer')) expect(sign, stepId).toContain('Codex')
                 if (role === roleOf('decision') || role === roleOf('dispatcher')) expect(sign, stepId).toBe(role)
-                if (sign.includes(account)) expect(['R2', 'R3'], stepId).toContain(stepId)
+                if (sign.includes(account)) expect(['R2a', 'R3'], stepId).toContain(stepId)
             })
             stage().querySelectorAll('[data-testid="demo-robot-blue"], [data-testid="demo-robot-builder"]').forEach(robot => {
                 const sign = robot.querySelector('[data-robot-sign]')
@@ -349,23 +353,46 @@ describe('兩張票同時改的部件狀態照劇本', () => {
 })
 
 describe('額度情境的部件狀態照劇本', () => {
-    it('R2 問題:只有一個藍色施工者,額度見底、整條線變灰;機器跑太多測試、記憶體變紅;「做完了」掉在地上、線上冒 zzz', () => {
+    it('R2a 問題:只有一個藍色施工者(Claude · 帳號 1),額度見底、整條線變灰;別的問題不在這一張', () => {
         open('quota', 2)
         expect(part('decision')).toBeNull()
         expect(part('dispatcher')).toBeNull()
+        expect(part('reviewer')).toBeNull()
+        expect(part('machine')).toBeNull()
         expect(byTestId('demo-quota-blue')).toHaveAttribute('data-quota', '0.05')
         expect(byTestId('demo-line')).toHaveAttribute('opacity', '0.35')
-        expect(byTestId('demo-machine-overloaded').querySelector('[data-server-state]')).toHaveAttribute('data-server-state', 'overloaded')
-        expect(byTestId('demo-memory')).toHaveAttribute('data-memory', 'red')
-        expect(byTestId('demo-lost-done')).toHaveTextContent(en['demo.dispatch_flow.prop.done'])
-        expect(byTestId('demo-zzz')).toHaveTextContent('zzz')
+        expect(queryTestId('demo-lost-done')).toBeNull()
         expect(stage().querySelectorAll('[data-account-card]')).toHaveLength(0)
         expect(byTestId('demo-robot-builder').querySelector('[data-robot-sign]'))
             .toHaveAttribute('data-robot-sign', `${en['demo.dispatch_flow.node.builder']}\nClaude · Account 1`)
     })
 
+    it('R2b 問題:那台機器同時跑好幾份測試、記憶體變紅;線上的暗著,沒有額度與通知的事', () => {
+        open('quota', 3)
+        expect(byTestId('demo-machine-overloaded').querySelector('[data-server-state]')).toHaveAttribute('data-server-state', 'overloaded')
+        expect(byTestId('demo-memory')).toHaveAttribute('data-memory', 'red')
+        expect(part('machine')).toHaveAttribute('data-state', 'on')
+        expect(part('builder')).toHaveAttribute('data-state', 'dim')
+        expect(queryTestId('demo-quota-blue')).toBeNull()
+        expect(queryTestId('demo-lost-done')).toBeNull()
+    })
+
+    it('R2c 問題:審查者頭旁冒「做完了」→ 掉到地上、旁邊紅字「漏掉了」,派工者沒收到、線上冒 zzz、線變灰', () => {
+        open('quota', 4)
+        expect(byTestId('demo-said-done')).toHaveAttribute('data-said-by', 'reviewer')
+        expect(byTestId('demo-lost-done')).toHaveTextContent(en['demo.dispatch_flow.prop.done'])
+        expect(byTestId('demo-lost-note')).toHaveAttribute('data-note', 'lose')
+        expect(byTestId('demo-lost-note')).toHaveTextContent(en['demo.dispatch_flow.prop.lost'])
+        expect(byTestId('demo-zzz')).toHaveTextContent('zzz')
+        expect(byTestId('demo-line')).toHaveAttribute('opacity', '0.35')
+        expect(part('reviewer')).toHaveAttribute('data-state', 'on')
+        expect(part('dispatcher')).toHaveAttribute('data-state', 'on')
+        expect(part('machine')).toBeNull()
+        expect(queryTestId('demo-quota-blue')).toBeNull()
+    })
+
     it('R3 換帳號、換一家:牌子「Claude · 帳號 1」→「帳號 2」,綠「Gemini · 帳號 1」接手;不畫帳號卡、不畫叉叉', () => {
-        open('quota', 3, 'zh-TW')
+        open('quota', 5, 'zh-TW')
         const builder = zhTW['demo.dispatch_flow.node.builder']
         expect(byTestId('demo-sign-account-1')).toHaveAttribute('data-robot-sign', `${builder}\nClaude · 帳號 1`)
         expect(byTestId('demo-sign-account-2')).toHaveAttribute('data-robot-sign', `${builder}\nClaude · 帳號 2`)
@@ -377,7 +404,7 @@ describe('額度情境的部件狀態照劇本', () => {
 
     it.each(['wide', 'tall'])('R3 退到生產線下方的藍色機器人(%s 排法):「帳號 2」那塊牌子掛在左邊,整塊在生產線下緣之下', (orientation) => {
         if (orientation === 'wide') mockViewport('desktop')
-        open('quota', 3, 'zh-TW')
+        open('quota', 5, 'zh-TW')
         const belt = DISPATCH_FLOW_GEOMETRY[orientation].belt
         const sign = byTestId('demo-sign-account-2')
         expect(sign).toHaveAttribute('data-sign-place', 'left')
@@ -385,7 +412,7 @@ describe('額度情境的部件狀態照劇本', () => {
     })
 
     it('R4 排隊拿名額:機器旁三格名額坐滿,第四份先進排隊區;記憶體量表轉黃', () => {
-        open('quota', 4)
+        open('quota', 6)
         expect(stage().querySelectorAll('[data-slot]')).toHaveLength(3)
         expect(within(stage()).getAllByTestId('demo-slot-job').length).toBeGreaterThanOrEqual(3)
         expect(within(stage()).getAllByTestId('demo-queue-job')).toHaveLength(1)
@@ -394,7 +421,7 @@ describe('額度情境的部件狀態照劇本', () => {
     })
 
     it('R5 看門狗:「做完了」掉在地上,看門狗叼起來送到派工站,票往下走、主線亮', () => {
-        open('quota', 5)
+        open('quota', 7)
         expect(within(part('watchdog')).getByTestId('demo-watchdog')).toBeInTheDocument()
         expect(within(part('watchdog')).getByTestId('demo-carried-done')).toHaveTextContent(en['demo.dispatch_flow.prop.done'])
         expect(part('watchdog')).toHaveTextContent(en['demo.dispatch_flow.node.watchdog'])
@@ -403,7 +430,7 @@ describe('額度情境的部件狀態照劇本', () => {
 
     it.each(['wide', 'tall'])('R5 看門狗叼著的「做完了」(%s 排法)接在鼻子前面,不壓到狗頭', (orientation) => {
         if (orientation === 'wide') mockViewport('desktop')
-        open('quota', 5)
+        open('quota', 7)
         const head = byTestId('demo-watchdog').querySelectorAll('circle')[0]
         const headRight = Number(head.getAttribute('cx')) + Number(head.getAttribute('r'))
         const bubble = byTestId('demo-carried-done').querySelector('rect')
@@ -437,7 +464,13 @@ describe('動態與輔助工具', () => {
                 expect(queryTestId('demo-tests-a')).toBeNull()
                 expect(byTestId('demo-tests-b')).toBeInTheDocument()
             },
-            R2: () => expect(byTestId('demo-line')).toHaveAttribute('opacity', '0.35'),
+            R2a: () => expect(byTestId('demo-line')).toHaveAttribute('opacity', '0.35'),
+            R2c: () => {
+                expect(byTestId('demo-line')).toHaveAttribute('opacity', '0.35')
+                expect(queryTestId('demo-said-done')).toBeNull()
+                expect(byTestId('demo-lost-done')).toBeInTheDocument()
+                expect(byTestId('demo-lost-note')).toBeInTheDocument()
+            },
             R3: () => {
                 expect(queryTestId('demo-sign-account-1')).toBeNull()
                 expect(byTestId('demo-sign-account-2')).toBeInTheDocument()

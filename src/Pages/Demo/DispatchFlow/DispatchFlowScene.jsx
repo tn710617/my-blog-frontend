@@ -122,7 +122,9 @@ const STATES = {
     P2: {shared: "on"},
     P4: {desks: "on", wall: "on", folders: "on"},
     P5: {desks: "on", wall: "on", folders: "on", lock: "on", tests: "on", queue: "on"},
-    R2: {belt: "on", builder: "on", reviewer: "on", mainline: "on", machine: "on"},
+    R2a: {belt: "on", builder: "on", mainline: "dim"},
+    R2b: {machine: "on", belt: "dim", builder: "dim", reviewer: "dim", mainline: "dim"},
+    R2c: {belt: "on", dispatcher: "on", reviewer: "on", builder: "dim", mainline: "dim"},
     R4: {belt: "dim", decision: "dim", dispatcher: "dim", builder: "on", reviewer: "on", mainline: "dim", machine: "on"},
     R5: {...LINE_ALL_ON, phone: "dim", person: "dim", decision: "dim", standby: "dim", watchdog: "on"},
     P1: {...LINE_ALL_ON, phone: "dim", person: "dim", decision: "dim", dispatcher: "dim", standby: "dim"},
@@ -147,7 +149,9 @@ const M8_TIMING = {dot: 0.2, q1: 0.6, a1: 1.1, q2: 1.6, a2: 2.1, summary: 2.7}
 const M9_TIMING = {join: 0.3, merge: 0.9, glow: 1.5, next: 2.1, nextFor: 0.7}
 const P2_TIMING = {greenDot: 0.3, greenRows: 0.8, blueDot: 1.3, blueRows: 1.8, join: 2.6, joinFor: 0.6, broken: 3.3}
 const P5_TIMING = {aMove: 0.3, moveFor: 0.6, lockClose: 1.0, bMove: 1.0, mainDot: 1.6, tests: 2.2, every: 0.35}
-const R2_TIMING = {drain: 0.2, drainFor: 1.0, stop: 1.3, tests: 1.8, hot: 2.4, done: 3.0, fall: 3.4, zzz: 4.0}
+const R2A_TIMING = {drain: 0.2, drainFor: 1.0, stop: 1.3}
+const R2B_TIMING = {tests: 0.3, hot: 1.0}
+const R2C_TIMING = {done: 0.3, fall: 1.0, lost: 1.6, zzz: 2.2}
 const R4_TIMING = {fill: [0.4, 0.8, 1.2], queue: [1.6], yellow: 2.2, free: 3.2, enter: 3.5, enterFor: 0.6}
 const R5_TIMING = {done: 0.3, fall: 0.7, dogPath: 5, pick: 2.7, ticket: 4.7}
 
@@ -283,8 +287,8 @@ export default function DispatchFlowScene({step, orientation}) {
         <g>
             {state("belt") !== "hidden" && (
                 <Part id={"belt"} state={state("belt")}>
-                    <g data-testid={"demo-line"} className={"demo-anim"} opacity={id === "R2" ? 0.35 : undefined}
-                       style={id === "R2" ? dimAt(R2_TIMING.stop) : undefined}>
+                    <g data-testid={"demo-line"} className={"demo-anim"} opacity={id === "R2a" || id === "R2c" ? 0.35 : undefined}
+                       style={{R2a: dimAt(R2A_TIMING.stop), R2c: dimAt(R2C_TIMING.zzz)}[id]}>
                         <Belt {...g.belt}/>
                         <PartLabel x={g.belt.label[0]} y={g.belt.label[1]} text={node("line")} size={g.font}
                                    anchor={"start"}/>
@@ -332,10 +336,10 @@ export default function DispatchFlowScene({step, orientation}) {
 
             {id === "R3" ? quotaSwap() : (
                 <>
-                    {station("builder", "blue", id === "R2" && (
-                        <QuotaGauge testId={"demo-quota-blue"} {...quotaBox(robotAt("builder"))} fill={0.05} from={0.8} at={R2_TIMING.drain}
-                                    duration={R2_TIMING.drainFor}/>
-                    ), id === "R2" ? accountSign("blue", 1) : undefined)}
+                    {station("builder", "blue", id === "R2a" && (
+                        <QuotaGauge testId={"demo-quota-blue"} {...quotaBox(robotAt("builder"))} fill={0.05} from={0.8} at={R2A_TIMING.drain}
+                                    duration={R2A_TIMING.drainFor}/>
+                    ), id === "R2a" ? accountSign("blue", 1) : undefined)}
                     <Part id={"standby"} state={state("standby")}>
                         <AiRobot cx={g.standby.cx} cy={g.standby.cy} s={g.standby.s} color={"green"} sign={BRAND.green}
                                  signFont={Math.max(6, g.robot.signFont * g.standby.s / g.robot.s)} testId={"demo-robot-standby"}/>
@@ -354,7 +358,7 @@ export default function DispatchFlowScene({step, orientation}) {
             {id === "M2" && solo()}
             {["P3", "P4", "P5", "P6"].includes(id) && workspaces()}
             {id === "P2" && sharedFolder()}
-            {(id === "R2" || id === "R4") && machine()}
+            {(id === "R2b" || id === "R4") && machine()}
             {lineExtras()}
 
             {opening && (
@@ -557,20 +561,34 @@ export default function DispatchFlowScene({step, orientation}) {
                 </>
             )
         }
-        if (id === "R2") {
+        if (id === "R2c") {
             const reviewer = robotAt("reviewer")
+            const side = orientation === "tall" ? -1 : 1
             const ground = [reviewer[0], groundY]
-            const above = [reviewer[0] + sz * 0.5, reviewer[1] - sz * 0.75]
+            const beside = [reviewer[0] + side * sz * 0.75, reviewer[1] - sz * 0.15]
+            const bubbleFont = g.font * 0.9
             return (
                 <>
-                    <g className={"demo-anim"} style={appearAt(R2_TIMING.done)}>
-                        <g className={"demo-anim"} style={moveFrom(above, ground, R2_TIMING.fall, 0.5)}>
-                            <DoneBubble testId={"demo-lost-done"} cx={ground[0]} cy={ground[1]} font={g.font * 0.9} text={prop("done")}/>
+                    {!reduced && (
+                        <g className={"demo-anim"} style={appearAt(R2C_TIMING.done)}>
+                            <g data-testid={"demo-said-done"} data-said-by={"reviewer"} className={"demo-anim"} style={vanishAt(R2C_TIMING.fall)}>
+                                <line x1={beside[0] - side * sz * 0.28} y1={beside[1] + bubbleFont * 0.6} x2={reviewer[0] + side * sz * 0.3}
+                                      y2={reviewer[1]} stroke={"#16a34a"} strokeWidth={1.4}/>
+                            </g>
+                        </g>
+                    )}
+                    <g className={"demo-anim"} style={appearAt(R2C_TIMING.done)}>
+                        <g className={"demo-anim"} style={moveFrom(beside, ground, R2C_TIMING.fall, 0.5)}>
+                            <DoneBubble testId={"demo-lost-done"} cx={ground[0]} cy={ground[1]} font={bubbleFont} text={prop("done")}/>
                         </g>
                     </g>
-                    <g data-testid={"demo-zzz"} className={"demo-anim"} style={appearAt(R2_TIMING.zzz)}>
-                        <text x={stationX.dispatcher} y={g.belt.y - g.font * 0.8} textAnchor={"middle"} fontSize={g.font * 1.5} fontWeight={700}
-                              fill={"#6b7280"} fontStyle={"italic"}>zzz</text>
+                    <g className={"demo-anim"} style={appearAt(R2C_TIMING.lost)}>
+                        <NoteTag testId={"demo-lost-note"} cx={reviewer[0] + side * sz * 0.95}
+                                 y={ground[1] - g.font * 0.85} font={g.font * 0.85} text={prop("lost")} tone={"lose"} stageW={g.size.width}/>
+                    </g>
+                    <g data-testid={"demo-zzz"} className={"demo-anim"} style={appearAt(R2C_TIMING.zzz)}>
+                        <text x={stationX.dispatcher + sz * 0.55} y={g.robot.cy - sz * 0.45} textAnchor={"start"} fontSize={g.font * 1.5}
+                              fontWeight={700} fill={"#6b7280"} fontStyle={"italic"}>zzz</text>
                     </g>
                 </>
             )
@@ -666,7 +684,7 @@ export default function DispatchFlowScene({step, orientation}) {
 
     function machine() {
         const m = g.machine
-        const r2 = id === "R2"
+        const r2 = id === "R2b"
         const slotW = (m.slots.w - m.slots.h * 0.4) / 3
         const slotAt = (index) => ({x: m.slots.x + index * (slotW + m.slots.h * 0.2), y: m.slots.y, w: slotW, h: m.slots.h})
         const slotMid = (index) => [slotAt(index).x + slotW / 2, m.slots.y + m.slots.h / 2]
@@ -682,13 +700,13 @@ export default function DispatchFlowScene({step, orientation}) {
                 <Part id={"machine"} state={state("machine")}>
                     <Server {...m.server}/>
                     {r2 && (
-                        <g data-testid={"demo-machine-overloaded"} className={"demo-anim"} style={appearAt(R2_TIMING.hot)}>
+                        <g data-testid={"demo-machine-overloaded"} className={"demo-anim"} style={appearAt(R2B_TIMING.hot)}>
                             <Server {...m.server} state={"overloaded"}/>
                         </g>
                     )}
                     <PartLabel x={m.label[0]} y={m.label[1]} text={node("machine")} size={g.font}/>
                     <MemoryGauge {...m.memory} level={r2 ? "red" : "yellow"}
-                                 steps={[{tone: r2 ? "red" : "yellow", at: r2 ? R2_TIMING.hot : R4_TIMING.yellow}]}/>
+                                 steps={[{tone: r2 ? "red" : "yellow", at: r2 ? R2B_TIMING.hot : R4_TIMING.yellow}]}/>
                     <PartLabel x={m.memoryLabel[0]} y={m.memoryLabel[1]} text={prop("memory")} size={g.font * 0.8}/>
                     {!r2 && (
                         <>
@@ -708,7 +726,7 @@ export default function DispatchFlowScene({step, orientation}) {
                 </Part>
                 {r2 && (
                     <FlowDots paths={[0, 1, 2].map(index => ({from: fromLine(index), to: [m.server.cx, m.server.cy]}))} shape={"card"} r={cardR}
-                              duration={0.6} stagger={0.15} delay={R2_TIMING.tests} loop={false} color={"#bfdbfe"}/>
+                              duration={0.6} stagger={0.15} delay={R2B_TIMING.tests} loop={false} color={"#bfdbfe"}/>
                 )}
                 {!r2 && (
                     <>

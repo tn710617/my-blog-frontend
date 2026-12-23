@@ -883,8 +883,12 @@
   "demo.dispatch_flow.step.P6.text": "If one turns red, the lock is released and it goes back right away; the other still goes in.",
   "demo.dispatch_flow.step.P6.highlight": "The code's fingerprint is checked once more right before merging; if it doesn't match, the merge stops.",
   "demo.dispatch_flow.step.P6.scene": "Picture: one of ticket A's tests turns red, the lock opens at once and ticket A goes back to its own desk; ticket B leaves the queue, takes the lock, its tests all turn green, the fingerprint check gets a tick, and it goes into the main line.",
-  "demo.dispatch_flow.step.R2.text": "When the quota runs out, the line stops; tests pile up and slow the machine; a lost message means a silent stall.",
-  "demo.dispatch_flow.step.R2.scene": "Picture: only one blue builder is on the line; its quota runs out and the whole line turns gray and stops. The machine beside it runs several test suites at once; its memory gauge turns red and it overheats. In the other corner the reviewer finishes, but its \"Done\" bubble drops to the floor unseen, and \"zzz\" appears over the line.",
+  "demo.dispatch_flow.step.R2a.text": "When the quota runs out, the line stops.",
+  "demo.dispatch_flow.step.R2a.scene": "Picture: only one blue builder is on the line, its sign reading \"Claude · Account 1\"; its quota runs out and the whole line turns gray and stops.",
+  "demo.dispatch_flow.step.R2b.text": "Tests pile up and slow the whole machine.",
+  "demo.dispatch_flow.step.R2b.scene": "Picture: the machine runs several test suites at once; its memory gauge turns red, it overheats, and everything slows down.",
+  "demo.dispatch_flow.step.R2c.text": "A lost message means a silent stall.",
+  "demo.dispatch_flow.step.R2c.scene": "Picture: a \"Done\" bubble pops up beside the reviewer, then drops to the floor, with \"Lost\" in red next to it; the dispatcher never gets it, \"zzz\" appears and the line turns gray.",
   "demo.dispatch_flow.step.R3.text": "When the quota is nearly used up, it switches accounts; if it can't, another vendor's AI takes over.",
   "demo.dispatch_flow.step.R3.highlight": "Not tied to any one AI vendor or any one account.",
   "demo.dispatch_flow.step.R3.scene": "Picture: the blue builder's sign reads \"Claude · Account 1\" and its quota gauge drops to a tenth; the sign changes to \"Claude · Account 2\", which runs out too; the green \"Gemini · Account 1\" picks up the ticket with its quota at nine tenths, and the line keeps moving.",
@@ -912,5 +916,6 @@
   "demo.dispatch_flow.prop.handoff": "Dispatch: ticket to the builder",
   "demo.dispatch_flow.prop.fixing": "Fixing the error",
   "demo.dispatch_flow.prop.one_at_a_time": "Queue: one merge at a time",
-  "demo.dispatch_flow.prop.next_handoff": "Dispatch: next ticket to the builder"
+  "demo.dispatch_flow.prop.next_handoff": "Dispatch: next ticket to the builder",
+  "demo.dispatch_flow.prop.lost": "Lost"
 }

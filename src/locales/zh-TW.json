@@ -884,8 +884,12 @@
   "demo.dispatch_flow.step.P6.text": "一張紅了立刻放鎖退回,另一張照樣進主線。",
   "demo.dispatch_flow.step.P6.highlight": "合之前再比對一次程式的指紋,對不上就擋下。",
   "demo.dispatch_flow.step.P6.scene": "畫面:票 A 的測試出現一格紅,鎖立刻打開,票 A 退回自己的桌上;票 B 從排隊區出來拿到鎖,測試全綠,指紋比對打勾,進了主線。",
-  "demo.dispatch_flow.step.R2.text": "額度用完整條線就停;測試擠在一起拖慢機器;通知漏了,安靜停住。",
-  "demo.dispatch_flow.step.R2.scene": "畫面:線上只有一個藍色施工者,頭上的額度見底,整條線變灰停住。旁邊那台機器同時跑好幾份測試,記憶體量表變紅、機器發燙。另一角審查者做完,「做完了」泡泡掉到地上沒人看見,線上冒出 zzz。",
+  "demo.dispatch_flow.step.R2a.text": "額度用完,整條線就停。",
+  "demo.dispatch_flow.step.R2a.scene": "畫面:線上只有一個藍色施工者,牌子寫「Claude · 帳號 1」;它頭上的額度見底,整條線變灰停住。",
+  "demo.dispatch_flow.step.R2b.text": "測試擠在一起,拖慢整台機器。",
+  "demo.dispatch_flow.step.R2b.scene": "畫面:那台機器同時跑好幾份測試,記憶體量表變紅、機器發燙,全部變慢。",
+  "demo.dispatch_flow.step.R2c.text": "通知漏了,線就安靜停住。",
+  "demo.dispatch_flow.step.R2c.scene": "畫面:審查者頭旁冒出「做完了」泡泡,泡泡掉到地上,旁邊紅字寫「漏掉了」;派工者沒收到,線上冒出 zzz、整條線變灰。",
   "demo.dispatch_flow.step.R3.text": "額度快用完,就換帳號;換不了,改由另一家 AI 接手。",
   "demo.dispatch_flow.step.R3.highlight": "不綁任何一家 AI、任何一個帳號。",
   "demo.dispatch_flow.step.R3.scene": "畫面:藍色施工者牌子寫「Claude · 帳號 1」,旁邊的額度降到剩一成;牌子換成「Claude · 帳號 2」,也見底;綠色「Gemini · 帳號 1」拿起票卡接手,額度九成,線繼續動。",
@@ -913,5 +917,6 @@
   "demo.dispatch_flow.prop.handoff": "派工:票交給施工者",
   "demo.dispatch_flow.prop.fixing": "修掉錯誤",
   "demo.dispatch_flow.prop.one_at_a_time": "排隊,一次合併一張",
-  "demo.dispatch_flow.prop.next_handoff": "派工:下一張交給施工者"
+  "demo.dispatch_flow.prop.next_handoff": "派工:下一張交給施工者",
+  "demo.dispatch_flow.prop.lost": "漏掉了"
 }

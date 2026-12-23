@@ -51,7 +51,9 @@ export const dispatchFlowScript = {
             nameId: "demo.dispatch_flow.scenario.quota.name",
             steps: [
                 opening("R1"),
-                step("R2", {replayEvery: 6}),
+                step("R2a", {replayEvery: 5}),
+                step("R2b", {replayEvery: 5}),
+                step("R2c", {replayEvery: 5}),
                 step("R3", {highlight: true, replayEvery: 6}),
                 step("R4", {highlight: true, replayEvery: 6}),
                 step("R5", {highlight: true, replayEvery: 7}),
