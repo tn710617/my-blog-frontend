@@ -260,7 +260,7 @@ describe('About page', () => {
         expect(within(first).getByText(/Nginx/)).toBeInTheDocument()
     })
 
-    // 決策 18-1 第 7 點:作品集多兩張 AI 卡(上線前 7 張),點進去是各自那一語系的文章;兩張後來改連總覽(決策 34ve4-1 第 11 點、決策 35ve4-1 第 9 點)
+    // 決策 18-1 第 7 點、決策 34ve4-1 第 11 點、決策 35ve4-1 第 9 點:作品集兩張 AI 卡連到各自那一語系的總覽文章
     it.each([
         ['en', {platform: 681, workflow: 687}],
         ['zh-TW', {platform: 680, workflow: 686}],
