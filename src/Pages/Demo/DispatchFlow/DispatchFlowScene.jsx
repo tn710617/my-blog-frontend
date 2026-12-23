@@ -63,6 +63,7 @@ export const DISPATCH_FLOW_GEOMETRY = {
             slots: {x: 20, y: 192, w: 130, h: 36}, queue: {x: 20, y: 262, w: 130, h: 26}, queueLabel: [85, 304],
         },
         dog: {s: 46, cy: 346, startX: 250},
+        mergeQueue: {x: 766, y: 334, w: 108, h: 24},
         shared: {
             folder: {x: 40, y: 70, w: 480, h: 320}, label: [280, 60], file: {x: 230, y: 116, w: 100, h: 150},
             blue: [130, 300], green: [430, 300], s: 84, puzzle: {cx: 720, cy: 230, s: 80},
@@ -97,6 +98,7 @@ export const DISPATCH_FLOW_GEOMETRY = {
             slots: {x: 140, y: 40, w: 208, h: 40}, queue: {x: 140, y: 112, w: 208, h: 22}, queueLabel: [134, 127],
         },
         dog: {s: 28, cy: 326, startX: 60},
+        mergeQueue: {x: 56, y: 350, w: 100, h: 20},
         shared: {
             folder: {x: 8, y: 24, w: 344, h: 236}, label: [180, 16], file: {x: 140, y: 40, w: 80, h: 110},
             blue: [60, 222], green: [300, 222], s: 56, puzzle: {cx: 180, cy: 330, s: 50},
@@ -142,7 +144,7 @@ const M5_TIMING = {page: 0.3, struck: 0.9, print: 1.4, move: 1.9, moveFor: 0.7}
 const M6_TIMING = {briefs: 0.3, move: 1.2, moveFor: 0.8}
 const M7_TIMING = {toReview: 0.3, stamp: 1.0, back: 1.6, fixed: 2.2, again: 2.8, check: 3.5}
 const M8_TIMING = {dot: 0.2, q1: 0.6, a1: 1.1, q2: 1.6, a2: 2.1, summary: 2.7}
-const M9_TIMING = {merge: 0.3, glow: 0.9, next: 1.6, nextFor: 0.7}
+const M9_TIMING = {join: 0.3, merge: 0.9, glow: 1.5, next: 2.1, nextFor: 0.7}
 const P2_TIMING = {greenDot: 0.3, greenRows: 0.8, blueDot: 1.3, blueRows: 1.8, join: 2.6, joinFor: 0.6, broken: 3.3}
 const P5_TIMING = {aMove: 0.3, moveFor: 0.6, lockClose: 1.0, bMove: 1.0, mainDot: 1.6, tests: 2.2, every: 0.35}
 const R2_TIMING = {drain: 0.2, drainFor: 1.0, stop: 1.3, tests: 1.8, hot: 2.4, done: 3.0, fall: 3.4, zzz: 4.0}
@@ -179,6 +181,12 @@ export default function DispatchFlowScene({step, orientation}) {
     const phoneScreen = phoneScreenOf(g.phone)
     const phoneOut = [phoneScreen.x + phoneScreen.w * 0.8, phoneScreen.y + phoneScreen.h * 0.4]
     const mainlineIn = [g.mainline.cx, g.mainline.cy]
+    const belowBelt = g.belt.y + g.belt.h + g.font * 0.6
+    const note = (testId, cx, text, tone, delay) => (
+        <g className={"demo-anim"} style={appearAt(delay)}>
+            <NoteTag testId={testId} cx={cx} y={belowBelt} font={g.font * 0.85} text={text} tone={tone} stageW={g.size.width}/>
+        </g>
+    )
 
     const quotaBox = ([cx, cy]) => ({x: cx + g.robot.s * 0.36, y: cy - g.robot.s * 0.55, w: g.robot.s * 0.16, h: g.robot.s * 0.62})
     const signOf = (key, color) => (key === "builder" || key === "reviewer" ? `${node(key)}\n${BRAND[color]}` : node(key))
@@ -419,9 +427,8 @@ export default function DispatchFlowScene({step, orientation}) {
             )
         }
         if (id === "M5") {
-            const from = [stationX.decision, beltY]
+            const from = [g.log.x + g.log.w / 2, g.log.y + g.log.h]
             const spots = [-0.6, 0.6].map(k => [stationX.dispatcher + sz * k, beltY])
-            const tags = [["frontend", prop("frontend")], ["mobile", prop("mobile")]]
             return (
                 <>
                     <Booklet {...g.log} newPageAt={M5_TIMING.page} struckAt={M5_TIMING.struck}/>
@@ -429,19 +436,20 @@ export default function DispatchFlowScene({step, orientation}) {
                     {spots.map((spot, index) => (
                         <g key={index} className={"demo-anim"} style={appearAt(M5_TIMING.print + index * 0.15)}>
                             <g className={"demo-anim"} style={moveFrom(from, spot, M5_TIMING.move + index * 0.15, M5_TIMING.moveFor)}>
-                                <TicketCard testId={"demo-ticket-printed"} {...card(spot)} tags={[tags[index][0]]} caption={tags[index][1]}
-                                            captionFont={g.font * 0.8}/>
+                                <TicketCard testId={"demo-ticket-printed"} {...card(spot)}/>
                             </g>
                         </g>
                     ))}
+                    {note("demo-to-tickets", (stationX.decision + stationX.dispatcher) / 2, prop("to_tickets"), "info", M5_TIMING.print)}
                 </>
             )
         }
         if (id === "M6") {
             const from = [stationX.dispatcher + sz * 0.6, beltY]
             const to = [stationX.builder - sz * 0.72, beltY]
-            const briefs = [prop("frontend"), prop("mobile")]
+            const briefs = [prop("brief")]
             return (
+                <>
                 <g data-testid={"demo-handoff"} className={"demo-anim"} style={moveFrom(from, to, M6_TIMING.move, M6_TIMING.moveFor)}>
                     {briefs.map((text, index) => {
                         const bw = tw * 1.15
@@ -457,6 +465,8 @@ export default function DispatchFlowScene({step, orientation}) {
                     })}
                     <TicketCard testId={"demo-ticket-handed"} {...card(to)} tags={["frontend", "mobile"]}/>
                 </g>
+                {note("demo-handoff-note", (stationX.dispatcher + stationX.builder) / 2, prop("handoff"), "info", M6_TIMING.move)}
+                </>
             )
         }
         if (id === "M7") {
@@ -498,6 +508,7 @@ export default function DispatchFlowScene({step, orientation}) {
                     </g>
                     <FlowDots paths={[{from: atReviewer, to: atBuilder}]} shape={"card"} r={cardR} duration={0.6} delay={M7_TIMING.back} loop={false}
                               color={"#fecaca"}/>
+                    {note("demo-fixing", stationX.builder, prop("fixing"), "info", M7_TIMING.fixed)}
                     {!reduced && (
                         <g className={"demo-anim"} style={appearAt(M7_TIMING.fixed)}>
                             <g className={"demo-anim"} style={vanishAt(M7_TIMING.again)}>{sheet(atBuilder)}</g>
@@ -518,14 +529,31 @@ export default function DispatchFlowScene({step, orientation}) {
         if (id === "M9") {
             const waiting = [stationX.dispatcher - sz * 0.62, beltY]
             const next = [stationX.builder - sz * 0.62, beltY]
+            const q = g.mergeQueue
+            const slot = (k) => [q.x + q.w * (0.8 - k * 0.3), q.y + q.h / 2]
             return (
                 <>
-                    <FlowDots paths={[{from: onBelt("reviewer"), to: mainlineIn}]} shape={"card"} r={cardR} duration={0.6} delay={M9_TIMING.merge}
+                    <g data-testid={"demo-merge-queue"}>
+                        <Queue {...q} horizontal dots={0}/>
+                        <g data-testid={"demo-queued-ticket"} className={"demo-anim"} style={vanishAt(M9_TIMING.merge)}>
+                            {reduced ? null : <TicketCard {...card(slot(0))}/>}
+                        </g>
+                        <g data-testid={"demo-queued-ticket"} className={"demo-anim"} style={moveFrom(slot(1), slot(0), M9_TIMING.merge + 0.3, 0.4)}>
+                            <TicketCard {...card(slot(0))}/>
+                        </g>
+                        <g data-testid={"demo-queued-ticket"} className={"demo-anim"} style={moveFrom(onBelt("reviewer"), slot(1), M9_TIMING.join, 0.5)}>
+                            <TicketCard {...card(slot(1))}/>
+                        </g>
+                        <NoteTag testId={"demo-one-at-a-time"} cx={q.x + q.w / 2} y={q.y + q.h + g.font * 0.5} font={g.font * 0.85}
+                                 text={prop("one_at_a_time")} tone={"info"} stageW={g.size.width}/>
+                    </g>
+                    <FlowDots paths={[{from: slot(0), to: mainlineIn}]} shape={"card"} r={cardR} duration={0.5} delay={M9_TIMING.merge}
                               loop={false} color={"#fde68a"}/>
                     <TicketCard testId={"demo-ticket-waiting"} {...card([waiting[0] - tw * 0.12, waiting[1] - th * 0.12])}/>
                     <g data-testid={"demo-ticket-next"} className={"demo-anim"} style={moveFrom(waiting, next, M9_TIMING.next, M9_TIMING.nextFor)}>
                         <TicketCard {...card(next)}/>
                     </g>
+                    {note("demo-next-handoff", (stationX.dispatcher + stationX.builder) / 2, prop("next_handoff"), "info", M9_TIMING.next)}
                 </>
             )
         }
@@ -808,7 +836,8 @@ export default function DispatchFlowScene({step, orientation}) {
                     <Wall {...d.wall} riseAt={id === "P3" ? P3_TIMING.wall : undefined}/>
                 </Part>
                 <Part id={"desk-b"} state={state("desks")}>
-                    <g data-testid={"demo-desk-b-light"} data-final-light={"on"} className={"demo-anim"} style={p6 ? undimAt(handoff.bLit) : undefined}>
+                    <g data-testid={"demo-desk-b-light"} data-final-light={p5 ? "dim" : "on"} className={"demo-anim"} opacity={p5 ? 0.35 : undefined}
+                       style={p6 ? undimAt(handoff.bLit) : undefined}>
                         {deskSign(d.b, prop("ticket_b"))}
                         {deskRobot(d.b, "green")}
                         <Desk box={d.b} font={g.font} copyAt={copyAt} otherAt={otherAt} otherLabel={prop("other_project")} editAt={editAt}
@@ -849,7 +878,7 @@ export default function DispatchFlowScene({step, orientation}) {
                                        text={`A = ${prop("frontend")} + ${prop("backend")}`} size={g.font * 0.85} color={"#b45309"}
                                        anchor={orientation === "tall" ? "start" : "middle"}/>
                         </g>
-                        {movingTicket("demo-ticket-b", "B", queueSpot, moveFrom(deskB, queueSpot, P5_TIMING.bMove, P5_TIMING.moveFor))}
+                        {movingTicket("demo-ticket-b", "B", queueSpot, moveFrom(deskB, queueSpot, P5_TIMING.bMove, P5_TIMING.moveFor), false, {opacity: 0.35})}
                     </>
                 )}
                 {p6 && (

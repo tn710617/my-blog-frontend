@@ -232,20 +232,20 @@ describe('主情境每一步的部件狀態照劇本', () => {
         expect(byTestId('demo-ticket-parked')).toBeInTheDocument()
     })
 
-    it('M5 寫進紀錄、拆成票:決策紀錄多一頁、一行被劃掉;兩張票各貼前端、手機標籤', () => {
+    it('M5 寫進紀錄、拆成票:決策紀錄多一頁、一行被劃掉;從紀錄印出兩張票,焦點在「結論變成票」、不標前端手機', () => {
         open('release', 5)
         expect(byTestId('demo-decision-log-new-page')).toBeInTheDocument()
         expect(byTestId('demo-decision-log-struck')).toBeInTheDocument()
         const tickets = within(stage()).getAllByTestId('demo-ticket-printed')
-        expect(tickets.map(ticket => ticket.querySelector('[data-ticket-tag]').getAttribute('data-ticket-tag'))).toEqual(['frontend', 'mobile'])
-        expect(tickets.map(ticket => ticket.querySelector('[data-ticket-caption]').textContent))
-            .toEqual([en['demo.dispatch_flow.prop.frontend'], en['demo.dispatch_flow.prop.mobile']])
+        expect(tickets).toHaveLength(2)
+        tickets.forEach(ticket => expect(ticket.querySelector('[data-ticket-tag], [data-ticket-caption]')).toBeNull())
+        expect(byTestId('demo-to-tickets')).toHaveTextContent(en['demo.dispatch_flow.prop.to_tickets'])
     })
 
-    it('M6 依標籤多交代:票卡後面疊兩張(前端、手機),一起交到藍色施工者', () => {
+    it('M6 派工:派工者把票連同一段交代交到藍色施工者,線下寫出這一下在做什麼', () => {
         open('release', 6)
-        expect(within(stage()).getAllByTestId('demo-brief').map(brief => brief.textContent))
-            .toEqual([en['demo.dispatch_flow.prop.frontend'], en['demo.dispatch_flow.prop.mobile']])
+        expect(within(stage()).getAllByTestId('demo-brief').map(brief => brief.textContent)).toEqual([en['demo.dispatch_flow.prop.brief']])
+        expect(byTestId('demo-handoff-note')).toHaveTextContent(en['demo.dispatch_flow.prop.handoff'])
         expect([...byTestId('demo-ticket-handed').querySelectorAll('[data-ticket-tag]')].map(tag => tag.getAttribute('data-ticket-tag')))
             .toEqual(['frontend', 'mobile'])
         expect(part('builder')).toHaveAttribute('data-state', 'on')
@@ -255,6 +255,7 @@ describe('主情境每一步的部件狀態照劇本', () => {
         open('release', 7)
         expect(byTestId('demo-blocked')).toHaveAttribute('data-note', 'lose')
         expect(byTestId('demo-blocked').textContent.replace(/\s+/g, ' ')).toContain('plain-text')
+        expect(byTestId('demo-fixing')).toHaveTextContent(en['demo.dispatch_flow.prop.fixing'])
         expect(within(byTestId('demo-reviewed-work')).getByTestId('demo-review-pass')).toBeInTheDocument()
         expect(part('builder')).toHaveAttribute('data-state', 'on')
         expect(part('reviewer')).toHaveAttribute('data-state', 'on')
@@ -269,8 +270,11 @@ describe('主情境每一步的部件狀態照劇本', () => {
         expect(byTestId('demo-summary-card')).toHaveTextContent(en['demo.dispatch_flow.prop.summary'])
     })
 
-    it('M9 自動合併、接下一張:票進主線、正本亮;派工站拿起下一張交給施工者,你的手機暗著', () => {
+    it('M9 自動合併、接下一張:主線前一個排隊區、一次合併一張,正本亮;派工站拿起下一張交給施工者並寫出這一下,你的手機暗著', () => {
         open('release', 9)
+        expect(byTestId('demo-one-at-a-time')).toHaveTextContent(en['demo.dispatch_flow.prop.one_at_a_time'])
+        expect(within(byTestId('demo-merge-queue')).getAllByTestId('demo-queued-ticket')).toHaveLength(3)
+        expect(byTestId('demo-next-handoff')).toHaveTextContent(en['demo.dispatch_flow.prop.next_handoff'])
         expect(byTestId('demo-mainline-glow')).toBeInTheDocument()
         expect(byTestId('demo-ticket-next')).toBeInTheDocument()
         expect(byTestId('demo-ticket-waiting')).toBeInTheDocument()
@@ -307,13 +311,16 @@ describe('兩張票同時改的部件狀態照劇本', () => {
         expect(stage().querySelectorAll('[data-flow-dot]')).toHaveLength(0)
     })
 
-    it('P5 合併鎖:票 A 標前端與後端、鎖扣上兩個專案;票 B 進排隊區;鎖裡測試一格格跑', () => {
+    it('P5 合併鎖:票 A 標前端與後端、鎖扣上兩個專案;票 B 這一步沒它的事、連桌子一起暗著進排隊區;鎖裡測試一格格跑', () => {
         open('parallel', 5)
         expect([...byTestId('demo-ticket-a').querySelectorAll('[data-ticket-tag]')].map(tag => tag.getAttribute('data-ticket-tag')))
             .toEqual(['frontend', 'backend'])
         expect(byTestId('demo-ticket-a-projects')).toHaveTextContent(en['demo.dispatch_flow.prop.backend'])
         expect(byTestId('demo-lock')).toBeInTheDocument()
-        expect(byTestId('demo-ticket-b')).toBeInTheDocument()
+        expect(byTestId('demo-ticket-b').querySelector('g')).toHaveAttribute('opacity', '0.35')
+        expect(byTestId('demo-desk-b-light')).toHaveAttribute('data-final-light', 'dim')
+        expect(byTestId('demo-desk-b-light')).toHaveAttribute('opacity', '0.35')
+        expect(byTestId('demo-desk-a-light')).not.toHaveAttribute('opacity')
         expect(part('queue')).toHaveAttribute('data-state', 'on')
         expect(byTestId('demo-tests-a')).toHaveAttribute('data-test-results', 'pass,pass,run,run,run')
     })
@@ -418,6 +425,8 @@ describe('動態與輔助工具', () => {
                 expect(stage().querySelectorAll('[data-testid="demo-reviewed-work"]')).toHaveLength(1)
             },
             M8: () => expect(byTestId('demo-summary-card')).toBeInTheDocument(),
+            M9: () => expect(within(byTestId('demo-merge-queue')).getAllByTestId('demo-queued-ticket')
+                .filter(ticket => ticket.querySelector('[data-ticket]'))).toHaveLength(2),
             P2: () => {
                 expect(within(stage()).getAllByTestId('demo-row-blue')).toHaveLength(2)
                 expect(byTestId('demo-puzzle-broken')).toBeInTheDocument()

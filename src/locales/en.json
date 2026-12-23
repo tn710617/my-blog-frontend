@@ -906,5 +906,11 @@
   "demo.dispatch_flow.prop.decision_log": "Decision record",
   "demo.dispatch_flow.prop.draft": "Draft",
   "demo.dispatch_flow.prop.one_folder": "One shared folder",
-  "demo.dispatch_flow.prop.memory": "Memory"
+  "demo.dispatch_flow.prop.memory": "Memory",
+  "demo.dispatch_flow.prop.to_tickets": "Decisions → tickets",
+  "demo.dispatch_flow.prop.brief": "Brief",
+  "demo.dispatch_flow.prop.handoff": "Dispatch: ticket to the builder",
+  "demo.dispatch_flow.prop.fixing": "Fixing the error",
+  "demo.dispatch_flow.prop.one_at_a_time": "Queue: one merge at a time",
+  "demo.dispatch_flow.prop.next_handoff": "Dispatch: next ticket to the builder"
 }

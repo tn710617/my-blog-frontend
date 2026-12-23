@@ -907,5 +907,11 @@
   "demo.dispatch_flow.prop.decision_log": "決策紀錄",
   "demo.dispatch_flow.prop.draft": "草案",
   "demo.dispatch_flow.prop.one_folder": "同一個資料夾",
-  "demo.dispatch_flow.prop.memory": "記憶體"
+  "demo.dispatch_flow.prop.memory": "記憶體",
+  "demo.dispatch_flow.prop.to_tickets": "結論 → 一張張票",
+  "demo.dispatch_flow.prop.brief": "交代",
+  "demo.dispatch_flow.prop.handoff": "派工:票交給施工者",
+  "demo.dispatch_flow.prop.fixing": "修掉錯誤",
+  "demo.dispatch_flow.prop.one_at_a_time": "排隊,一次合併一張",
+  "demo.dispatch_flow.prop.next_handoff": "派工:下一張交給施工者"
 }
