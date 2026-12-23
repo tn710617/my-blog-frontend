@@ -16,13 +16,14 @@
     {
       "title": "多 AI 協作開發流程",
       "imageUrl": "/portfolio/multi-ai-workflow.svg",
-      "post_id": 662,
-      "summary": "自己設計的開發流程:多個 AI 分開決策、實作與審查,各自只拿該有的權限,人只在拍板與驗收出現。",
+      "post_id": 686,
+      "demo": "/demo/dispatch-flow",
+      "summary": "自己設計的 AI 開發流程 Dispatch Flow:從一句需求到合併上線交給一群 AI 跑,人只在手機上做取捨;正確靠結構保證,不綁任何一家 AI 或帳號。",
       "tags": [
         "Multi-Agent Orchestration",
         "Git Worktree",
-        "Code Review",
-        "Human-in-the-Loop"
+        "Human-in-the-Loop",
+        "Multi-LLM"
       ]
     },
     {
@@ -128,13 +129,14 @@
     {
       "title": "Multi-AI Development Workflow",
       "imageUrl": "/portfolio/multi-ai-workflow.svg",
-      "post_id": 663,
-      "summary": "A development workflow I designed: AIs split deciding, building and reviewing, each with only the permissions it needs, and a person appears only to make the call and sign off.",
+      "post_id": 687,
+      "demo": "/demo/dispatch-flow",
+      "summary": "Dispatch Flow, an AI development workflow I designed: a team of AIs takes a one-line request all the way to a merged release, while I make the trade-offs from my phone; correctness comes from structure, and it isn't tied to any one AI vendor or account.",
       "tags": [
         "Multi-Agent Orchestration",
         "Git Worktree",
-        "Code Review",
-        "Human-in-the-Loop"
+        "Human-in-the-Loop",
+        "Multi-LLM"
       ]
     },
     {

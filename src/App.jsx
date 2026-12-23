@@ -16,6 +16,7 @@ const TravelPinsNew = lazy(() => import("./Pages/TravelPinsNew"));
 const PositionDemoPage = lazy(() => import("./Pages/Demo/PositionDemo"));
 const ChooseDemo = lazy(() => import("./Pages/Demo/Choose"));
 const AgentAllDemo = lazy(() => import("./Pages/Demo/AgentAll"));
+const DispatchFlowDemo = lazy(() => import("./Pages/Demo/DispatchFlow"));
 const MotionDetector = lazy(() => import("./Pages/MotionDetector"));
 const Settings = lazy(() => import("./Pages/Settings"));
 const Timeline = lazy(() => import("./Pages/Timeline"));
@@ -32,6 +33,7 @@ function App() {
                 {/* 作品集 demo(決策 31ve4-1 第 5 點):一張一條路由,版型共用 src/Pages/Demo/FlowDemo */}
                 <Route path={"/demo/choose"} element={<ChooseDemo/>}/>
                 <Route path={"/demo/agent-all"} element={<AgentAllDemo/>}/>
+                <Route path={"/demo/dispatch-flow"} element={<DispatchFlowDemo/>}/>
                 <Route element={<ProtectedRoute/>}>
                     <Route path={"/motion-detector"} element={<MotionDetector/>}/>
                     <Route path={"/create-post"} element={<CreatePost/>}/>
