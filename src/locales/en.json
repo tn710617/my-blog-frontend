@@ -887,11 +887,12 @@
   "demo.dispatch_flow.step.R2.scene": "Picture: just one blue robot and one account card; its quota runs out and the whole line turns gray and stops. Next to it the machine runs several test suites at once, its memory gauge turns red and everything slows down. In another corner a robot finishes, its \"done\" bubble falls to the floor unseen, and \"zzz\" rises over the line.",
   "demo.dispatch_flow.step.R3.text": "When the quota is nearly used up, it switches accounts; if it can't, another vendor's AI takes over.",
   "demo.dispatch_flow.step.R3.highlight": "Not tied to any one AI vendor or any one account.",
-  "demo.dispatch_flow.step.R3.scene": "Picture: the blue builder's quota gauge drops to a tenth; the dispatcher first tries another account card, but that account at the same vendor is empty too; the green robot picks up the ticket with its quota at nine tenths, and the line keeps moving.",
+  "demo.dispatch_flow.step.R3.scene": "Picture: the blue builder's sign reads \"Claude · Account 1\" and its quota gauge drops to a tenth; the sign changes to \"Claude · Account 2\", which runs out too; the green \"Gemini · Account 1\" picks up the ticket with its quota at nine tenths, and the line keeps moving.",
   "demo.dispatch_flow.step.R4.text": "Resource-heavy work queues for a slot.",
   "demo.dispatch_flow.step.R4.highlight": "When the machine is short on memory, newcomers wait a little first.",
   "demo.dispatch_flow.step.R4.scene": "Picture: several tickets need the full test suite; the machine's three slots are full and the fourth waits in the queue; when the memory gauge turns yellow, the queue waits a little longer; when a slot frees up, the next one goes in.",
   "demo.dispatch_flow.step.R5.text": "A watchdog checks on every running AI and picks up what got lost.",
   "demo.dispatch_flow.step.R5.highlight": "Stuck too long or a message lost: no need to wait for a person to notice.",
-  "demo.dispatch_flow.step.R5.scene": "Picture: a robot finishes and its \"done\" bubble falls to the floor; the watchdog patrols along the line, picks the bubble up and carries it to the dispatcher, and that ticket moves on."
+  "demo.dispatch_flow.step.R5.scene": "Picture: a robot finishes and its \"done\" bubble falls to the floor; the watchdog patrols along the line, picks the bubble up and carries it to the dispatcher, and that ticket moves on.",
+  "demo.dispatch_flow.prop.account": "{brand} · Account {n}"
 }

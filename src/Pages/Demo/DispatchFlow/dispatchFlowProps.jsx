@@ -68,11 +68,20 @@ export function PersonWithPhone({cx, cy, s, away}) {
                     <circle cx={cx + s * 0.62} cy={cy} r={s * 0.17} fill={"#86efac"}/>
                 </g>
             )}
-            <circle cx={cx} cy={cy - s * 0.3} r={s * 0.18} fill={"#fcd34d"} stroke={"#92400e"} strokeWidth={1.5}/>
-            <path d={`M ${cx - s * 0.32} ${cy + s * 0.5} a ${s * 0.32} ${s * 0.38} 0 0 1 ${s * 0.64} 0 Z`} fill={"#f59e0b"}/>
-            <path d={`M ${cx + s * 0.1} ${cy + s * 0.12} L ${cx + s * 0.26} ${cy - s * 0.02}`} stroke={"#f59e0b"} strokeWidth={s * 0.09}
+            <circle cx={cx} cy={cy - s * 0.46} r={s * 0.13} fill={"#fcd34d"} stroke={"#92400e"} strokeWidth={1.2}/>
+            <path d={`M ${cx - s * 0.06} ${cy - s * 0.52} h ${s * 0.001} M ${cx + s * 0.05} ${cy - s * 0.52} h ${s * 0.001}`} stroke={"#1f2937"}
+                  strokeWidth={s * 0.035} strokeLinecap={"round"}/>
+            <path d={`M ${cx - s * 0.13} ${cy - s * 0.52} a ${s * 0.13} ${s * 0.11} 0 0 1 ${s * 0.26} 0`} fill={"#78350f"}/>
+            <rect x={cx - s * 0.14} y={cy - s * 0.3} width={s * 0.28} height={s * 0.42} rx={s * 0.08} fill={"#f59e0b"}/>
+            <path d={`M ${cx - s * 0.07} ${cy + s * 0.1} V ${cy + s * 0.5} M ${cx + s * 0.07} ${cy + s * 0.1} V ${cy + s * 0.5}`}
+                  stroke={"#1e3a8a"} strokeWidth={s * 0.1} strokeLinecap={"round"}/>
+            <path d={`M ${cx - s * 0.13} ${cy - s * 0.24} L ${cx - s * 0.24} ${cy + s * 0.06}`} stroke={"#f59e0b"} strokeWidth={s * 0.08}
                   strokeLinecap={"round"}/>
-            <rect x={cx + s * 0.22} y={cy - s * 0.16} width={s * 0.12} height={s * 0.2} rx={s * 0.03} fill={"#1f2937"}/>
+            <path d={`M ${cx + s * 0.13} ${cy - s * 0.24} L ${cx + s * 0.24} ${cy - s * 0.04} L ${cx + s * 0.16} ${cy - s * 0.22}`}
+                  fill={"none"} stroke={"#f59e0b"} strokeWidth={s * 0.08} strokeLinecap={"round"} strokeLinejoin={"round"}/>
+            <rect data-testid={"demo-person-phone"} x={cx + s * 0.1} y={cy - s * 0.38} width={s * 0.13} height={s * 0.22} rx={s * 0.03}
+                  fill={"#1f2937"} stroke={"#ffffff"} strokeWidth={1}/>
+            <rect x={cx + s * 0.12} y={cy - s * 0.35} width={s * 0.09} height={s * 0.15} rx={s * 0.015} fill={"#bfdbfe"}/>
         </g>
     )
 }
@@ -199,22 +208,6 @@ export function QuotaGauge({x, y, w, h, fill, from, at = 0, duration = 1, testId
                       animation: `df-gauge ${duration}s ease-in-out ${at}s 1 both`,
                       transformOrigin: "bottom",
                   } : undefined}/>
-        </g>
-    )
-}
-
-export function AccountCard({x, y, w, h, empty, testId}) {
-    return (
-        <g data-testid={testId} data-account-empty={empty ? true : undefined}>
-            <rect x={x} y={y} width={w} height={h} rx={h * 0.15} fill={"#f8fafc"} stroke={"#475569"} strokeWidth={1.2}/>
-            <circle cx={x + w * 0.3} cy={y + h * 0.4} r={h * 0.16} fill={"#94a3b8"}/>
-            <path d={`M ${x + w * 0.14} ${y + h * 0.85} a ${w * 0.16} ${h * 0.24} 0 0 1 ${w * 0.32} 0 Z`} fill={"#94a3b8"}/>
-            <rect x={x + w * 0.55} y={y + h * 0.3} width={w * 0.32} height={h * 0.1} rx={1} fill={"#cbd5e1"}/>
-            <rect x={x + w * 0.55} y={y + h * 0.55} width={w * 0.24} height={h * 0.1} rx={1} fill={"#cbd5e1"}/>
-            {empty && (
-                <path d={`M ${x + w * 0.62} ${y - h * 0.2} l ${h * 0.4} ${h * 0.4} M ${x + w * 0.62 + h * 0.4} ${y - h * 0.2} l ${-h * 0.4} ${h * 0.4}`}
-                      stroke={"#dc2626"} strokeWidth={Math.max(1.5, h * 0.14)} strokeLinecap={"round"}/>
-            )}
         </g>
     )
 }

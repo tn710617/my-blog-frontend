@@ -888,11 +888,12 @@
   "demo.dispatch_flow.step.R2.scene": "畫面:只有一個藍色機器人、一張帳號卡;它頭上的額度見底,整條線變灰停住。旁邊那台機器同時跑好幾份測試,記憶體量表變紅、全部變慢。另一角一個機器人做完,「做完了」泡泡掉到地上沒人看見,線上冒出 zzz。",
   "demo.dispatch_flow.step.R3.text": "額度快用完,就換帳號;換不了,改由另一家 AI 接手。",
   "demo.dispatch_flow.step.R3.highlight": "不綁任何一家 AI、任何一個帳號。",
-  "demo.dispatch_flow.step.R3.scene": "畫面:藍色施工者旁的額度降到剩一成;派工者先換一張帳號卡試,同家另一個帳號也見底;綠色機器人拿起票卡接手,額度九成,線繼續動。",
+  "demo.dispatch_flow.step.R3.scene": "畫面:藍色施工者牌子寫「Claude · 帳號 1」,旁邊的額度降到剩一成;牌子換成「Claude · 帳號 2」,也見底;綠色「Gemini · 帳號 1」拿起票卡接手,額度九成,線繼續動。",
   "demo.dispatch_flow.step.R4.text": "吃資源的工作排隊拿名額。",
   "demo.dispatch_flow.step.R4.highlight": "機器記憶體吃緊時,也會先讓後來的等一等。",
   "demo.dispatch_flow.step.R4.scene": "畫面:好幾張票要跑全套測試,那台機器旁三格名額坐滿,第四份進排隊區等;記憶體量表轉黃時,排隊的再多等一下;一格空出,下一份才進去。",
   "demo.dispatch_flow.step.R5.text": "看門狗巡一遍所有在跑的 AI,漏掉的撿回來。",
   "demo.dispatch_flow.step.R5.highlight": "停太久、通知漏了,不必等人發現。",
-  "demo.dispatch_flow.step.R5.scene": "畫面:某個機器人做完,「做完了」泡泡掉在地上;看門狗沿線巡過來,叼起泡泡送到派工站,那張票往下走。"
+  "demo.dispatch_flow.step.R5.scene": "畫面:某個機器人做完,「做完了」泡泡掉在地上;看門狗沿線巡過來,叼起泡泡送到派工站,那張票往下走。",
+  "demo.dispatch_flow.prop.account": "{brand} · 帳號 {n}"
 }

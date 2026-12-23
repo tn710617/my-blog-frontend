@@ -32,7 +32,7 @@ export const dispatchFlowScript = {
             nameId: "demo.dispatch_flow.scenario.parallel.name",
             steps: [
                 step("P3", {highlight: true, replayEvery: 5}),
-                step("P6", {highlight: true, replayEvery: 7}),
+                step("P6", {highlight: true, replayEvery: 8}),
             ],
         },
         {

@@ -4,11 +4,10 @@ import PhoneFrame from "../FlowDemo/parts/PhoneFrame";
 import DocSheet from "../FlowDemo/parts/DocSheet";
 import Queue from "../FlowDemo/parts/Queue";
 import Chat, {fitLines} from "../FlowDemo/parts/Chat";
-import AiRobot from "../FlowDemo/parts/AiRobot";
+import AiRobot, {RobotSign} from "../FlowDemo/parts/AiRobot";
 import FlowDots from "../FlowDemo/FlowDots";
 import {animationStyle, useDemoMotion} from "../FlowDemo/motion";
 import {
-    AccountCard,
     Belt,
     Desk,
     deskCopyCenter,
@@ -29,7 +28,7 @@ export const DISPATCH_FLOW_GEOMETRY = {
         font: 13,
         phone: {x: 24, y: 30, w: 120, h: 228, label: [84, 280]},
         chat: {font: 11.5},
-        person: {cx: 84, cy: 350, s: 64, label: [84, 414]},
+        person: {cx: 84, cy: 352, s: 84, label: [84, 420]},
         stations: {decision: 240, dispatcher: 360, builder: 480, reviewer: 640},
         robot: {cy: 236, s: 84, signFont: 13},
         standby: {cx: 560, cy: 254, s: 58},
@@ -52,7 +51,7 @@ export const DISPATCH_FLOW_GEOMETRY = {
         font: 9,
         phone: {x: 12, y: 6, w: 100, h: 186, label: [62, 206]},
         chat: {font: 7.2},
-        person: {cx: 176, cy: 112, s: 58, label: [176, 172]},
+        person: {cx: 176, cy: 112, s: 74, label: [176, 176]},
         stations: {decision: 44, dispatcher: 126, builder: 208, reviewer: 312},
         robot: {cy: 266, s: 48, signFont: 7.5},
         standby: {cx: 262, cy: 278, s: 34},
@@ -88,8 +87,11 @@ const STATES = {
 const OPENING = {start: 0.4, leg: 0.6}
 const M4_TIMING = {ask: 0.3, like: 1.0, reply: 1.5, dot: 1.6, draftGone: 2.2, card: 2.3, parked: 3.0}
 const P3_TIMING = {fly: 0.3, copies: 1.0, wall: 1.3, readonly: 1.9}
-const P6_TIMING = {testsA: 0.3, every: 0.3, openAt: 1.3, backA: 1.6, backTag: 2.3, leaveQueue: 2.3, closeAt: 3.0, testsB: 3.1, fingerprint: 4.3, merge: 4.5, glow: 5.1}
-const R3_TIMING = {drain: 0.2, drainFor: 1.2, card: 1.6, cardShown: 2.2, swap: 2.8, swapFor: 0.8, ticket: 3.8}
+const P6_TIMING = {testsA: 0.3, every: 0.3, openAt: 1.3, backA: 1.5, backTag: 2.2, bPath: 6, closeAt: 3.2, testsB: 3.4, fingerprint: 4.5, glow: 5.5}
+const R3_TIMING = {drain: 0.2, drainFor: 1.0, account2: 1.5, drain2: 1.7, swap: 2.8, swapFor: 0.8, ticket: 3.8}
+
+// 施工者、審查者頭上寫廠牌,配色固定(決策 36ve4-1 第 1、3 點)。
+const BRAND = {blue: "Claude", orange: "Codex", green: "Gemini"}
 
 export default function DispatchFlowScene({step, orientation}) {
     const intl = useIntl()
@@ -112,10 +114,13 @@ export default function DispatchFlowScene({step, orientation}) {
     const phoneOut = [phoneScreen.x + phoneScreen.w * 0.8, phoneScreen.y + phoneScreen.h * 0.4]
     const mainlineIn = [g.mainline.cx, g.mainline.cy]
 
+    const signOf = (key, color) => (key === "builder" || key === "reviewer" ? `${node(key)}\n${BRAND[color]}` : node(key))
+    const accountSign = (color, n) => `${node("builder")}\n${intl.formatMessage({id: "demo.dispatch_flow.prop.account"}, {brand: BRAND[color], n})}`
+
     function station(key, color, extra) {
         return (
             <Part id={key} state={state(key)}>
-                <AiRobot cx={stationX[key]} cy={g.robot.cy} s={g.robot.s} color={color} sign={node(key)} signFont={g.robot.signFont}
+                <AiRobot cx={stationX[key]} cy={g.robot.cy} s={g.robot.s} color={color} sign={signOf(key, color)} signFont={g.robot.signFont}
                          testId={`demo-robot-${key}`}/>
                 {extra}
             </Part>
@@ -235,7 +240,6 @@ export default function DispatchFlowScene({step, orientation}) {
         const aside = orientation === "tall" ? [112, g.belt.y + g.robot.s * 0.9] : [stationX.builder - g.robot.s * 0.2, g.belt.y + g.robot.s * 0.82]
         const sz = g.robot.s
         const gauge = (cx, cy) => ({x: cx + sz * 0.36, y: cy - sz * 0.55, w: sz * 0.16, h: sz * 0.62})
-        const card = (cx, cy, shift = 0) => ({x: cx - sz * 0.88 + shift, y: cy - sz * 0.05 + shift, w: sz * 0.46, h: sz * 0.3})
         const moveFrom = (from, to, extra = {}) => (reduced ? undefined : {
             "--df-dx": `${from[0] - to[0]}px`,
             "--df-dy": `${from[1] - to[1]}px`,
@@ -243,24 +247,28 @@ export default function DispatchFlowScene({step, orientation}) {
         })
         const [ax, ay] = aside
         const [bx, by] = builder
+        const signProps = {cx: ax, cy: ay, s: sz, color: "blue", font: g.robot.signFont}
         return (
             <>
                 <Part id={"builder"} state={state("builder")}>
                     <g data-testid={"demo-builder-out"} className={"demo-anim"} opacity={0.35} style={moveFrom(builder, aside, {dim: true})}>
                         <AiRobot cx={ax} cy={ay} s={sz} color={"blue"} testId={"demo-robot-blue"}/>
-                        <QuotaGauge testId={"demo-quota-blue"} {...gauge(ax, ay)} fill={0.1} from={0.8} at={R3_TIMING.drain} duration={R3_TIMING.drainFor}/>
-                        <AccountCard testId={"demo-account-1"} {...card(ax, ay)} empty/>
-                        <g className={"demo-anim"} style={appearAt(R3_TIMING.cardShown)}>
-                            <AccountCard testId={"demo-account-2"} {...card(ax, ay, sz * 0.08)} empty/>
+                        {!reduced && (
+                            <g className={"demo-anim"} style={vanishAt(R3_TIMING.account2)}>
+                                <RobotSign {...signProps} text={accountSign("blue", 1)} testId={"demo-sign-account-1"}/>
+                                <QuotaGauge testId={"demo-quota-blue-1"} {...gauge(ax, ay)} fill={0.1} from={0.8} at={R3_TIMING.drain} duration={R3_TIMING.drainFor}/>
+                            </g>
+                        )}
+                        <g className={"demo-anim"} style={appearAt(R3_TIMING.account2)}>
+                            <RobotSign {...signProps} text={accountSign("blue", 2)} testId={"demo-sign-account-2"}/>
+                            <QuotaGauge testId={"demo-quota-blue-2"} {...gauge(ax, ay)} fill={0.05} from={0.6} at={R3_TIMING.drain2} duration={R3_TIMING.drainFor}/>
                         </g>
                     </g>
                     <g data-testid={"demo-builder-in"} className={"demo-anim"} style={moveFrom(aside, builder)}>
-                        <AiRobot cx={bx} cy={by} s={sz} color={"green"} sign={node("builder")} signFont={g.robot.signFont} testId={"demo-robot-green"}/>
+                        <AiRobot cx={bx} cy={by} s={sz} color={"green"} sign={accountSign("green", 1)} signFont={g.robot.signFont} testId={"demo-robot-green"}/>
                         <QuotaGauge testId={"demo-quota-green"} {...gauge(bx, by)} fill={0.9}/>
                     </g>
                 </Part>
-                <FlowDots paths={[{from: [stationX.dispatcher, g.robot.cy], to: [card(bx, by).x, card(bx, by).y]}]} shape={"card"} r={sz * 0.14}
-                          duration={0.6} delay={R3_TIMING.card} loop={false} color={"#f8fafc"}/>
                 <FlowDots paths={[{from: onBelt("builder"), to: onBelt("reviewer")}, {from: onBelt("reviewer"), to: mainlineIn}]} shape={"card"}
                           r={cardR} duration={0.6} stagger={0.6} delay={R3_TIMING.ticket} loop={false} color={"#fde68a"}/>
             </>
@@ -273,13 +281,22 @@ export default function DispatchFlowScene({step, orientation}) {
             <TicketCard {...{x: box.x + box.w / 2 - d.sign.w / 2, y: d.sign.y, w: d.sign.w, h: d.sign.h}} label={label} font={g.font}/>
         )
         const deskRobot = (box, color) => (
-            <AiRobot cx={box.x + d.robotS * 0.6} cy={box.y + box.h * 0.62 - d.robotS * 0.5} s={d.robotS} color={color}/>
+            <AiRobot cx={box.x + d.robotS * 0.6} cy={box.y + box.h * 0.62 - d.robotS * 0.5} s={d.robotS} color={color}
+                     sign={`${node("builder")}\n${BRAND[color]}`} signFont={g.robot.signFont * 0.9}/>
         )
         const f = g.folders
         const lockMid = [(g.lock.x1 + g.lock.x2) / 2, g.lock.y + g.lock.s * 0.9]
         const copyAt = id === "P3" ? P3_TIMING.copies : undefined
         const otherAt = id === "P3" ? P3_TIMING.readonly : undefined
-        const queueOut = [g.queue.x + g.queue.w * 0.85, g.queue.y + g.queue.h / 2]
+        const queueIn = [g.queue.x + g.queue.w * 0.2, g.queue.y + g.queue.h / 2]
+        const deskA = [d.a.x + d.a.w * 0.3, d.a.y + d.a.h * 0.85]
+        const merged = [(f.front.cx + f.back.cx) / 2, f.front.cy]
+        const big = {w: g.ticket.w * 1.5, h: g.ticket.h * 1.5}
+        const movingTicket = (testId, label, [cx, cy], style) => (
+            <g data-testid={testId} className={"demo-anim"} style={style}>
+                <TicketCard x={cx - big.w / 2} y={cy - big.h / 2} w={big.w} h={big.h} label={label} font={big.h * 0.55}/>
+            </g>
+        )
         const p6 = id === "P6"
         return (
             <>
@@ -289,7 +306,7 @@ export default function DispatchFlowScene({step, orientation}) {
                     <Desk box={d.a} font={g.font} copyAt={copyAt} otherAt={otherAt} otherLabel={prop("other_project")}/>
                     {p6 && (
                         <g className={"demo-anim"} style={appearAt(P6_TIMING.backTag)}>
-                            <ReturnTag testId={"demo-sent-back"} x={d.a.x + d.a.w * 0.55} y={d.a.y + d.a.h * 0.85} font={g.font * 0.9}
+                            <ReturnTag testId={"demo-sent-back"} x={d.a.x + d.a.w * 0.6} y={d.a.y + d.a.h * 0.85} font={g.font * 0.9}
                                        text={prop("sent_back")}/>
                         </g>
                     )}
@@ -334,20 +351,21 @@ export default function DispatchFlowScene({step, orientation}) {
                             <Fingerprint {...g.fingerprint} checkAt={P6_TIMING.fingerprint}/>
                         </Part>
                         <Part id={"queue"} state={state("queue")}>
-                            <Queue {...g.queue} horizontal dots={1} sweepDelay={P6_TIMING.leaveQueue}/>
+                            <Queue {...g.queue} horizontal dots={0}/>
                             <PartLabel x={g.queue.label[0]} y={g.queue.label[1]} text={node("queue")} size={g.font * 0.9} anchor={"end"}/>
                         </Part>
-                        {!reduced && (
-                            <g className={"demo-anim"} style={vanishAt(P6_TIMING.openAt + 0.2)}>
-                                <TicketCard {...ticketBox(lockMid)} label={"A"} font={g.ticket.h * 0.6}/>
-                            </g>
-                        )}
-                        <FlowDots paths={[{from: lockMid, to: deskCopyCenter(d.a)}]} shape={"card"} r={cardR} duration={0.7} delay={P6_TIMING.backA}
-                                  loop={false} color={"#fecaca"}/>
-                        <FlowDots paths={[{from: queueOut, to: lockMid}]} shape={"card"} r={cardR} duration={0.6} delay={P6_TIMING.leaveQueue}
-                                  loop={false} color={"#fde68a"}/>
-                        <FlowDots paths={[{from: lockMid, to: [f.front.cx, f.front.cy]}, {from: lockMid, to: [f.back.cx, f.back.cy]}]} shape={"card"}
-                                  r={cardR} duration={0.6} delay={P6_TIMING.merge} loop={false} color={"#fde68a"}/>
+                        {movingTicket("demo-ticket-a", "A", deskA, reduced ? undefined : {
+                            "--df-dx": `${lockMid[0] - deskA[0]}px`,
+                            "--df-dy": `${lockMid[1] - deskA[1]}px`,
+                            animation: `df-move 0.6s ease-in-out ${P6_TIMING.backA}s 1 both`,
+                        })}
+                        {movingTicket("demo-ticket-b", "B", merged, reduced ? undefined : {
+                            "--df-ax": `${queueIn[0] - merged[0]}px`,
+                            "--df-ay": `${queueIn[1] - merged[1]}px`,
+                            "--df-bx": `${lockMid[0] - merged[0]}px`,
+                            "--df-by": `${lockMid[1] - merged[1]}px`,
+                            animation: `df-three-stop ${P6_TIMING.bPath}s ease-in-out 0s 1 both`,
+                        })}
                     </>
                 )}
                 {id === "P3" && (

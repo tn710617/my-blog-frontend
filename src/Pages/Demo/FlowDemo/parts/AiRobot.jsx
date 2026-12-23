@@ -8,27 +8,34 @@ export const AI_COLORS = {
     gray: {body: "#9ca3af", dark: "#4b5563", face: "#f3f4f6"},
 }
 
+// 頭上那塊小牌子;單獨畫是為了讓場景在同一個機器人頭上換牌子(決策 36ve4-1 第 2 點)。
+export function RobotSign({cx, cy, s, color = "blue", text, font = s * 0.2, className, style, testId}) {
+    const look = AI_COLORS[color] ?? AI_COLORS.blue
+    const headR = s * 0.26
+    const headY = cy - s * 0.2
+    const lines = String(text).split("\n")
+    const longest = lines.reduce((max, line) => Math.max(max, [...line].reduce((sum, char) => sum + (CJK.test(char) ? 1 : 0.58), 0)), 0)
+    const w = font * (longest + 1.4)
+    const h = font * (lines.length * 1.2 + 0.7)
+    const y = headY - headR - s * 0.2 - h
+    return (
+        <g data-robot-sign={text} data-testid={testId} className={className} style={style}>
+            <line x1={cx} y1={y + h} x2={cx} y2={headY - headR - s * 0.12} stroke={"#6b7280"} strokeWidth={1.2}/>
+            <rect x={cx - w / 2} y={y} width={w} height={h} rx={font * 0.35} fill={"#ffffff"} stroke={look.dark} strokeWidth={1.4}/>
+            <text x={cx} y={y + font * 0.35} textAnchor={"middle"} fontSize={font} fontWeight={700} fill={"#1f2937"}>
+                {lines.map((line, index) => <tspan key={index} x={cx} dy={font * (index === 0 ? 1 : 1.2)}>{line}</tspan>)}
+            </text>
+        </g>
+    )
+}
+
 export default function AiRobot({cx, cy, s, color = "blue", sign, signFont = s * 0.2, testId}) {
     const look = AI_COLORS[color] ?? AI_COLORS.blue
     const headR = s * 0.26
     const headY = cy - s * 0.2
-    const signLines = sign ? String(sign).split("\n") : []
-    const longest = signLines.reduce((max, line) => Math.max(max, line.length * (CJK.test(line) ? 1 : 0.58)), 0)
-    const signW = signFont * (longest + 1.4)
-    const signH = signFont * (signLines.length * 1.2 + 0.7)
-    const signY = headY - headR - s * 0.2 - signH
     return (
         <g data-testid={testId} data-robot-color={color}>
-            {sign && (
-                <g data-robot-sign={true}>
-                    <line x1={cx} y1={signY + signH} x2={cx} y2={headY - headR - s * 0.12} stroke={"#6b7280"} strokeWidth={1.2}/>
-                    <rect x={cx - signW / 2} y={signY} width={signW} height={signH} rx={signFont * 0.35} fill={"#ffffff"}
-                          stroke={look.dark} strokeWidth={1.4}/>
-                    <text x={cx} y={signY + signFont * 0.35} textAnchor={"middle"} fontSize={signFont} fontWeight={700} fill={"#1f2937"}>
-                        {signLines.map((line, index) => <tspan key={index} x={cx} dy={signFont * (index === 0 ? 1 : 1.2)}>{line}</tspan>)}
-                    </text>
-                </g>
-            )}
+            {sign && <RobotSign cx={cx} cy={cy} s={s} color={color} text={sign} font={signFont}/>}
             <line x1={cx} y1={headY - headR} x2={cx} y2={headY - headR - s * 0.1} stroke={look.dark} strokeWidth={Math.max(1.5, s * 0.03)}/>
             <circle cx={cx} cy={headY - headR - s * 0.12} r={s * 0.045} fill={look.body}/>
             <circle cx={cx} cy={headY} r={headR} fill={look.body}/>
