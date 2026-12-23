@@ -1,0 +1,25 @@
+@keyframes df-rise {
+    from { transform: scaleY(0); }
+    to { transform: scaleY(1); }
+}
+
+@keyframes df-shackle {
+    0% { transform: translateY(0); }
+    25%, 70% { transform: translateY(var(--df-lift)); }
+    100% { transform: translateY(0); }
+}
+
+@keyframes df-gauge {
+    from { transform: scaleY(var(--df-from)); }
+    to { transform: scaleY(1); }
+}
+
+@keyframes df-dim {
+    from { opacity: 1; }
+    to { opacity: 0.35; }
+}
+
+@keyframes df-move {
+    from { transform: translate(var(--df-dx), var(--df-dy)); }
+    to { transform: translate(0, 0); }
+}
