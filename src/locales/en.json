@@ -974,5 +974,9 @@
   "demo.fortvax.step.V3.scene": "Old and new phones follow v1 and v2 to the same backend, and both phones work.",
   "demo.fortvax.step.A8.text": "The database and machines stay on a private network; engineers get in only through WireGuard and the firewall.",
   "demo.fortvax.step.A8.highlight": "Traffic gets in, it holds up, failures are covered, problems get noticed, and outsiders stay out.",
-  "demo.fortvax.step.A8.scene": "A load balancer distributes traffic to clustered containers sharing a database and cache; health checks alert an engineer, a wall blocks a stranger, and the engineer enters through WireGuard and a firewall."
+  "demo.fortvax.step.A8.scene": "A load balancer distributes traffic to clustered containers sharing a database and cache; health checks alert an engineer, a wall blocks a stranger, and the engineer enters through WireGuard and a firewall.",
+  "demo.fortvax.prop.usage_ledger": "Cache (usage ledger)",
+  "demo.fortvax.prop.nearly_full": "Nearly full",
+  "demo.fortvax.prop.using_b": "Using B",
+  "demo.fortvax.prop.engineer_phone": "Engineer's phone"
 }

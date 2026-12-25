@@ -975,5 +975,9 @@
   "demo.fortvax.step.V3.scene": "舊版與新版手機分別沿著 v1 與 v2 連到同一個後端，兩支手機都顯示正常。",
   "demo.fortvax.step.A8.text": "資料庫與機器只在內網,工程師要經過 WireGuard 與防火牆才進得去。",
   "demo.fortvax.step.A8.highlight": "流量進得來、撐得住、倒了有人頂、出事有人知道、外人進不來。",
-  "demo.fortvax.step.A8.scene": "負載平衡分流到容器叢集，共用資料庫與快取，健康檢查通知工程師；陌生人被牆擋住，工程師經 WireGuard 與防火牆進入內網。"
+  "demo.fortvax.step.A8.scene": "負載平衡分流到容器叢集，共用資料庫與快取，健康檢查通知工程師；陌生人被牆擋住，工程師經 WireGuard 與防火牆進入內網。",
+  "demo.fortvax.prop.usage_ledger": "快取（用量帳）",
+  "demo.fortvax.prop.nearly_full": "快滿",
+  "demo.fortvax.prop.using_b": "用 B",
+  "demo.fortvax.prop.engineer_phone": "工程師的手機"
 }

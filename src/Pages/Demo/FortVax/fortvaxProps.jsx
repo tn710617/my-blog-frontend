@@ -4,9 +4,9 @@ import UsageGauge from "../FlowDemo/parts/UsageGauge";
 import {PartLabel} from "../FlowDemo/parts/Part";
 import {animationStyle, useDemoMotion} from "../FlowDemo/motion";
 
-export function Label({x, y, name, text, size = 19, color}) {
+export function Label({x, y, name, text, size = 19, color, maxChars}) {
     const intl = useIntl()
-    return <PartLabel x={x} y={y} size={size} color={color} text={text ?? intl.formatMessage({id: `demo.fortvax.prop.${name}`})}/>
+    return <PartLabel x={x} y={y} size={size} color={color} maxChars={maxChars} text={text ?? intl.formatMessage({id: `demo.fortvax.prop.${name}`})}/>
 }
 
 export function RouteLine({from, to, color = "#94a3b8", dashed = false}) {
@@ -69,9 +69,10 @@ export function Blockchain({x, y, small = false}) {
     </g>
 }
 
-export function KeyBadge({x, y, number, usage, skipped}) {
-    return <g data-key={number} data-skipped={!!skipped}>
-        <rect x={x-32} y={y-38} width={65} height={73} rx={8} fill={skipped ? '#fef3c7' : '#ecfdf5'} stroke={skipped ? '#a16207' : '#15803d'} strokeWidth={2}/>
+export function KeyBadge({x, y, number, usage, skipped, selected = false}) {
+    return <g data-key={number} data-skipped={!!skipped} data-selected={selected}>
+        <rect x={x-32} y={y-38} width={65} height={73} rx={8} fill={skipped ? '#fef3c7' : '#ecfdf5'} stroke={skipped ? '#a16207' : '#15803d'} strokeWidth={selected ? 5 : 2}/>
+        {selected && <text x={x+22} y={y-23} textAnchor="middle" fontSize={20} fill="#15803d">✓</text>}
         <circle cx={x-9} cy={y-12} r={7} fill="none" stroke="#a16207" strokeWidth={3}/>
         <path d={`M ${x-2} ${y-12} h 18 v 6`} stroke="#a16207" strokeWidth={3} fill="none"/>
         <Label x={x} y={y+21} text={`key ${number}`} size={17}/>
@@ -80,46 +81,46 @@ export function KeyBadge({x, y, number, usage, skipped}) {
     </g>
 }
 
-export function Cache({x, y, usedB = false}) {
+export function Cache({x, y, usedB = false, ledger = false, labelSize = 18}) {
     return <g data-testid="fortvax-cache">
         <rect x={x-47} y={y-30} width={94} height={60} rx={7} fill="#fef3c7" stroke="#a16207" strokeWidth={2.5}/>
         <path d={`M ${x-40} ${y-6} h 80 M ${x-10} ${y+7} h 20`} stroke="#a16207" strokeWidth={3}/>
-        {usedB && <text x={x} y={y-13} fontSize={17} textAnchor="middle" fill="#78350f">B ✓</text>}
-        <Label x={x} y={y+56} name="cache" size={18}/>
+        {usedB && <Label x={x} y={y-12} name="using_b" size={20} color="#78350f"/>}
+        <Label x={x} y={y+56} name={ledger ? "usage_ledger" : "cache"} size={labelSize}/>
     </g>
 }
 
-export function Machine({x, y, w = 96, h = 120, failedContainer = false}) {
+export function Machine({x, y, w = 96, h = 120, failedContainer = false, labelSize = 17}) {
     return <g data-testid="fortvax-machine">
         <rect x={x-w/2} y={y-h/2} width={w} height={h} rx={8} fill="#eef2ff" stroke="#4f46e5" strokeWidth={2.5}/>
         {[0,1,2].map(i => <g key={i}>
             <rect x={x-w*.38} y={y-h*.37+i*h*.25} width={w*.76} height={h*.19} rx={3} fill={failedContainer && i===1 ? '#cbd5e1' : '#c7d2fe'} stroke={failedContainer && i===1 ? '#64748b' : '#6366f1'}/>
             <text x={x} y={y-h*.23+i*h*.25} textAnchor="middle" fill={failedContainer && i===1 ? '#dc2626' : '#15803d'} fontSize={17}>{failedContainer && i===1 ? '✕' : '✓'}</text>
         </g>)}
-        <Label x={x} y={y+h/2+24} name="machine" size={17}/>
+        <Label x={x} y={y+h/2+24} name="machine" size={labelSize}/>
     </g>
 }
 
-export function LoadBalancer({x, y}) {
+export function LoadBalancer({x, y, labelSize = 18}) {
     return <g data-testid="fortvax-load-balancer">
         <path d={`M ${x-40} ${y-20} H ${x+40} L ${x+15} ${y+2} v 20 h -30 v -20 Z`} fill="#dbeafe" stroke="#2563eb" strokeWidth={3}/>
-        <Label x={x} y={y+48} name="lb" size={18}/>
+        <Label x={x} y={y+48} name="lb" size={labelSize}/>
     </g>
 }
 
-export function HealthCheck({x, y}) {
+export function HealthCheck({x, y, hideLabel = false}) {
     return <g data-testid="fortvax-health-check">
         <circle cx={x} cy={y} r={16} fill="#ffffff" stroke="#0f766e" strokeWidth={5}/>
         <path d={`M ${x+13} ${y+13} l 15 15 M ${x-8} ${y} l 6 6 l 12 -14`} stroke="#0f766e" strokeWidth={4} fill="none"/>
-        <Label x={x+7} y={y+52} name="patrol" size={17}/>
+        {!hideLabel && <Label x={x+7} y={y+52} name="patrol" size={17}/>}
     </g>
 }
 
-export function Firewall({x, y}) {
+export function Firewall({x, y, labelX = x, labelY = y+50, labelSize = 17}) {
     return <g data-testid="fortvax-firewall">
         <path d={`M ${x-17} ${y+25} V ${y-22} Q ${x} ${y-42} ${x+17} ${y-22} V ${y+25} Z`} fill="#fef3c7" stroke="#a16207" strokeWidth={3}/>
         <path d={`M ${x-9} ${y} l 7 7 l 12 -17`} stroke="#15803d" strokeWidth={3} fill="none"/>
-        <Label x={x} y={y+50} name="firewall" size={17}/>
+        <Label x={labelX} y={labelY} name="firewall" size={labelSize}/>
     </g>
 }
 
@@ -128,5 +129,15 @@ export function Stranger({x, y}) {
         <circle cx={x} cy={y-17} r={13} fill="#cbd5e1"/>
         <path d={`M ${x-24} ${y-25} h 48 m -39 0 v -15 h 28 v 15 M ${x-18} ${y+28} v -23 q 18 -15 36 0 v 23`} fill="#475569" stroke="#475569" strokeWidth={5}/>
         <Label x={x} y={y+52} name="stranger" size={17}/>
+    </g>
+}
+
+export function FeatureAlternatives({x,y,w,h,children}) {
+    const intl = useIntl()
+    const title = intl.formatMessage({id: "demo.fortvax.prop.lookup"})
+    return <g role="group" aria-label={title}>
+        <rect x={x} y={y} width={w} height={h} rx={12} fill="#f8fafc" stroke="#64748b" strokeWidth={2}/>
+        <Label x={x+w/2} y={y+26} text={title} size={18}/>
+        {children}
     </g>
 }

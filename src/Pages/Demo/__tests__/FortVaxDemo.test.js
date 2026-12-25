@@ -45,14 +45,18 @@ it('切換樣品把 A 的失敗與 B 的結果畫出,兩個版本各有自己的
     expect(within(stage()).getAllByTestId('fortvax-phone')).toHaveLength(2)
 })
 
-it.each(['mobile','desktop'])('完整架構樣品(%s)有叢集、共用資料、巡邏、內網、兩種進入者與鏈', viewport => {
+it.each(['mobile','desktop'])('完整架構樣品(%s)有叢集、共用資料、巡邏、內網與兩種進入者', viewport => {
     mockViewport(viewport)
     open('architecture')
     expect(screen.getByTestId('demo-step-text')).toHaveTextContent('資料庫與機器只在內網,工程師要經過 WireGuard 與防火牆才進得去。')
-    for (const label of ['負載平衡','容器','資料庫','快取','巡邏','通知','內網','陌生人','工程師','WireGuard','防火牆','服務商 A','區塊鏈']) {
+    for (const label of ['負載平衡','容器','資料庫','快取','巡邏','通知','內網','陌生人','工程師','WireGuard','防火牆','用 B']) {
         expect(within(stage()).getByText(label)).toBeInTheDocument()
     }
     expect(within(stage()).getAllByTestId('fortvax-machine')).toHaveLength(3)
+    if (viewport==='mobile') {
+        expect(within(stage()).queryByText('服務商 A')).not.toBeInTheDocument()
+        expect(within(stage()).queryByText('區塊鏈')).not.toBeInTheDocument()
+    }
 })
 
 it.each([['keys',1],['keys',2],['failover',1],['versions',1],['architecture',1]])('英文與減少動態(%s/%s)保留結果及更新的輔助說明', (scenario,step) => {
@@ -81,4 +85,41 @@ it('架構最後工程師走進內網,陌生人留在牆外', () => {
     open('architecture')
     expect(within(stage()).getByTestId('fortvax-engineer-enters')).toHaveAttribute('data-destination','private-network')
     expect(within(stage()).getByTestId('fortvax-stranger')).toBeInTheDocument()
+})
+
+it.each([['zh-TW','快取（用量帳）','快滿'],['en','Cache (usage ledger)','Nearly full']])('K4 %s 把用量帳和這次用的 key 畫清楚', (locale,ledger,nearlyFull) => {
+    open('keys',2,locale)
+    expect(within(stage()).getByText(ledger)).toBeInTheDocument()
+    expect(within(stage()).getByText(nearlyFull)).toBeInTheDocument()
+    expect(stage().querySelector('[data-key="3"]')).toHaveAttribute('data-selected','true')
+    expect(stage().querySelector('[data-key="4"]')).toHaveAttribute('data-selected','false')
+})
+
+it('F4 把查餘額的三套做法框成一組,結果回到後端再回手機', () => {
+    open('failover')
+    const feature = within(stage()).getByRole('group',{name:'查餘額'})
+    for (const label of ['做法 A','做法 B','做法 C']) expect(within(feature).getByText(label)).toBeInTheDocument()
+    expect(stage().querySelector('[data-return-to="backend"]')).toBeInTheDocument()
+    expect(stage().querySelector('[data-return-to="phone"]')).toBeInTheDocument()
+})
+
+it('V3 的流動小點起終點留在 v1/v2 膠囊外', () => {
+    open('versions')
+    const pills = ['v1','v2'].map(label => within(stage()).getByText(label).closest('text').previousElementSibling)
+    for (const dot of stage().querySelectorAll('[data-flow-dot]')) {
+        const x=Number(dot.getAttribute('cx')), y=Number(dot.getAttribute('cy'))
+        const points=[[x,y],[x+parseFloat(dot.style.getPropertyValue('--demo-dx')),y+parseFloat(dot.style.getPropertyValue('--demo-dy'))]]
+        for (const [px,py] of points) for (const pill of pills) {
+            const left=Number(pill.getAttribute('x')),top=Number(pill.getAttribute('y'))
+            expect(px>left && px<left+Number(pill.getAttribute('width')) && py>top && py<top+Number(pill.getAttribute('height'))).toBe(false)
+        }
+    }
+})
+
+it.each([['zh-TW','通知'],['en','Alert']])('A8 %s 通知掛在工程師手機上,入網路徑與巡邏分開', (locale,alert) => {
+    open('architecture',1,locale)
+    const engineer = within(stage()).getByTestId('fortvax-engineer-enters')
+    expect(within(engineer).getByText(alert)).toBeInTheDocument()
+    expect(within(engineer).getByTestId('fortvax-engineer-phone')).toBeInTheDocument()
+    expect(within(stage()).getByTestId('fortvax-tunnel-path')).toHaveAttribute('data-through','firewall')
 })

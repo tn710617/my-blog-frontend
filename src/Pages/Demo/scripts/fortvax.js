@@ -11,6 +11,7 @@ const step = id => ({
 export const fortvaxScript = {
     id: "fortvax",
     nameId: "demo.fortvax.name",
+    scenarioScrollHint: true,
     articlePostIds: {"zh-TW": 487, en: 488},
     stage: {wide: {width: 960, height: 600}, tall: {width: 440, height: 520}},
     Scene: FortVaxScene,
