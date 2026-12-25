@@ -146,6 +146,7 @@ it.each(['mobile', 'desktop'])('A9 (%s) 靜態總圖呈現機器群組包含三�
     expect(within(stage()).getAllByTestId('fortvax-machine')).toHaveLength(3)
     expect(within(stage()).getAllByText('機器')).toHaveLength(3)
     expect(within(stage()).getByTestId('fortvax-container-callout')).toBeInTheDocument()
+    expect(within(stage()).getByTestId('fortvax-cluster-band-label')).toBeInTheDocument()
     expect(within(stage()).getByTestId('fortvax-health-legend')).toBeInTheDocument()
     for (const layer of ['machine', 'service', 'db', 'cache']) {
         expect(stage().querySelector(`[data-health-layer="${layer}"]`)).toHaveAttribute('data-status', 'ok')

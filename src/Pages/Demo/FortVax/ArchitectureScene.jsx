@@ -271,80 +271,85 @@ export default function ArchitectureScene({stepId, tall}) {
         </g>
     }
 
-    const wall = tall ? {x: 8, y: 100, w: 424, h: 364} : {x: 244, y: 36, w: 700, h: 506}
-    const user = tall ? [52, 42] : [60, 146]
-    const lb = tall ? [210, 42] : [160, 232]
-    const groupBox = tall ? {x: 18, y: 142, w: 404, h: 186} : {x: 266, y: 84, w: 656, h: 256}
-    const machineXs = tall ? [90, 220, 350] : [396, 594, 792]
-    const machineY = tall ? 222 : 208
-    const machineW = tall ? 96 : 124
-    const machineH = tall ? 92 : 122
-    const bandY = machineY - machineH * .32
+    const wall = tall ? {x: 6, y: 88, w: 428, h: 370} : {x: 244, y: 36, w: 700, h: 506}
+    const user = tall ? [50, 34] : [60, 146]
+    const lb = tall ? [196, 34] : [160, 232]
+    const groupBox = tall ? {x: 14, y: 132, w: 412, h: 192} : {x: 266, y: 84, w: 656, h: 256}
+    const machineXs = tall ? [168, 272, 376] : [486, 650, 814]
+    const machineY = tall ? 218 : 210
+    const machineW = tall ? 84 : 122
+    const machineH = tall ? 88 : 120
+    const bandX = machineXs[0] - machineW * .44
+    const bandW = machineXs[2] - machineXs[0] + machineW * .88
+    const bandY = machineY - machineH * .33
     const bandH = machineH * .68
-    const db = tall ? [136, 398] : [492, 452]
-    const cache = tall ? [314, 398] : [734, 452]
-    const busY = tall ? 348 : 368
-    const door = tall ? [76, 464] : [244, 458]
-    const tunnelPath = tall ? `M 192 502 H 76 V 440` : `M 82 458 H 302`
+    const db = tall ? [154, 392] : [492, 452]
+    const cache = tall ? [322, 392] : [734, 452]
+    const busY = tall ? 344 : 368
+    const door = tall ? [64, 458] : [244, 458]
+    const tunnelPath = tall ? `M 206 502 H 64 V 438` : `M 82 458 H 302`
     return <g>
         <Part id="network">
             <rect x={wall.x} y={wall.y} width={wall.w} height={wall.h} rx={12} fill="#f8fafc" stroke="#94a3b8" strokeWidth={3}/>
             <Wall x={wall.x} y={wall.y} w={wall.w} h={8}/>
             <Wall x={wall.x} y={wall.y + wall.h - 8} w={wall.w} h={8}/>
-            <Label x={wall.x + (tall ? 88 : 114)} y={wall.y + 28} name="network" size={tall ? 18 : 20}/>
+            <Label x={wall.x + (tall ? 98 : 114)} y={wall.y + (tall ? 30 : 28)} name="network" size={tall ? 22 : 20}/>
         </Part>
         <Part id="user">
-            <PersonWithPhone cx={user[0]} cy={user[1]} s={tall ? 46 : 74}/>
-            <Label x={user[0]} y={user[1] + (tall ? 44 : 68)} name="user" size={tall ? 18 : 19}/>
-            <RouteLine from={tall ? [88, 42] : [94, 174]} to={tall ? [164, 42] : [130, 208]} color="#2563eb"/>
+            <PersonWithPhone cx={user[0]} cy={user[1]} s={tall ? 44 : 74}/>
+            <Label x={user[0]} y={user[1] + (tall ? 42 : 68)} name="user" size={tall ? 22 : 19}/>
+            <RouteLine from={tall ? [84, 34] : [94, 174]} to={tall ? [154, 34] : [130, 208]} color="#2563eb"/>
         </Part>
         <Part id="load-balancer">
             {tall ? <g data-testid="fortvax-load-balancer">
-                <path d={`M ${lb[0] - 36} ${lb[1] - 16} H ${lb[0] + 36} L ${lb[0] + 13} ${lb[1] + 2} v 16 h -26 v -16 Z`} fill="#dbeafe" stroke="#2563eb" strokeWidth={3}/>
-                <Label x={324} y={48} name="lb" size={18}/>
+                <path d={`M ${lb[0] - 34} ${lb[1] - 15} H ${lb[0] + 34} L ${lb[0] + 12} ${lb[1] + 2} v 15 h -24 v -15 Z`} fill="#dbeafe" stroke="#2563eb" strokeWidth={3}/>
+                <Label x={328} y={42} name="lb" size={23}/>
             </g> : <LoadBalancer x={lb[0]} y={lb[1]} labelSize={19}/>}
-            <RouteLine from={tall ? [lb[0], 64] : [200, 232]} to={tall ? [lb[0], 144] : [266, 232]} color="#2563eb"/>
+            <RouteLine from={tall ? [lb[0], 54] : [200, 232]} to={tall ? [lb[0], 132] : [266, 232]} color="#2563eb"/>
         </Part>
         <Part id="hierarchy">
             <rect x={groupBox.x} y={groupBox.y} width={groupBox.w} height={groupBox.h} rx={10} fill="#ffffff" stroke="#6366f1" strokeWidth={2} strokeDasharray="6 4"/>
-            <Label x={groupBox.x + (tall ? 80 : 96)} y={groupBox.y + 22} name="machine_group" color="#4338ca" size={tall ? 17 : 17}/>
-            {machineXs.map((x, i) => <Machine key={i} x={x} y={machineY} w={machineW} h={machineH} count={2} labelSize={tall ? 17 : 18}/>)}
-            <rect x={machineXs[0] - machineW * .44} y={bandY} width={machineXs[2] - machineXs[0] + machineW * .88} height={bandH} rx={8}
+            <Label x={groupBox.x + (tall ? 96 : 96)} y={groupBox.y + (tall ? 26 : 24)} name="machine_group" color="#4338ca" size={tall ? 22 : 18}/>
+            {machineXs.map((x, i) => <Machine key={i} x={x} y={machineY} w={machineW} h={machineH} count={2} labelSize={tall ? 20 : 18}/>)}
+            <rect x={bandX} y={bandY} width={bandW} height={bandH} rx={8}
                   fill="none" stroke="#4f46e5" strokeWidth={2} strokeDasharray="5 4"/>
-            <Label x={tall ? 236 : 510} y={groupBox.y + 22} name="cluster" color="#3730a3" size={tall ? 16 : 17}/>
-            <Label x={tall ? 334 : 696} y={groupBox.y + 22} name="service" color="#4338ca" size={tall ? 16 : 17}/>
+            <g data-testid="fortvax-cluster-band-label">
+                <Label x={tall ? 64 : 338} y={tall ? 206 : 196} name="cluster" color="#3730a3" size={tall ? 21 : 18}/>
+                <Label x={tall ? 64 : 338} y={tall ? 236 : 226} name="service" color="#4338ca" size={tall ? 21 : 18}/>
+                <line x1={tall ? 114 : 396} y1={machineY} x2={bandX} y2={machineY} stroke="#4f46e5" strokeWidth={2} strokeDasharray="4 3"/>
+            </g>
             <g data-testid="fortvax-container-callout">
-                <Label x={tall ? 286 : 694} y={tall ? 318 : 316} name="container" color="#3730a3" size={tall ? 16 : 17}/>
-                <path d={tall ? `M 286 300 V ${machineY + 14} H ${machineXs[2] - machineW * .38}` : `M 694 296 V ${machineY + 18} H ${machineXs[2] - machineW * .38}`}
+                <Label x={tall ? 314 : 732} y={tall ? 314 : 316} name="container" color="#3730a3" size={tall ? 21 : 18}/>
+                <path d={tall ? `M 314 294 V ${machineY + 14} H ${machineXs[2] - machineW * .38}` : `M 732 296 V ${machineY + 18} H ${machineXs[2] - machineW * .38}`}
                       fill="none" stroke="#4338ca" strokeWidth={1.8}/>
             </g>
         </Part>
         <path d={`M ${machineXs[0]} ${groupBox.y + groupBox.h} V ${busY} H ${machineXs[2]} M ${machineXs[1]} ${groupBox.y + groupBox.h} V ${busY} M ${machineXs[2]} ${groupBox.y + groupBox.h} V ${busY} M ${db[0]} ${busY} V ${db[1] - 32} M ${cache[0]} ${busY} V ${cache[1] - 32}`}
               fill="none" stroke="#818cf8" strokeWidth={2}/>
         <Part id="database">
-            <Database cx={db[0]} cy={db[1]} w={tall ? 80 : 94} h={tall ? 52 : 62}/>
-            <Label x={db[0]} y={db[1] + (tall ? 48 : 56)} name="db" size={tall ? 18 : 19}/>
+            <Database cx={db[0]} cy={db[1]} w={tall ? 82 : 94} h={tall ? 52 : 62}/>
+            <Label x={db[0]} y={db[1] + (tall ? 50 : 56)} name="db" size={tall ? 22 : 19}/>
         </Part>
         <Part id="cache">
-            <Cache x={cache[0]} y={cache[1]} usedB w={tall ? 96 : 108} h={tall ? 56 : 64} labelSize={tall ? 18 : 19}/>
+            <Cache x={cache[0]} y={cache[1]} usedB w={tall ? 98 : 108} h={tall ? 56 : 64} labelSize={tall ? 22 : 19}/>
         </Part>
         <Part id="health-lights">
             <g data-testid="fortvax-health-legend">
-                <rect x={tall ? 268 : 746} y={wall.y + 11} width={tall ? 152 : 184} height={28} rx={14} fill="#dcfce7" stroke="#15803d" strokeWidth={1.5}/>
-                <circle cx={tall ? 284 : 764} cy={wall.y + 25} r={9} fill="#15803d"/>
-                <text x={tall ? 284 : 764} y={wall.y + 30} textAnchor="middle" fill="#ffffff" fontSize={12} fontWeight="bold">✓</text>
-                <Label x={tall ? 354 : 848} y={wall.y + 31} name="health_check" color="#15803d" size={tall ? 16 : 18}/>
+                <rect x={tall ? 236 : 746} y={wall.y + 9} width={tall ? 190 : 184} height={tall ? 32 : 28} rx={16} fill="#dcfce7" stroke="#15803d" strokeWidth={1.5}/>
+                <circle cx={tall ? 254 : 764} cy={wall.y + 25} r={10} fill="#15803d"/>
+                <text x={tall ? 254 : 764} y={wall.y + 30} textAnchor="middle" fill="#ffffff" fontSize={13} fontWeight="bold">✓</text>
+                <Label x={tall ? 342 : 848} y={wall.y + (tall ? 32 : 31)} name="health_check" color="#15803d" size={tall ? 21 : 18}/>
             </g>
             <HealthLight x={groupBox.x + groupBox.w - 18} y={groupBox.y + 20} layer="machine" status="ok" staticMode r={11}/>
-            <HealthLight x={machineXs[2] + machineW * .44 + 8} y={bandY + 12} layer="service" status="ok" staticMode r={11}/>
-            <HealthLight x={db[0] + (tall ? 48 : 58)} y={db[1] - 18} layer="db" status="ok" staticMode r={11}/>
-            <HealthLight x={cache[0] + (tall ? 56 : 66)} y={cache[1] - 18} layer="cache" status="ok" staticMode r={11}/>
+            <HealthLight x={bandX + bandW + 4} y={bandY + 12} layer="service" status="ok" staticMode r={11}/>
+            <HealthLight x={db[0] + (tall ? 50 : 58)} y={db[1] - 18} layer="db" status="ok" staticMode r={11}/>
+            <HealthLight x={cache[0] + (tall ? 58 : 66)} y={cache[1] - 18} layer="cache" status="ok" staticMode r={11}/>
         </Part>
         <Part id="tunnel">
             <path d={tunnelPath} data-testid="fortvax-tunnel-path" data-through="firewall" stroke="#bfdbfe" strokeWidth={18} strokeLinecap="round" fill="none"/>
             <path d={tunnelPath} stroke="#2563eb" strokeWidth={2.5} fill="none"/>
-            <Label x={tall ? 266 : 122} y={tall ? 506 : 506} text="WireGuard" size={tall ? 18 : 19}/>
-            <Firewall x={door[0]} y={door[1]} labelX={tall ? 148 : 244} labelY={tall ? 482 : 572} labelSize={tall ? 18 : 19}/>
+            <Label x={tall ? 290 : 122} y={tall ? 508 : 506} text="WireGuard" size={tall ? 22 : 19}/>
+            <Firewall x={door[0]} y={door[1]} labelX={tall ? 158 : 244} labelY={tall ? 484 : 572} labelSize={tall ? 22 : 19}/>
         </Part>
     </g>
 }
