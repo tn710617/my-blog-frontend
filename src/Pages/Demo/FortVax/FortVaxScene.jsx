@@ -98,7 +98,7 @@ export default function FortVaxScene({step, orientation}) {
             <path d={tall ? `M 330 350 V 486 H 18 V 165 H 75` : `M 700 337 V 565 H 85 V 365`} fill="none" stroke="#15803d" strokeWidth={3}/>
             <Part id="phone"><WalletPhone x={phone[0]} y={phone[1]}/></Part>
             <Part id="backend">{backend(...server,85,95)}</Part>
-            <Label x={tall ? 170 : 495} y={tall ? 155 : 48} name="lookup" size={20}/>
+            <Label x={tall ? 200 : 495} y={tall ? 170 : 48} name="lookup" size={tall ? 16 : 20}/>
             {ys.map((y,i) => <Part key={i} id={`way-${'ABC'[i]}`} state={i===2 ? 'dim' : 'on'}>
                 <rect x={wx-48} y={y-33} width={96} height={66} rx={8} fill={i===0 ? '#f1f5f9' : '#dcfce7'} stroke={i===0 ? '#94a3b8' : '#15803d'} strokeWidth={2}/>
                 <Label x={wx} y={y+6} name={`way_${'ABC'[i]}`} size={17}/>
@@ -142,7 +142,7 @@ export default function FortVaxScene({step, orientation}) {
     const db = tall ? [105,350] : [375,455]
     const cache = tall ? [285,350] : [600,455]
     const engineer = tall ? [45,477] : [90,510]
-    const destination = tall ? [205,326] : [700,355]
+    const destination = tall ? [195,326] : [700,355]
     return <g>
         <Part id="network">
             <rect x={tall ? 18 : 230} y={tall ? 130 : 130} width={tall ? 404 : 530} height={tall ? 298 : 398} rx={12} fill="#f8fafc" stroke="#94a3b8" strokeWidth={2}/>
