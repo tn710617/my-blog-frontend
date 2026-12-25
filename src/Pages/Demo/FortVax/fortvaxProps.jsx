@@ -30,22 +30,31 @@ export function WalletCard({x, y, w = 130, h = 85}) {
     </g>
 }
 
-export function WalletPhone({x, y, w = 100, h = 150, version, compact = false}) {
-    return <g data-testid="fortvax-phone">
+export function WalletPhone({x, y, w = 100, h = 150, version, versionLabel, broken = false, compact = false}) {
+    const bg = broken ? "#fef2f2" : "#ecfdf5"
+    const accent = broken ? "#dc2626" : "#15803d"
+    return <g data-testid="fortvax-phone" data-broken={broken ? "true" : "false"}>
         <PhoneFrame x={x} y={y} w={w} h={h}>{s => <>
-            <rect x={s.x} y={s.y} width={s.w} height={s.h} rx={8} fill="#ecfdf5"/>
-            <Label x={x + w / 2} y={s.y + 24} name="balance" size={compact ? 15 : 17}/>
-            <path d={`M ${x + w * .22} ${y + h * .32} l 8 8 l 19 -20`} stroke="#16a34a" strokeWidth={4} fill="none"/>
+            <rect x={s.x} y={s.y} width={s.w} height={s.h} rx={8} fill={bg}/>
+            <Label x={x + w / 2} y={s.y + 24} name="balance" size={compact ? 15 : 17} color={broken ? "#991b1b" : undefined}/>
+            {broken ? (
+                <g>
+                    <circle cx={x + w / 2} cy={y + h * .33} r={11} fill="none" stroke="#dc2626" strokeWidth={3} strokeDasharray="18 10"/>
+                    <text x={x + w / 2} y={y + h * .33 + 5} textAnchor="middle" fill="#dc2626" fontSize={14} fontWeight="bold">✕</text>
+                </g>
+            ) : (
+                <path d={`M ${x + w * .22} ${y + h * .32} l 8 8 l 19 -20`} stroke="#16a34a" strokeWidth={4} fill="none"/>
+            )}
             {!compact && <>
                 <Label x={x + w / 2} y={y + h * .53} name="history" size={15}/>
-                <rect x={x + w * .18} y={y + h * .58} width={w * .25} height={h * .14} rx={3} fill="#bfdbfe"/>
-                <rect x={x + w * .53} y={y + h * .58} width={w * .25} height={h * .14} rx={3} fill="#ddd6fe"/>
+                <rect x={x + w * .18} y={y + h * .58} width={w * .25} height={h * .14} rx={3} fill={broken ? "#fecaca" : "#bfdbfe"}/>
+                <rect x={x + w * .53} y={y + h * .58} width={w * .25} height={h * .14} rx={3} fill={broken ? "#fecaca" : "#ddd6fe"}/>
                 <Label x={x + w / 2} y={y + h * .69} name="nft" size={13}/>
             </>}
-            <rect x={x + w * .15} y={y + h * .78} width={w * .7} height={h * .14} rx={5} fill="#15803d"/>
+            <rect x={x + w * .15} y={y + h * .78} width={w * .7} height={h * .14} rx={5} fill={accent}/>
             <Label x={x + w / 2} y={y + h * .89} name="send" size={14} color="#ffffff"/>
         </>}</PhoneFrame>
-        {version && <Label x={x + w / 2} y={y + h + 25} name={version}/>}
+        {(version || versionLabel) && <Label x={x + w / 2} y={y + h + 25} name={version} text={versionLabel}/>}
     </g>
 }
 
@@ -69,10 +78,15 @@ export function Blockchain({x, y, small = false}) {
     </g>
 }
 
-export function KeyBadge({x, y, number, usage, skipped, selected = false}) {
-    return <g data-key={number} data-skipped={!!skipped} data-selected={selected}>
-        <rect x={x - 32} y={y - 38} width={65} height={73} rx={8} fill={skipped ? '#fef3c7' : '#ecfdf5'} stroke={skipped ? '#a16207' : '#15803d'} strokeWidth={selected ? 5 : 2}/>
+export function KeyBadge({x, y, number, usage, skipped, selected = false, added = false, full = false}) {
+    const {reduced} = useDemoMotion()
+    const fill = full ? '#fef2f2' : skipped ? '#fef3c7' : added ? '#dcfce7' : '#ecfdf5'
+    const stroke = full ? '#dc2626' : skipped ? '#a16207' : '#15803d'
+    return <g data-key={number} data-skipped={!!skipped} data-selected={selected} data-added={!!added} data-full={!!full}
+              style={added ? animationStyle(reduced, 'demo-appear', {duration: .6, delay: .8}) : undefined}>
+        <rect x={x - 32} y={y - 38} width={65} height={73} rx={8} fill={fill} stroke={stroke} strokeWidth={selected || added || full ? 4 : 2} strokeDasharray={added ? '6 3' : undefined}/>
         {selected && <text x={x + 22} y={y - 23} textAnchor="middle" fontSize={20} fill="#15803d">✓</text>}
+        {full && <text x={x + 22} y={y - 23} textAnchor="middle" fontSize={18} fill="#dc2626" fontWeight="bold">✕</text>}
         <circle cx={x - 9} cy={y - 12} r={7} fill="none" stroke="#a16207" strokeWidth={3}/>
         <path d={`M ${x - 2} ${y - 12} h 18 v 6`} stroke="#a16207" strokeWidth={3} fill="none"/>
         <Label x={x} y={y + 21} text={`key ${number}`} size={17}/>

@@ -19,20 +19,67 @@ const stage = () => screen.getByTestId('demo-stage')
 beforeEach(() => mockViewport('mobile'))
 afterEach(resetViewport)
 
-it('粗樣品開場畫出私鑰、簽章與簽好的交易,按下一步演出跳過快滿的 key', () => {
-    open()
-    expect(screen.getByTestId('demo-step-text')).toHaveTextContent('私鑰只在卡片裡;後端負責把簽好的交易送上鏈、把資料拿回來。')
+const OPENING_TEXT = '私鑰只在卡片裡;後端負責把簽好的交易送上鏈、把資料拿回來。'
+const OPENING_HIGHLIGHT = '後端也只收真卡片發出的請求,舊請求重送無效。'
+
+const SCENARIO_SCRIPTS = [
+    ['keys', [
+        [OPENING_TEXT, OPENING_HIGHLIGHT],
+        ['如果只有一把 key:用量一滿,服務就不能正常運作。', null],
+        ['準備好幾把 key,請求輪流分給它們。', '一把不夠,就多備幾把輪流用。'],
+        ['快滿的那把被跳過,不會被用爆。', '所有機器共用同一本用量帳,好幾台同時搶也不會用超。'],
+        ['時間一到,那把 key 的用量歸零,重新排進來。', null],
+        ['要更多容量,就再加一把 key,不用停機。', '不同的服務商都能用同一套輪流方式。'],
+    ]],
+    ['failover', [
+        [OPENING_TEXT, OPENING_HIGHLIGHT],
+        ['如果只接一家服務商:它一掛,我們的功能也跟著不正常。', null],
+        ['同一個功能,背後準備好幾家服務商的實作。', '每個功能都排好先後順序,A 優先、B 其次。'],
+        ['A 沒回應,自動改用 B 重試,使用者照樣拿到結果。', '全部都試過還失敗,才回報錯誤。'],
+        ['換到哪一家記在共用快取,所有機器同步。', '也提供指令查每個功能現在用哪家、重置回預設順序。'],
+    ]],
+    ['versions', [
+        [OPENING_TEXT, OPENING_HIGHLIGHT],
+        ['如果後端只留一版:不管怎麼選,總有一邊的 App 不能用。', null],
+        ['後端同時開兩條版本路,舊版、新版都能用。', '送審要多久、審不審得過,都不影響現在的使用者。'],
+        ['新版上架,使用者陸續升級。', null],
+        ['大部分人都升級了,舊版那條路才收掉。', '至少同時維護兩個版本。'],
+    ]],
+    ['architecture', [
+        [OPENING_TEXT, OPENING_HIGHLIGHT],
+        ['流量先進負載平衡,平均分給叢集裡的幾台機器。', '用 Docker Swarm 把整個服務放進容器、組成叢集。'],
+        ['流量再大,就多開容器、多加機器。', '有新的業務需求,也能在同一個叢集加新的服務。'],
+        ['一個容器倒了,其他容器馬上接手。', null],
+        ['所有容器共用同一個資料庫與快取。', '換到哪家服務商也記在這裡,所以每台機器狀態一致。'],
+        ['健康檢查一層一層檢查,出事立刻通知工程師。', '所有容器的紀錄集中收起來,非預期的錯誤馬上通知。'],
+        ['資料庫與機器只在內網,外人進不來;工程師要經過 WireGuard 與防火牆才進得去。', '防火牆只放行白名單上的連線。'],
+        ['這就是整套正式環境:負載平衡分流到幾台機器,容器跑在機器裡,共用資料庫與快取,健康檢查看著每一層,只有內網連得到。', '流量進得來、撐得住、倒了有人頂、出事有人知道、外人進不來。'],
+    ]],
+]
+
+it.each(SCENARIO_SCRIPTS)('情境 %s 按「下一步」走完,每一步說明與亮點框依序是劇本那一句', (scenario, expected) => {
+    open(scenario, 1)
+    for (let i = 0; i < expected.length; i++) {
+        const [text, highlight] = expected[i]
+        expect(screen.getByTestId('demo-step-panel')).toHaveTextContent(`第 ${i + 1} 步,共 ${expected.length} 步`)
+        expect(screen.getByTestId('demo-step-text')).toHaveTextContent(text)
+        if (highlight) expect(screen.getByTestId('demo-highlight')).toHaveTextContent(highlight)
+        else expect(screen.queryByTestId('demo-highlight')).not.toBeInTheDocument()
+        if (i < expected.length - 1) fireEvent.click(screen.getByRole('button', {name: /下一步/}))
+    }
+})
+
+it('開場畫出私鑰、簽章與簽好的交易等元件小字', () => {
+    open('keys', 1)
     for (const label of ['冷錢包', '私鑰', '配對', '餘額', '紀錄', 'NFT', '轉帳', '簽章', '簽好的交易', '後端', '服務商 A', '區塊鏈']) {
         expect(within(stage()).getByText(label)).toBeInTheDocument()
     }
-    fireEvent.click(screen.getByRole('button', {name: /下一步/}))
-    expect(screen.getByTestId('demo-step-text')).toHaveTextContent('快滿的那把被跳過,不會被用爆。')
-    expect(within(stage()).getByText('跳過')).toBeInTheDocument()
-    expect(stage().querySelector('[data-key="2"]')).toHaveAttribute('data-skipped', 'true')
 })
 
 it.each([
     ['keys', ['phone', 'backend', 'provider-0'], ['user', 'card', 'chain'], 'fv-spot-phone-end-on', 'fv-spot-provider-end-on'],
+    ['failover', ['phone', 'backend', 'provider-0'], ['user', 'card', 'chain'], 'fv-spot-phone-end-on', 'fv-spot-provider-end-on'],
+    ['versions', ['phone', 'backend', 'provider-0'], ['user', 'card', 'chain'], 'fv-spot-phone-end-on', 'fv-spot-provider-end-on'],
     ['architecture', ['backend'], ['user', 'phone', 'card', 'provider-0', 'chain'], 'fv-spot-phone-end-dim', 'fv-spot-provider-end-dim'],
 ])('開場(%s)依交易流向依序亮起,減少動態時停在該情境重點', (scenario, onParts, dimParts, phoneAnim, providerAnim) => {
     const {unmount} = open(scenario, 1)
@@ -52,18 +99,55 @@ it.each([
     } finally { window.matchMedia = original }
 })
 
-it('切換樣品把 A 的失敗與 B 的結果畫出,兩個版本各有自己的路', () => {
-    const {unmount} = open('failover')
-    expect(screen.getByTestId('demo-step-text')).toHaveTextContent('A 沒回應,自動改用 B 重試,使用者照樣拿到結果。')
+it('情境一 K2~K6 呈現單把用完、輪流、跳過、歸零、新增 key 5', () => {
+    const {unmount: u2} = open('keys', 2)
+    expect(within(stage()).getByTestId('fortvax-phone')).toHaveAttribute('data-broken', 'true')
+    expect(within(stage()).getByText('用完')).toBeInTheDocument()
+    expect(stage().querySelector('[data-key="1"]')).toHaveAttribute('data-full', 'true')
+    u2()
+
+    const {unmount: u3} = open('keys', 3)
+    expect(within(stage()).getByText('輪流')).toBeInTheDocument()
+    for (let k = 1; k <= 4; k++) expect(stage().querySelector(`[data-key="${k}"]`)).toBeInTheDocument()
+    u3()
+
+    const {unmount: u4} = open('keys', 4)
+    expect(within(stage()).getByText('跳過')).toBeInTheDocument()
+    expect(stage().querySelector('[data-key="2"]')).toHaveAttribute('data-skipped', 'true')
+    u4()
+
+    const {unmount: u5} = open('keys', 5)
+    expect(within(stage()).getByTestId('fortvax-clock')).toBeInTheDocument()
+    expect(within(stage()).getByText('歸零')).toBeInTheDocument()
+    u5()
+
+    open('keys', 6)
+    expect(within(stage()).getByText('新增')).toBeInTheDocument()
+    expect(stage().querySelector('[data-key="5"]')).toHaveAttribute('data-added', 'true')
+})
+
+it('情境二 F2~F5 呈現掛了、三份實作、切換重試、快取共享', () => {
+    const {unmount: u2} = open('failover', 2)
+    expect(within(stage()).getByTestId('fortvax-phone')).toHaveAttribute('data-broken', 'true')
+    expect(stage().querySelector('[data-provider="A"]')).toHaveAttribute('data-failed', 'true')
+    expect(within(stage()).getByText('掛了')).toBeInTheDocument()
+    u2()
+
+    const {unmount: u3} = open('failover', 3)
+    const feature = within(stage()).getByRole('group', {name: '查餘額'})
+    for (const label of ['實作 A', '實作 B', '實作 C']) expect(within(feature).getByText(label)).toBeInTheDocument()
+    u3()
+
+    const {unmount: u4} = open('failover', 4)
     expect(stage().querySelector('[data-provider="A"]')).toHaveAttribute('data-failed', 'true')
     expect(stage().querySelector('[data-provider="B"]')).toHaveAttribute('data-failed', 'false')
     expect(within(stage()).getByText('切換')).toBeInTheDocument()
     expect(within(stage()).getByText('重試')).toBeInTheDocument()
-    unmount()
-    open('versions')
-    expect(screen.getByTestId('demo-step-text')).toHaveTextContent('後端同時開兩條版本路,舊版、新版都能用。')
-    for (const label of ['v1', 'v2', '舊版', '新版', '並存']) expect(within(stage()).getByText(label)).toBeInTheDocument()
-    expect(within(stage()).getAllByTestId('fortvax-phone')).toHaveLength(2)
+    u4()
+
+    open('failover', 5)
+    expect(within(stage()).getByText('共享')).toBeInTheDocument()
+    expect(within(stage()).getByText('用 B')).toBeInTheDocument()
 })
 
 it.each([
@@ -71,7 +155,7 @@ it.each([
     ['en', 'Balance lookup', ['Impl. A', 'Impl. B', 'Impl. C'], 'Switch'],
 ])('F4 %s 使用實作 A/B/C、切換在框內、後端灰線從左側接入', (locale, lookup, impls, switchLabel) => {
     mockViewport('desktop')
-    open('failover', 1, locale)
+    open('failover', 4, locale)
     const feature = within(stage()).getByRole('group', {name: lookup})
     for (const label of impls) expect(within(feature).getByText(label)).toBeInTheDocument()
     expect(within(feature).getByText(switchLabel)).toBeInTheDocument()
@@ -81,26 +165,25 @@ it.each([
     expect(stage().querySelector('[data-return-to="phone"]')).toBeInTheDocument()
 })
 
-it('正式環境架構拿掉問題格 A2,8 步依序演出 A1 直接接 A3 到 A9', () => {
-    const expected = [
-        ['私鑰只在卡片裡;後端負責把簽好的交易送上鏈、把資料拿回來。', '後端也只收真卡片發出的請求,舊請求重送無效。'],
-        ['流量先進負載平衡,平均分給叢集裡的幾台機器。', '用 Docker Swarm 把整個服務放進容器、組成叢集。'],
-        ['流量再大,就多開容器、多加機器。', '有新的業務需求,也能在同一個叢集加新的服務。'],
-        ['一個容器倒了,其他容器馬上接手。', null],
-        ['所有容器共用同一個資料庫與快取。', '換到哪家服務商也記在這裡,所以每台機器狀態一致。'],
-        ['健康檢查一層一層檢查,出事立刻通知工程師。', '所有容器的紀錄集中收起來,非預期的錯誤馬上通知。'],
-        ['資料庫與機器只在內網,外人進不來;工程師要經過 WireGuard 與防火牆才進得去。', '防火牆只放行白名單上的連線。'],
-        ['這就是整套正式環境:負載平衡分流到幾台機器,容器跑在機器裡,共用資料庫與快取,健康檢查看著每一層,只有內網連得到。', '流量進得來、撐得住、倒了有人頂、出事有人知道、外人進不來。'],
-    ]
-    open('architecture', 1)
-    for (let i = 0; i < expected.length; i++) {
-        const [text, highlight] = expected[i]
-        expect(screen.getByTestId('demo-step-panel')).toHaveTextContent(`第 ${i + 1} 步,共 8 步`)
-        expect(screen.getByTestId('demo-step-text')).toHaveTextContent(text)
-        if (highlight) expect(screen.getByTestId('demo-highlight')).toHaveTextContent(highlight)
-        else expect(screen.queryByTestId('demo-highlight')).not.toBeInTheDocument()
-        if (i < expected.length - 1) fireEvent.click(screen.getByRole('button', {name: /下一步/}))
-    }
+it('情境三 V2~V5 呈現單版兩難、雙版並存、審核通過升級、舊版收掉', () => {
+    const {unmount: u2} = open('versions', 2)
+    expect(within(stage()).getByTestId('fortvax-single-version')).toBeInTheDocument()
+    expect(within(stage()).getAllByTestId('fortvax-phone')).toHaveLength(2)
+    u2()
+
+    const {unmount: u3} = open('versions', 3)
+    for (const label of ['v1', 'v2', '舊版', '新版', '並存']) expect(within(stage()).getByText(label)).toBeInTheDocument()
+    expect(within(stage()).getAllByTestId('fortvax-phone')).toHaveLength(2)
+    u3()
+
+    const {unmount: u4} = open('versions', 4)
+    expect(within(stage()).getByTestId('fortvax-approved-badge')).toBeInTheDocument()
+    expect(within(stage()).getByText('升級')).toBeInTheDocument()
+    u4()
+
+    open('versions', 5)
+    expect(within(stage()).getByTestId('fortvax-calendar')).toBeInTheDocument()
+    expect(within(stage()).getByText('收掉')).toBeInTheDocument()
 })
 
 it('A3~A6 各格聚焦單一重點', () => {
@@ -175,11 +258,15 @@ it.each(['mobile', 'desktop'])('A9 (%s) 靜態總圖呈現機器群組包含三�
     expect(within(stage()).queryByText('區塊鏈')).not.toBeInTheDocument()
 })
 
-it.each([
-    ['keys', 1], ['keys', 2], ['failover', 1], ['versions', 1],
+const ALL_STEPS = [
+    ['keys', 1], ['keys', 2], ['keys', 3], ['keys', 4], ['keys', 5], ['keys', 6],
+    ['failover', 1], ['failover', 2], ['failover', 3], ['failover', 4], ['failover', 5],
+    ['versions', 1], ['versions', 2], ['versions', 3], ['versions', 4], ['versions', 5],
     ['architecture', 1], ['architecture', 2], ['architecture', 3], ['architecture', 4],
     ['architecture', 5], ['architecture', 6], ['architecture', 7], ['architecture', 8],
-])('英文與減少動態(%s/%s)保留結果及更新的輔助說明', (scenario, step) => {
+]
+
+it.each(ALL_STEPS)('英文與減少動態(%s/%s)保留結果及更新的輔助說明', (scenario, step) => {
     const original = window.matchMedia
     window.matchMedia = query => query.includes('prefers-reduced-motion')
         ? {matches: true, addEventListener: () => {}, removeEventListener: () => {}}
@@ -202,7 +289,7 @@ it.each([['zh-TW', 487], ['en', 488]])('%s 的出口連到原本文章與作品�
 })
 
 it.each([['zh-TW', '快取（用量帳）', '快滿'], ['en', 'Cache (usage ledger)', 'Nearly full']])('K4 %s 把用量帳和這次用的 key 畫清楚', (locale, ledger, nearlyFull) => {
-    open('keys', 2, locale)
+    open('keys', 4, locale)
     expect(within(stage()).getByText(ledger)).toBeInTheDocument()
     expect(within(stage()).getByText(nearlyFull)).toBeInTheDocument()
     expect(stage().querySelector('[data-key="3"]')).toHaveAttribute('data-selected', 'true')
@@ -210,7 +297,7 @@ it.each([['zh-TW', '快取（用量帳）', '快滿'], ['en', 'Cache (usage ledg
 })
 
 it('V3 的流動小點起終點留在 v1/v2 膠囊外', () => {
-    open('versions')
+    open('versions', 3)
     const pills = ['v1', 'v2'].map(label => within(stage()).getByText(label).closest('text').previousElementSibling)
     for (const dot of stage().querySelectorAll('[data-flow-dot]')) {
         const x = Number(dot.getAttribute('cx')), y = Number(dot.getAttribute('cy'))

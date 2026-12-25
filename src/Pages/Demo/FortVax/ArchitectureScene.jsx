@@ -1,5 +1,5 @@
 import {useIntl} from "react-intl";
-import Part from "../FlowDemo/parts/Part";
+import Part, {PartLabel} from "../FlowDemo/parts/Part";
 import PersonWithPhone from "../FlowDemo/parts/PersonWithPhone";
 import PhoneFrame from "../FlowDemo/parts/PhoneFrame";
 import Database from "../FlowDemo/parts/Database";
@@ -11,6 +11,7 @@ import {Cache, Firewall, HealthLight, Label, LoadBalancer, Machine, RouteLine, S
 export default function ArchitectureScene({stepId, tall}) {
     const {reduced} = useDemoMotion()
     const intl = useIntl()
+    const isEn = intl.locale === "en"
     const appear = at => animationStyle(reduced, "demo-appear", {duration: .4, delay: at})
 
     if (stepId === "A3" || stepId === "A4" || stepId === "A5") {
@@ -58,7 +59,14 @@ export default function ArchitectureScene({stepId, tall}) {
                           width={machineXs.at(-1) - machineXs[0] + machineW + (tall ? 28 : 44)}
                           height={machineH + (tall ? 66 : 74)} rx={14}
                           fill="#f8fafc" stroke="#6366f1" strokeWidth={2} strokeDasharray="6 4"/>
-                    <Label x={machineXs[0] - machineW / 2 + (tall ? 22 : 34)} y={machineTop - (tall ? 6 : 10)} name="backend" color="#4338ca" size={tall ? 18 : 20}/>
+                    {isEn ? (
+                        <PartLabel x={machineXs[0] - machineW / 2 - (tall ? 10 : 14)}
+                                   y={machineTop - (tall ? 33 : 40)}
+                                   anchor="start" size={tall ? 17 : 19} color="#4338ca"
+                                   text={intl.formatMessage({id: "demo.fortvax.prop.backend"})}/>
+                    ) : (
+                        <Label x={machineXs[0] - machineW / 2 + (tall ? 22 : 34)} y={machineTop - (tall ? 6 : 10)} name="backend" color="#4338ca" size={tall ? 18 : 20}/>
+                    )}
                 </g>}
                 {machineXs.map((x, i) => {
                     const isFailedHost = isTakeover && i === 1

@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" role="img" aria-label="A user pairs a cold wallet card with a phone, sending signed transactions through a backend and providers to a blockchain">
+  <rect width="1280" height="720" fill="#0f2a44"/>
+  <!-- 箭頭連線: 手機 → 卡片 → 後端 → 服務商 → 區塊鏈 -->
+  <g fill="none" stroke="#94a3b8" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 304 378 L 304 446"/>
+    <path d="M 290 430 L 304 448 L 318 430"/>
+    <path d="M 378 518 L 534 384"/>
+    <path d="M 514 382 L 536 382 L 532 404"/>
+    <path d="M 696 360 L 826 234"/>
+    <path d="M 806 234 L 828 232 L 824 254"/>
+    <path d="M 964 232 L 1072 326"/>
+    <path d="M 1052 328 L 1074 328 L 1070 306"/>
+  </g>
+  <!-- 左側: 使用者拿手機 -->
+  <g transform="translate(122, 310)">
+    <circle cx="0" cy="-64" r="34" fill="#fcd34d"/>
+    <path d="M -34 -64 a 34 30 0 0 1 68 0" fill="#78350f"/>
+    <rect x="-36" y="-22" width="72" height="106" rx="18" fill="#f59e0b"/>
+    <path d="M -18 82 V 162 M 18 82 V 162" stroke="#1e3a8a" stroke-width="22" stroke-linecap="round"/>
+    <path d="M 32 -4 L 62 32" stroke="#f59e0b" stroke-width="18" stroke-linecap="round"/>
+  </g>
+  <!-- 手機 -->
+  <g>
+    <rect x="242" y="138" width="124" height="236" rx="22" fill="#1f2937" stroke="#e2e8f0" stroke-width="4"/>
+    <rect x="256" y="160" width="96" height="190" rx="10" fill="#ecfdf5"/>
+    <path d="M 278 214 l 16 16 l 36 -38" fill="none" stroke="#16a34a" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="272" y="264" width="64" height="16" rx="6" fill="#bfdbfe"/>
+    <rect x="272" y="294" width="64" height="34" rx="8" fill="#15803d"/>
+  </g>
+  <!-- 感應配對波紋 -->
+  <g fill="none" stroke="#2dd4bf" stroke-width="8" stroke-linecap="round">
+    <path d="M 332 406 q 18 16 0 32"/>
+    <path d="M 352 396 q 26 26 0 52"/>
+    <path d="M 372 386 q 34 36 0 72"/>
+  </g>
+  <!-- 通用冷錢包卡片與鑰匙 (不放商標) -->
+  <g>
+    <rect x="196" y="458" width="184" height="122" rx="16" fill="#e0e7ff" stroke="#4f46e5" stroke-width="8"/>
+    <circle cx="256" cy="518" r="18" fill="none" stroke="#a16207" stroke-width="10"/>
+    <path d="M 274 518 h 64 v 18 m -22 -18 v 12" fill="none" stroke="#a16207" stroke-width="10" stroke-linecap="round"/>
+    <circle cx="372" cy="466" r="24" fill="#15803d" stroke="#ffffff" stroke-width="5"/>
+    <path d="M 361 466 l 8 9 16 -18" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <!-- 中間: 後端伺服器 -->
+  <g>
+    <rect x="546" y="274" width="144" height="172" rx="18" fill="#eef2ff" stroke="#4f46e5" stroke-width="8"/>
+    <rect x="568" y="302" width="100" height="28" rx="6" fill="#c7d2fe"/>
+    <rect x="568" y="346" width="100" height="28" rx="6" fill="#c7d2fe"/>
+    <rect x="568" y="390" width="100" height="28" rx="6" fill="#c7d2fe"/>
+    <circle cx="652" cy="316" r="6" fill="#16a34a"/>
+    <circle cx="652" cy="360" r="6" fill="#16a34a"/>
+    <circle cx="652" cy="404" r="6" fill="#16a34a"/>
+  </g>
+  <!-- 右側: 三個服務商方塊 (A 亮綠, B/C 待命) -->
+  <g>
+    <rect x="836" y="182" width="128" height="92" rx="16" fill="#dcfce7" stroke="#15803d" stroke-width="7"/>
+    <path d="M 866 218 h 68 m -68 24 h 46" stroke="#15803d" stroke-width="10" stroke-linecap="round"/>
+    <g opacity="0.45">
+      <rect x="836" y="314" width="128" height="92" rx="16" fill="#f8fafc" stroke="#94a3b8" stroke-width="6"/>
+      <path d="M 866 350 h 68 m -68 24 h 46" stroke="#94a3b8" stroke-width="10" stroke-linecap="round"/>
+      <rect x="836" y="446" width="128" height="92" rx="16" fill="#f8fafc" stroke="#94a3b8" stroke-width="6"/>
+      <path d="M 866 482 h 68 m -68 24 h 46" stroke="#94a3b8" stroke-width="10" stroke-linecap="round"/>
+    </g>
+  </g>
+  <!-- 最右側: 一串相連的區塊鏈方塊 -->
+  <g>
+    <line x1="1084" y1="360" x2="1220" y2="360" stroke="#818cf8" stroke-width="10"/>
+    <rect x="1064" y="336" width="48" height="48" rx="8" fill="#e0e7ff" stroke="#4f46e5" stroke-width="6"/>
+    <rect x="1132" y="336" width="48" height="48" rx="8" fill="#e0e7ff" stroke="#4f46e5" stroke-width="6"/>
+    <rect x="1200" y="336" width="48" height="48" rx="8" fill="#e0e7ff" stroke="#4f46e5" stroke-width="6"/>
+  </g>
+</svg>

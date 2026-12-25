@@ -16,9 +16,40 @@ export const fortvaxScript = {
     stage: {wide: {width: 960, height: 600}, tall: {width: 440, height: 520}},
     Scene: FortVaxScene,
     scenarios: [
-        {id: "keys", nameId: "demo.fortvax.scenario.keys", steps: [step("K1"), step("K4")]},
-        {id: "failover", nameId: "demo.fortvax.scenario.failover", steps: [step("F4")]},
-        {id: "versions", nameId: "demo.fortvax.scenario.versions", steps: [step("V3")]},
+        {
+            id: "keys",
+            nameId: "demo.fortvax.scenario.keys",
+            steps: [
+                step("K1"),
+                step("K2", {highlight: false}),
+                step("K3"),
+                step("K4"),
+                step("K5", {highlight: false}),
+                step("K6"),
+            ],
+        },
+        {
+            id: "failover",
+            nameId: "demo.fortvax.scenario.failover",
+            steps: [
+                step("F1"),
+                step("F2", {highlight: false}),
+                step("F3"),
+                step("F4"),
+                step("F5"),
+            ],
+        },
+        {
+            id: "versions",
+            nameId: "demo.fortvax.scenario.versions",
+            steps: [
+                step("V1"),
+                step("V2", {highlight: false}),
+                step("V3"),
+                step("V4", {highlight: false}),
+                step("V5"),
+            ],
+        },
         {
             id: "architecture",
             nameId: "demo.fortvax.scenario.architecture",
