@@ -1,0 +1,24 @@
+@keyframes fv-pair {
+    0% { opacity: .2; }
+    50% { opacity: 1; }
+    100% { opacity: .65; }
+}
+@keyframes fv-follow {
+    from { offset-distance: 0%; }
+    to { offset-distance: 100%; }
+}
+@keyframes fv-cache {
+    0%, 100% { opacity: .3; }
+    50% { opacity: 1; }
+}
+@keyframes fv-patrol {
+    0% { transform: translateY(-130px); }
+    40% { transform: translateX(-160px); }
+    100% { transform: translate(0, 0); }
+}
+@keyframes fv-enter {
+    0% { transform: var(--fv-start); }
+    35% { transform: var(--fv-tunnel); }
+    65% { transform: var(--fv-door); }
+    100% { transform: var(--fv-end); }
+}

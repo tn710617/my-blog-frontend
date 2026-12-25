@@ -7,6 +7,9 @@ import Chat, {fitLines} from "../FlowDemo/parts/Chat";
 import Laptop from "../FlowDemo/parts/Laptop";
 import Server from "../FlowDemo/parts/Server";
 import AiRobot, {AI_COLORS, RobotSign} from "../FlowDemo/parts/AiRobot";
+import PersonWithPhone from "../FlowDemo/parts/PersonWithPhone";
+import UsageGauge from "../FlowDemo/parts/UsageGauge";
+import Wall from "../FlowDemo/parts/Wall";
 import FlowDots from "../FlowDemo/FlowDots";
 import {animationStyle, useDemoMotion} from "../FlowDemo/motion";
 import {
@@ -22,14 +25,11 @@ import {
     MergeLock,
     NoteTag,
     PauseIcon,
-    PersonWithPhone,
     PuzzlePiece,
-    QuotaGauge,
     ReturnTag,
     TestCells,
     Slot,
     TicketCard,
-    Wall,
     Watchdog,
 } from "./dispatchFlowProps";
 
@@ -337,7 +337,7 @@ export default function DispatchFlowScene({step, orientation}) {
             {id === "R3" ? quotaSwap() : (
                 <>
                     {station("builder", "blue", id === "R2a" && (
-                        <QuotaGauge testId={"demo-quota-blue"} {...quotaBox(robotAt("builder"))} fill={0.05} from={0.8} at={R2A_TIMING.drain}
+                        <UsageGauge testId={"demo-quota-blue"} {...quotaBox(robotAt("builder"))} fill={0.05} from={0.8} at={R2A_TIMING.drain}
                                     duration={R2A_TIMING.drainFor}/>
                     ), id === "R2a" ? accountSign("blue", 1) : undefined)}
                     <Part id={"standby"} state={state("standby")}>
@@ -774,7 +774,7 @@ export default function DispatchFlowScene({step, orientation}) {
                         {!reduced && (
                             <g className={"demo-anim"} style={vanishAt(R3_TIMING.account2)}>
                                 <RobotSign {...signProps} text={accountSign("blue", 1)} testId={"demo-sign-account-1"}/>
-                                <QuotaGauge testId={"demo-quota-blue-1"} {...gauge(ax, ay)} fill={0.1} from={0.8} at={R3_TIMING.drain} duration={R3_TIMING.drainFor}/>
+                                <UsageGauge testId={"demo-quota-blue-1"} {...gauge(ax, ay)} fill={0.1} from={0.8} at={R3_TIMING.drain} duration={R3_TIMING.drainFor}/>
                             </g>
                         )}
                         {!reduced && (
@@ -788,12 +788,12 @@ export default function DispatchFlowScene({step, orientation}) {
                             <RobotSign {...signProps} place={"left"} text={accountSign("blue", 2)} testId={"demo-sign-account-2"}/>
                         </g>
                         <g className={"demo-anim"} style={appearAt(R3_TIMING.account2)}>
-                            <QuotaGauge testId={"demo-quota-blue-2"} {...gauge(ax, ay)} fill={0.05} from={0.6} at={R3_TIMING.drain2} duration={R3_TIMING.drainFor}/>
+                            <UsageGauge testId={"demo-quota-blue-2"} {...gauge(ax, ay)} fill={0.05} from={0.6} at={R3_TIMING.drain2} duration={R3_TIMING.drainFor}/>
                         </g>
                     </g>
                     <g data-testid={"demo-builder-in"} className={"demo-anim"} style={moveFrom(aside, builder)}>
                         <AiRobot cx={bx} cy={by} s={sz} color={"green"} sign={accountSign("green", 1)} signFont={g.robot.signFont} testId={"demo-robot-green"}/>
-                        <QuotaGauge testId={"demo-quota-green"} {...gauge(bx, by)} fill={0.9}/>
+                        <UsageGauge testId={"demo-quota-green"} {...gauge(bx, by)} fill={0.9}/>
                     </g>
                 </Part>
                 <FlowDots paths={[{from: onBelt("builder"), to: onBelt("reviewer")}, {from: onBelt("reviewer"), to: mainlineIn}]} shape={"card"}

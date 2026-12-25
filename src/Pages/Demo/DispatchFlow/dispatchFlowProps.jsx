@@ -61,37 +61,6 @@ export function TicketCard({x, y, w, h, tags = [], tone = "#fde68a", testId, lab
     )
 }
 
-export function PersonWithPhone({cx, cy, s, away}) {
-    return (
-        <g data-testid={"demo-person"} data-away={away ? true : undefined}>
-            {away && (
-                <g data-testid={"demo-road"}>
-                    <line x1={cx - s * 0.8} y1={cy + s * 0.55} x2={cx + s * 0.8} y2={cy + s * 0.55} stroke={"#9ca3af"} strokeWidth={s * 0.08}
-                          strokeLinecap={"round"}/>
-                    <line x1={cx - s * 0.6} y1={cy + s * 0.55} x2={cx + s * 0.6} y2={cy + s * 0.55} stroke={"#ffffff"} strokeWidth={s * 0.02}
-                          strokeDasharray={`${s * 0.12} ${s * 0.1}`}/>
-                    <path d={`M ${cx + s * 0.62} ${cy + s * 0.5} V ${cy + s * 0.1}`} stroke={"#92400e"} strokeWidth={s * 0.06}/>
-                    <circle cx={cx + s * 0.62} cy={cy} r={s * 0.17} fill={"#86efac"}/>
-                </g>
-            )}
-            <circle cx={cx} cy={cy - s * 0.46} r={s * 0.13} fill={"#fcd34d"} stroke={"#92400e"} strokeWidth={1.2}/>
-            <path d={`M ${cx - s * 0.06} ${cy - s * 0.52} h ${s * 0.001} M ${cx + s * 0.05} ${cy - s * 0.52} h ${s * 0.001}`} stroke={"#1f2937"}
-                  strokeWidth={s * 0.035} strokeLinecap={"round"}/>
-            <path d={`M ${cx - s * 0.13} ${cy - s * 0.52} a ${s * 0.13} ${s * 0.11} 0 0 1 ${s * 0.26} 0`} fill={"#78350f"}/>
-            <rect x={cx - s * 0.14} y={cy - s * 0.3} width={s * 0.28} height={s * 0.42} rx={s * 0.08} fill={"#f59e0b"}/>
-            <path d={`M ${cx - s * 0.07} ${cy + s * 0.1} V ${cy + s * 0.5} M ${cx + s * 0.07} ${cy + s * 0.1} V ${cy + s * 0.5}`}
-                  stroke={"#1e3a8a"} strokeWidth={s * 0.1} strokeLinecap={"round"}/>
-            <path d={`M ${cx - s * 0.13} ${cy - s * 0.24} L ${cx - s * 0.24} ${cy + s * 0.06}`} stroke={"#f59e0b"} strokeWidth={s * 0.08}
-                  strokeLinecap={"round"}/>
-            <path d={`M ${cx + s * 0.13} ${cy - s * 0.24} L ${cx + s * 0.24} ${cy - s * 0.04} L ${cx + s * 0.16} ${cy - s * 0.22}`}
-                  fill={"none"} stroke={"#f59e0b"} strokeWidth={s * 0.08} strokeLinecap={"round"} strokeLinejoin={"round"}/>
-            <rect data-testid={"demo-person-phone"} x={cx + s * 0.1} y={cy - s * 0.38} width={s * 0.13} height={s * 0.22} rx={s * 0.03}
-                  fill={"#1f2937"} stroke={"#ffffff"} strokeWidth={1}/>
-            <rect x={cx + s * 0.12} y={cy - s * 0.35} width={s * 0.09} height={s * 0.15} rx={s * 0.015} fill={"#bfdbfe"}/>
-        </g>
-    )
-}
-
 export function Desk({box, font, copyAt, otherAt, otherLabel, editAt, editColor}) {
     const {reduced} = useDemoMotion()
     const top = box.y + box.h * 0.62
@@ -134,19 +103,6 @@ export function Padlock({cx, cy, s, color = "#6b7280", shackleStyle}) {
                   d={`M ${cx - s * 0.28} ${cy - s * 0.05} V ${cy - s * 0.3} a ${s * 0.28} ${s * 0.28} 0 0 1 ${s * 0.56} 0 V ${cy - s * 0.05}`}
                   fill={"none"} stroke={color} strokeWidth={Math.max(1.5, s * 0.12)}/>
             <rect x={cx - s * 0.42} y={cy - s * 0.08} width={s * 0.84} height={s * 0.62} rx={s * 0.1} fill={color}/>
-        </g>
-    )
-}
-
-export function Wall({x, y, w, h, riseAt}) {
-    const {reduced} = useDemoMotion()
-    return (
-        <g data-testid={"demo-wall"} className={"demo-anim"}
-           style={riseAt !== undefined && !reduced ? {...animationStyle(reduced, "df-rise", {duration: 0.6, delay: riseAt}), transformOrigin: "bottom"} : undefined}>
-            <rect x={x} y={y} width={w} height={h} rx={2} fill={"#94a3b8"}/>
-            {Array.from({length: Math.floor(h / (w * 2.2))}, (_, index) => (
-                <line key={index} x1={x} y1={y + (index + 1) * w * 2.2} x2={x + w} y2={y + (index + 1) * w * 2.2} stroke={"#64748b"} strokeWidth={1}/>
-            ))}
         </g>
     )
 }
@@ -202,23 +158,6 @@ export function Fingerprint({cx, cy, r, checkAt, testId = "demo-fingerprint"}) {
                 <circle cx={cx + r * 0.8} cy={cy - r * 0.8} r={r * 0.5} fill={"#16a34a"}/>
                 <text x={cx + r * 0.8} y={cy - r * 0.8} dy={"0.35em"} textAnchor={"middle"} fontSize={r * 0.7} fontWeight={800} fill={"#ffffff"}>✓</text>
             </g>
-        </g>
-    )
-}
-
-export function QuotaGauge({x, y, w, h, fill, from, at = 0, duration = 1, testId}) {
-    const {reduced} = useDemoMotion()
-    const color = fill <= 0.2 ? "#dc2626" : fill <= 0.5 ? "#f59e0b" : "#22c55e"
-    const animated = from !== undefined && !reduced
-    return (
-        <g data-testid={testId} data-quota={fill}>
-            <rect x={x} y={y} width={w} height={h} rx={w * 0.3} fill={"#ffffff"} stroke={"#6b7280"} strokeWidth={1.2}/>
-            <rect className={"demo-anim"} x={x + 1.5} y={y + 1.5 + (h - 3) * (1 - fill)} width={w - 3} height={(h - 3) * fill} rx={w * 0.2} fill={color}
-                  style={animated ? {
-                      "--df-from": from / fill,
-                      animation: `df-gauge ${duration}s ease-in-out ${at}s 1 both`,
-                      transformOrigin: "bottom",
-                  } : undefined}/>
         </g>
     )
 }
