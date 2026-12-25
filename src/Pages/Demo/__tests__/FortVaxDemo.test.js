@@ -101,6 +101,8 @@ it('A2~A6 各格聚焦單一重點', () => {
     const {unmount: u5} = open('architecture', 5)
     expect(within(stage()).getByText('頂上')).toBeInTheDocument()
     expect(stage().querySelector('[data-failed-container="true"]')).toBeInTheDocument()
+    expect(stage().querySelector('[data-machine-route="1"]')).toHaveAttribute('data-route-active', 'true')
+    expect(within(stage()).getByTestId('fortvax-container-reroute')).toBeInTheDocument()
     u5()
 
     open('architecture', 6)
@@ -116,15 +118,17 @@ it.each(['mobile', 'desktop'])('A7 (%s) 四層健康檢查小燈與錯誤紀錄�
     expect(within(stage()).getByText('健康檢查')).toBeInTheDocument()
     expect(within(stage()).queryByText('巡邏')).not.toBeInTheDocument()
     expect(within(stage()).getByTestId('fortvax-engineer-phone')).toBeInTheDocument()
+    expect(within(within(stage()).getByTestId('fortvax-engineer-phone')).getByTestId('fortvax-phone-alert-banner')).toBeInTheDocument()
     expect(within(stage()).getByText('通知')).toBeInTheDocument()
     expect(within(stage()).queryByText('服務商 A')).not.toBeInTheDocument()
 })
 
-it.each(['mobile', 'desktop'])('A8 (%s) 只演內網進出對比,不跳通知、不演健康檢查、不畫服務商與鏈', viewport => {
+it.each(['mobile', 'desktop'])('A8 (%s) 只演內網進出對比,陌生人與工程師在同一扇防火牆門前一擋一放', viewport => {
     mockViewport(viewport)
     open('architecture', 8)
     expect(within(stage()).getByTestId('fortvax-engineer-enters')).toHaveAttribute('data-destination', 'private-network')
     expect(within(stage()).getByTestId('fortvax-stranger')).toBeInTheDocument()
+    expect(within(stage()).getByTestId('fortvax-stranger-blocked')).toHaveAttribute('data-blocked-at', 'firewall')
     expect(within(stage()).getByTestId('fortvax-tunnel-path')).toHaveAttribute('data-through', 'firewall')
     for (const label of ['內網', '陌生人', '工程師', 'WireGuard', '防火牆']) expect(within(stage()).getByText(label)).toBeInTheDocument()
     expect(within(stage()).queryByText('通知')).not.toBeInTheDocument()
@@ -133,13 +137,16 @@ it.each(['mobile', 'desktop'])('A8 (%s) 只演內網進出對比,不跳通知、
     expect(within(stage()).queryByText('區塊鏈')).not.toBeInTheDocument()
 })
 
-it.each(['mobile', 'desktop'])('A9 (%s) 靜態總圖不播流動點、不放陌生人與通知,包含機器群組與容器層級', viewport => {
+it.each(['mobile', 'desktop'])('A9 (%s) 靜態總圖呈現機器群組包含三台機器與容器、健康檢查圖例,不放陌生人與通知', viewport => {
     mockViewport(viewport)
     open('architecture', 9)
     expect(stage().querySelectorAll('[data-flow-dot]')).toHaveLength(0)
     expect(within(stage()).queryByTestId('fortvax-stranger')).not.toBeInTheDocument()
     expect(within(stage()).queryByText('通知')).not.toBeInTheDocument()
     expect(within(stage()).getAllByTestId('fortvax-machine')).toHaveLength(3)
+    expect(within(stage()).getAllByText('機器')).toHaveLength(3)
+    expect(within(stage()).getByTestId('fortvax-container-callout')).toBeInTheDocument()
+    expect(within(stage()).getByTestId('fortvax-health-legend')).toBeInTheDocument()
     for (const layer of ['machine', 'service', 'db', 'cache']) {
         expect(stage().querySelector(`[data-health-layer="${layer}"]`)).toHaveAttribute('data-status', 'ok')
     }
