@@ -24,7 +24,6 @@ export const fortvaxScript = {
             nameId: "demo.fortvax.scenario.architecture",
             steps: [
                 step("A1"),
-                step("A2", {highlight: false}),
                 step("A3"),
                 step("A4"),
                 step("A5", {highlight: false}),

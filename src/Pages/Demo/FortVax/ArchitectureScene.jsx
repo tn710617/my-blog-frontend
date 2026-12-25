@@ -13,38 +13,6 @@ export default function ArchitectureScene({stepId, tall}) {
     const intl = useIntl()
     const appear = at => animationStyle(reduced, "demo-appear", {duration: .4, delay: at})
 
-    if (stepId === "A2") {
-        const user = tall ? [80, 72] : [120, 270]
-        const machine = tall ? [220, 250] : [460, 270]
-        const stranger = tall ? [350, 72] : [800, 270]
-        const alertPos = tall ? [220, 434] : [460, 480]
-        return <g>
-            <Part id="user">
-                <PersonWithPhone cx={user[0]} cy={user[1]} s={tall ? 62 : 100}/>
-                <Label x={user[0]} y={user[1] + (tall ? 54 : 84)} name="user" size={20}/>
-            </Part>
-            <RouteLine from={tall ? [116, 134] : [182, 270]} to={tall ? [174, 188] : [386, 270]} color="#dc2626"/>
-            <FlowDots paths={[{from: tall ? [116, 134] : [182, 270], to: tall ? [174, 188] : [386, 270]}]} count={3} stagger={.35} duration={1.1} color="#dc2626"/>
-            <Label x={tall ? 74 : 284} y={tall ? 192 : 244} name="overloaded" color="#dc2626" size={19}/>
-            <Part id="single-machine">
-                <Machine x={machine[0]} y={machine[1]} w={tall ? 124 : 136} h={tall ? 132 : 148} down labelSize={20}/>
-            </Part>
-            <g style={appear(1.4)}>
-                <circle cx={alertPos[0]} cy={alertPos[1]} r={24} fill="#f8fafc" stroke="#94a3b8" strokeWidth={3} strokeDasharray="5 4"/>
-                <text x={alertPos[0]} y={alertPos[1] + 8} textAnchor="middle" fill="#64748b" fontSize={24} fontWeight="bold">?</text>
-                <Label x={alertPos[0]} y={alertPos[1] + 48} name="unnoticed" color="#dc2626" size={20}/>
-            </g>
-            <Part id="stranger">
-                <Stranger x={stranger[0]} y={stranger[1]} labelSize={20}/>
-            </Part>
-            <g style={appear(2.4)}>
-                <RouteLine from={tall ? [322, 138] : [752, 270]} to={tall ? [286, 188] : [534, 270]} color="#dc2626" dashed/>
-                <FlowDots paths={[{from: tall ? [322, 138] : [752, 270], to: tall ? [286, 188] : [534, 270]}]} delay={2.5} duration={1} loop={false} color="#dc2626"/>
-                <Label x={tall ? 364 : 645} y={tall ? 192 : 244} name="unprotected" color="#dc2626" size={19}/>
-            </g>
-        </g>
-    }
-
     if (stepId === "A3" || stepId === "A4" || stepId === "A5") {
         const isScale = stepId === "A4"
         const isTakeover = stepId === "A5"

@@ -25,27 +25,44 @@ export default function FortVaxScene({step, orientation}) {
         const fromPhone = [phone[0] + 50, phone[1] + 135]
         const signedFrom = tall ? [282, 115] : [270, 377]
         const toBackend = tall ? [220, 194] : [400, 250]
+        const spot = (anim, endOn, id, children) => (
+            <Part id={id} state={reduced ? (endOn ? 'on' : 'dim') : 'on'}>
+                <g data-spotlight={anim} data-final-state={endOn ? 'on' : 'dim'} style={animationStyle(reduced, anim, {duration: 6, delay: 0})}>
+                    {children}
+                </g>
+            </Part>
+        )
         return <g>
             <RouteLine from={fromPhone} to={cardCenter}/>
             <RouteLine from={signedFrom} to={toBackend}/>
             <RouteLine from={tall ? [220, 300] : [500, 250]} to={tall ? [80, 340] : [640, 140]}/>
             <RouteLine from={tall ? [80, 415] : [770, 140]} to={tall ? [200, 463] : [858, 270]}/>
-            <Part id="user" state={focusBackend ? 'dim' : 'on'}><PersonWithPhone cx={tall ? 45 : 75} cy={tall ? 85 : 180} s={tall ? 65 : 125}/><Label x={tall ? 45 : 75} y={tall ? 145 : 280} name="user" size={18}/></Part>
-            <Part id="phone" state={focusBackend ? 'dim' : 'on'}><WalletPhone x={phone[0]} y={phone[1]} w={100} h={150}/></Part>
-            <Part id="card" state={focusBackend ? 'dim' : 'on'}><WalletCard x={card[0]} y={card[1]}/></Part>
-            <g data-testid="fortvax-pairing" opacity={focusBackend ? .4 : 1}>
+            {spot('fv-spot-user', false, 'user', <>
+                <PersonWithPhone cx={tall ? 45 : 75} cy={tall ? 85 : 180} s={tall ? 65 : 125}/>
+                <Label x={tall ? 45 : 75} y={tall ? 145 : 280} name="user" size={18}/>
+            </>)}
+            {spot(focusBackend ? 'fv-spot-phone-end-dim' : 'fv-spot-phone-end-on', !focusBackend, 'phone', <WalletPhone x={phone[0]} y={phone[1]} w={100} h={150}/>)}
+            {spot('fv-spot-card', false, 'card', <WalletCard x={card[0]} y={card[1]}/>)}
+            <g data-testid="fortvax-pairing" style={reduced ? {opacity: .28} : animationStyle(reduced, 'fv-spot-user', {duration: 6, delay: 0})}>
                 {[0, 1, 2].map(i => <path key={i} d={tall ? `M ${219 + i * 12} ${64 - i * 5} q 14 22 0 44` : `M ${205 + i * 12} ${302 - i * 7} q 14 16 0 30`} fill="none" stroke="#0f766e" strokeWidth={3} style={animationStyle(reduced, 'fv-pair', {duration: 1, delay: i * .15})}/>)}
                 <Label x={tall ? 239 : 176} y={tall ? 147 : 300} name="pair" size={17}/>
             </g>
-            <g data-testid="fortvax-signature" style={appear(1.3)} opacity={focusBackend ? .4 : 1}>
-                <circle cx={card[0] + 117} cy={card[1] + 8} r={18} fill="#15803d"/>
-                <text x={card[0] + 117} y={card[1] + 15} textAnchor="middle" fill="white" fontSize={22}>✓</text>
-                <Label x={tall ? 365 : 315} y={tall ? 24 : 365} name="sign" size={18}/>
+            <g data-testid="fortvax-signature" style={reduced ? {opacity: .28} : animationStyle(reduced, 'fv-spot-card', {duration: 6, delay: 0})}>
+                <g style={appear(1.3)}>
+                    <circle cx={card[0] + 117} cy={card[1] + 8} r={18} fill="#15803d"/>
+                    <text x={card[0] + 117} y={card[1] + 15} textAnchor="middle" fill="white" fontSize={22}>✓</text>
+                    <Label x={tall ? 365 : 315} y={tall ? 24 : 365} name="sign" size={18}/>
+                </g>
             </g>
-            <g style={appear(2)} opacity={focusBackend ? .4 : 1}><Label x={tall ? 320 : 340} y={tall ? 182 : 315} name="signed" size={18}/></g>
-            <Part id="backend" state="on">{backend(...server)}</Part>
-            {providers.map(([x, y], i) => <Part key={i} id={`provider-${i}`} state={focusBackend || i ? 'dim' : 'on'}><Provider x={x} y={y} letter={'ABC'[i]}/></Part>)}
-            <Part id="chain" state="dim"><Blockchain x={chain[0]} y={chain[1]} small={tall}/></Part>
+            <g style={reduced ? {opacity: .28} : animationStyle(reduced, 'fv-spot-card', {duration: 6, delay: 0})}>
+                <g style={appear(2)}><Label x={tall ? 320 : 340} y={tall ? 182 : 315} name="signed" size={18}/></g>
+            </g>
+            {spot('fv-spot-backend', true, 'backend', backend(...server))}
+            {providers.map(([x, y], i) => i === 0
+                ? <g key={i}>{spot(focusBackend ? 'fv-spot-provider-end-dim' : 'fv-spot-provider-end-on', !focusBackend, 'provider-0', <Provider x={x} y={y} letter="A"/>)}</g>
+                : <Part key={i} id={`provider-${i}`} state="dim"><Provider x={x} y={y} letter={'ABC'[i]}/></Part>
+            )}
+            {spot('fv-spot-chain', false, 'chain', <Blockchain x={chain[0]} y={chain[1]} small={tall}/>)}
             {dots(fromPhone, cardCenter, .5, '#f59e0b', 'card')}
             {dots(signedFrom, toBackend, 2, '#16a34a', 'card')}
             {dots(server, providers[0], 3, '#16a34a', 'card')}
