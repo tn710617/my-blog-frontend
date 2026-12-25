@@ -18,42 +18,41 @@
     100% { transform: var(--fv-end); }
 }
 @keyframes fv-spot-user {
-    0%, 22% { opacity: 1; }
-    26%, 100% { opacity: .28; }
+    0%, 18% { opacity: 1; }
+    22%, 100% { opacity: .28; }
 }
 @keyframes fv-spot-phone-end-on {
-    0%, 22% { opacity: 1; }
-    26%, 86% { opacity: .28; }
-    90%, 100% { opacity: 1; }
+    0%, 18% { opacity: 1; }
+    22%, 90% { opacity: .28; }
+    94%, 100% { opacity: 1; }
 }
 @keyframes fv-spot-phone-end-dim {
-    0%, 22% { opacity: 1; }
-    26%, 100% { opacity: .28; }
+    0%, 18% { opacity: 1; }
+    22%, 100% { opacity: .28; }
 }
 @keyframes fv-spot-card {
-    0%, 38% { opacity: 1; }
-    42%, 100% { opacity: .28; }
+    0%, 35% { opacity: 1; }
+    39%, 100% { opacity: .28; }
 }
 @keyframes fv-spot-backend {
-    0%, 40% { opacity: .28; }
-    44%, 62% { opacity: 1; }
-    66%, 86% { opacity: .28; }
-    90%, 100% { opacity: 1; }
+    0%, 38% { opacity: .28; }
+    41%, 56% { opacity: 1; }
+    60%, 90% { opacity: .28; }
+    94%, 100% { opacity: 1; }
 }
 @keyframes fv-spot-provider-end-on {
-    0%, 56% { opacity: .28; }
-    60%, 76% { opacity: 1; }
-    80%, 86% { opacity: .28; }
-    90%, 100% { opacity: 1; }
+    0%, 58% { opacity: .28; }
+    61%, 74% { opacity: 1; }
+    78%, 90% { opacity: .28; }
+    94%, 100% { opacity: 1; }
 }
 @keyframes fv-spot-provider-end-dim {
-    0%, 56% { opacity: .28; }
-    60%, 76% { opacity: 1; }
-    80%, 100% { opacity: .28; }
+    0%, 58% { opacity: .28; }
+    61%, 74% { opacity: 1; }
+    78%, 100% { opacity: .28; }
 }
 @keyframes fv-spot-chain {
-    0%, 72% { opacity: .28; }
-    76%, 88% { opacity: 1; }
-    92%, 100% { opacity: .28; }
+    0%, 76% { opacity: .28; }
+    79%, 90% { opacity: 1; }
+    94%, 100% { opacity: .28; }
 }
-

@@ -53,6 +53,13 @@ export default function ArchitectureScene({stepId, tall}) {
                    name={isScale ? "scale_out" : isTakeover ? "take_over" : "distribute"}
                    color={isScale || isTakeover ? "#15803d" : "#2563eb"} size={22}/>
             <Part id="containers">
+                {stepId === "A3" && <g data-testid="fortvax-backend-cluster">
+                    <rect x={machineXs[0] - machineW / 2 - (tall ? 14 : 22)} y={machineTop - (tall ? 26 : 32)}
+                          width={machineXs.at(-1) - machineXs[0] + machineW + (tall ? 28 : 44)}
+                          height={machineH + (tall ? 66 : 74)} rx={14}
+                          fill="#f8fafc" stroke="#6366f1" strokeWidth={2} strokeDasharray="6 4"/>
+                    <Label x={machineXs[0] - machineW / 2 + (tall ? 22 : 34)} y={machineTop - (tall ? 6 : 10)} name="backend" color="#4338ca" size={tall ? 18 : 20}/>
+                </g>}
                 {machineXs.map((x, i) => {
                     const isFailedHost = isTakeover && i === 1
                     const isNewMachine = isScale && i === 3

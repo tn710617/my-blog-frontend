@@ -106,7 +106,8 @@ it('正式環境架構拿掉問題格 A2,8 步依序演出 A1 直接接 A3 到 A
 it('A3~A6 各格聚焦單一重點', () => {
     const {unmount: u3} = open('architecture', 2)
     expect(within(stage()).getAllByTestId('fortvax-machine')).toHaveLength(3)
-    for (const label of ['負載平衡', '機器', '容器', '分流']) expect(within(stage()).getAllByText(label).length).toBeGreaterThan(0)
+    expect(within(stage()).getByTestId('fortvax-backend-cluster')).toBeInTheDocument()
+    for (const label of ['負載平衡', '後端', '機器', '容器', '分流']) expect(within(stage()).getAllByText(label).length).toBeGreaterThan(0)
     u3()
 
     const {unmount: u4} = open('architecture', 3)
