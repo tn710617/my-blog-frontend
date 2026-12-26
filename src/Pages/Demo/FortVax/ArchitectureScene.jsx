@@ -26,6 +26,9 @@ export default function ArchitectureScene({stepId, tall}) {
         const machineW = isScale ? (tall ? 88 : 108) : (tall ? 104 : 120)
         const machineH = tall ? 128 : 162
         const machineTop = machineY - machineH / 2
+        const clusterX = machineXs[0] - machineW / 2 - (tall ? 14 : 22)
+        const clusterY = machineTop - (tall ? 26 : 32)
+        const clusterH = machineH + (tall ? 66 : 74)
         const branchY = tall ? 202 : 148
         const trafficFrom = tall ? [112, 58] : [126, 275]
         const trafficTo = tall ? [196, 58] : [206, 275]
@@ -55,13 +58,13 @@ export default function ArchitectureScene({stepId, tall}) {
                    color={isScale || isTakeover ? "#15803d" : "#2563eb"} size={22}/>
             <Part id="containers">
                 {stepId === "A3" && <g data-testid="fortvax-backend-cluster">
-                    <rect x={machineXs[0] - machineW / 2 - (tall ? 14 : 22)} y={machineTop - (tall ? 26 : 32)}
+                    <rect x={clusterX} y={clusterY}
                           width={machineXs.at(-1) - machineXs[0] + machineW + (tall ? 28 : 44)}
-                          height={machineH + (tall ? 66 : 74)} rx={14}
+                          height={clusterH} rx={14}
                           fill="#f8fafc" stroke="#6366f1" strokeWidth={2} strokeDasharray="6 4"/>
                     {isEn ? (
-                        <PartLabel x={machineXs[0] - machineW / 2 - (tall ? 10 : 14)}
-                                   y={machineTop - (tall ? 33 : 40)}
+                        <PartLabel x={clusterX}
+                                   y={clusterY + clusterH + (tall ? 24 : 28)}
                                    anchor="start" size={tall ? 17 : 19} color="#4338ca"
                                    text={intl.formatMessage({id: "demo.fortvax.prop.backend"})}/>
                     ) : (

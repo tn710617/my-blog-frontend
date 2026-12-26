@@ -209,6 +209,18 @@ it('A3~A6 各格聚焦單一重點', () => {
     for (const label of ['資料庫', '快取', '共用', '用 B']) expect(within(stage()).getByText(label)).toBeInTheDocument()
 })
 
+it.each(['mobile', 'desktop'])('A3 英文 (%s) 的「Backend」寫在虛線框左下角外面,分流箭頭都從框上方進來', viewport => {
+    mockViewport(viewport)
+    open('architecture', 2, 'en')
+    const cluster = within(stage()).getByTestId('fortvax-backend-cluster')
+    const box = cluster.querySelector('rect')
+    const label = within(cluster).getByText('Backend').closest('text')
+    const boxBottom = Number(box.getAttribute('y')) + Number(box.getAttribute('height'))
+    expect(label).toHaveAttribute('text-anchor', 'start')
+    expect(Number(label.getAttribute('x'))).toBe(Number(box.getAttribute('x')))
+    expect(Number(label.getAttribute('y'))).toBeGreaterThan(boxBottom + 12)
+})
+
 it.each(['mobile', 'desktop'])('A7 (%s) 四層健康檢查小燈與錯誤紀錄通知工程師,不用放大鏡與巡邏字眼', viewport => {
     mockViewport(viewport)
     open('architecture', 6)
