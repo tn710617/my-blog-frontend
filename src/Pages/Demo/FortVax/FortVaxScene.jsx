@@ -193,10 +193,10 @@ export default function FortVaxScene({step, orientation}) {
             <Part id="backend">{backend(...server)}</Part>
             <Part id="keys">
                 {xs.map((x, i) => <KeyBadge key={i} x={x} y={ky} number={i + 1} usage={i === 4 ? .05 : .3} added={i === 4}/>)}
-                <Label x={xs[4]} y={ky - 58} name="add_key" color="#15803d" size={21}/>
-                <RouteLine from={tall ? [server[0], server[1] + 54] : [server[0], server[1] + 58]} to={[xs[4], ky - 44]} color="#15803d" dashed/>
+                <Label x={xs[4] + 6} y={ky - 80} name="add_key" color="#15803d" size={21}/>
+                <RouteLine from={[server[0], server[1] + 87]} to={[xs[4], ky - 44]} color="#15803d" dashed/>
             </Part>
-            {dots(tall ? [server[0], server[1] + 54] : [server[0], server[1] + 58], [xs[4], ky - 44], 1.1, '#16a34a')}
+            {dots([server[0], server[1] + 87], [xs[4], ky - 44], 1.1, '#16a34a')}
         </g>
     }
 
