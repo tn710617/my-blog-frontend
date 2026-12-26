@@ -54,8 +54,8 @@ export default function FlowDemo({script}) {
                 <h1 className={"text-lg font-bold leading-tight text-gray-900 lg:text-3xl"}>{title}</h1>
             </div>
             {script.scenarios.length > 1 && (
-                <nav aria-label={t("demo.layout.scenarios_label")} className={"shrink-0"}>
-                    <ul className={"no-scrollbar -mx-3 flex gap-2 overflow-x-auto px-3 lg:mx-0 lg:px-0"}>
+                <nav aria-label={t("demo.layout.scenarios_label")} className={`relative shrink-0 ${script.scenarioScrollHint ? "pr-9 lg:pr-0" : ""}`}>
+                    <ul className={`no-scrollbar flex gap-2 overflow-x-auto ${script.scenarioScrollHint ? "-ml-3 pl-3 pr-2 lg:ml-0 lg:px-0" : "-mx-3 px-3 lg:mx-0 lg:px-0"}`}>
                         {script.scenarios.map(s => {
                             const current = s.id === scenario.id
                             return (
@@ -79,6 +79,8 @@ export default function FlowDemo({script}) {
                             )
                         })}
                     </ul>
+                    {script.scenarioScrollHint && <span data-testid="demo-scenario-scroll-hint" aria-hidden={true}
+                        className="pointer-events-none absolute -right-3 top-0 flex h-11 w-12 items-center justify-end bg-gradient-to-l from-gray-200 via-gray-200/95 to-transparent pr-2 text-2xl font-bold text-gray-700 lg:hidden">↔</span>}
                 </nav>
             )}
             <div className={"flex min-h-0 flex-1 flex-col gap-2 lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start lg:gap-6"}>

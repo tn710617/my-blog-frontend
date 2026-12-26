@@ -1,0 +1,90 @@
+@keyframes fv-pair {
+    0% { opacity: .2; }
+    50% { opacity: 1; }
+    100% { opacity: .65; }
+}
+@keyframes fv-follow {
+    from { offset-distance: 0%; }
+    to { offset-distance: 100%; }
+}
+@keyframes fv-cache {
+    0%, 100% { opacity: .3; }
+    50% { opacity: 1; }
+}
+@keyframes fv-enter {
+    0% { transform: var(--fv-start); }
+    35% { transform: var(--fv-tunnel); }
+    65% { transform: var(--fv-door); }
+    100% { transform: var(--fv-end); }
+}
+@keyframes fv-spot-user {
+    0%, 18% { opacity: 1; }
+    22%, 100% { opacity: .28; }
+}
+@keyframes fv-spot-phone-end-on {
+    0%, 18% { opacity: 1; }
+    22%, 90% { opacity: .28; }
+    94%, 100% { opacity: 1; }
+}
+@keyframes fv-spot-phone-end-dim {
+    0%, 18% { opacity: 1; }
+    22%, 100% { opacity: .28; }
+}
+@keyframes fv-spot-card {
+    0%, 35% { opacity: 1; }
+    39%, 100% { opacity: .28; }
+}
+@keyframes fv-spot-backend {
+    0%, 38% { opacity: .28; }
+    41%, 56% { opacity: 1; }
+    60%, 90% { opacity: .28; }
+    94%, 100% { opacity: 1; }
+}
+@keyframes fv-spot-provider-end-on {
+    0%, 58% { opacity: .28; }
+    61%, 74% { opacity: 1; }
+    78%, 90% { opacity: .28; }
+    94%, 100% { opacity: 1; }
+}
+@keyframes fv-spot-provider-end-dim {
+    0%, 58% { opacity: .28; }
+    61%, 74% { opacity: 1; }
+    78%, 100% { opacity: .28; }
+}
+@keyframes fv-spot-chain {
+    0%, 76% { opacity: .28; }
+    79%, 90% { opacity: 1; }
+    94%, 100% { opacity: .28; }
+}
+@keyframes fv-version-v2 {
+    0%, 22% { opacity: 1; }
+    26%, 47% { opacity: 0; }
+    51%, 72% { opacity: 1; }
+    76%, 100% { opacity: 0; }
+}
+@keyframes fv-version-v1 {
+    0%, 22% { opacity: 0; }
+    26%, 47% { opacity: 1; }
+    51%, 72% { opacity: 0; }
+    76%, 100% { opacity: 1; }
+}
+@keyframes fv-fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+@keyframes fv-fade-out {
+    from { opacity: 1; }
+    to { opacity: 0; }
+}
+@keyframes fv-blink {
+    0%, 100% { opacity: 0; }
+    40%, 60% { opacity: 1; }
+}
+@keyframes fv-spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+@keyframes fv-unfold {
+    from { opacity: 0; transform: scaleY(.2); }
+    to { opacity: 1; transform: scaleY(1); }
+}

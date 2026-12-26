@@ -101,14 +101,15 @@
     },
     {
       "title": "FortVax",
-      "imageUrl": "https://lh3.googleusercontent.com/pw/AP1GczMIx_y6WjBZTfqF0JcUtO0JdCLYUe5bXch1Nm4vKGKaoOoUpMmVQWtIbNHrcpr2uw7SuVFchMWJ4HMeg-cWBLW8OmynnzO3zeEDjPnbHFXjDgjGff4XfUK3tzrysXK1BC0CGE-sfHbM5-wKel5-FhcheA=w1792-h1024-s-no-gm?authuser=0",
+      "imageUrl": "/portfolio/fortvax.svg",
       "post_id": 487,
-      "summary": "區塊鏈冷錢包的後端:多版本 API、API key rotation、多家服務商自動切換,與 Docker Swarm 高可用部署。",
+      "demo": "/demo/fortvax",
+      "summary": "區塊鏈冷錢包的後端:服務商限流就輪流換 key、掛了自動換一家、App 送審期間新舊版同時能用,跑在 Docker Swarm 叢集上的正式架構撐住高流量。",
       "tags": [
         "Docker Swarm",
-        "GCP",
         "API Key Rotation",
-        "Provider Failover"
+        "Provider Failover",
+        "API Versioning"
       ]
     }
   ],
@@ -214,14 +215,15 @@
     },
     {
       "title": "FortVax",
-      "imageUrl": "https://lh3.googleusercontent.com/pw/AP1GczMIx_y6WjBZTfqF0JcUtO0JdCLYUe5bXch1Nm4vKGKaoOoUpMmVQWtIbNHrcpr2uw7SuVFchMWJ4HMeg-cWBLW8OmynnzO3zeEDjPnbHFXjDgjGff4XfUK3tzrysXK1BC0CGE-sfHbM5-wKel5-FhcheA=w1792-h1024-s-no-gm?authuser=0",
+      "imageUrl": "/portfolio/fortvax.svg",
       "post_id": 488,
-      "summary": "Backend of a blockchain cold wallet: multi-version API, API key rotation, automatic failover across multiple providers, and a high-availability Docker Swarm deployment.",
+      "demo": "/demo/fortvax",
+      "summary": "Backend of a blockchain cold wallet: rotating API keys when providers rate-limit, switching to another provider when one goes down, keeping old and new app versions working during app review, all on a production Docker Swarm cluster built for high traffic.",
       "tags": [
         "Docker Swarm",
-        "GCP",
         "API Key Rotation",
-        "Provider Failover"
+        "Provider Failover",
+        "API Versioning"
       ]
     }
   ]

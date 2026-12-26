@@ -377,7 +377,7 @@ describe('About page', () => {
 
         expect(within(card).queryByText(messages['about.portfolio.view_demo'])).not.toBeInTheDocument()
         expect(card.matches('a')).toBe(true)
-        expect(within(section('portfolio')).getAllByRole('link', {name: messages['about.portfolio.view_demo']})).toHaveLength(3)
+        expect(within(section('portfolio')).getAllByRole('link', {name: messages['about.portfolio.view_demo']})).toHaveLength(4)
     })
 
     // 決策 34ve4-1 第 11、12 點:Agent All 卡連產品總覽、帶「看 demo」,介紹句與標籤照劇本〈作品卡〉
@@ -464,6 +464,48 @@ describe('About page', () => {
         const src = pictureSrc('en')
         expect(pictureSrc('zh-TW')).toBe(src)
         expect(src).toBe('/portfolio/multi-ai-workflow.svg')
+        const svg = fs.readFileSync(path.resolve(__dirname, '../../../../public', src.slice(1)), 'utf8')
+        expect(svg).not.toMatch(/<text\b/)
+    })
+
+    const fortvax = {
+        en: {
+            postId: 488,
+            summary: 'Backend of a blockchain cold wallet: rotating API keys when providers rate-limit, switching to another provider when one goes down, keeping old and new app versions working during app review, all on a production Docker Swarm cluster built for high traffic.',
+        },
+        'zh-TW': {
+            postId: 487,
+            summary: '區塊鏈冷錢包的後端:服務商限流就輪流換 key、掛了自動換一家、App 送審期間新舊版同時能用,跑在 Docker Swarm 叢集上的正式架構撐住高流量。',
+        },
+    }
+
+    it.each(['en', 'zh-TW'])('%s: the FortVax card has "view demo" to /demo/fortvax beside "read the article", with its updated sentence and four tags', (locale) => {
+        renderAbout(locale)
+        const messages = locale === 'en' ? en : zhTW
+        const {postId, summary} = fortvax[locale]
+        const card = cardTitled('FortVax')
+
+        expect(card.matches('a')).toBe(false)
+        expect(within(card).getByRole('link', {name: messages['about.portfolio.view_demo']})).toHaveAttribute('href', '/demo/fortvax')
+        expect(within(card).getByRole('link', {name: new RegExp(messages['about.portfolio.read_article'])}))
+            .toHaveAttribute('href', `/single-post?post_id=${postId}`)
+        expect(within(card).getByRole('heading', {name: 'FortVax'}).closest('a')).toHaveAttribute('href', `/single-post?post_id=${postId}`)
+        expect(card.textContent).toContain(summary)
+        expect(within(card).getAllByRole('listitem').map(item => item.textContent))
+            .toEqual(['Docker Swarm', 'API Key Rotation', 'Provider Failover', 'API Versioning'])
+    })
+
+    it('the FortVax card shows the same in-site picture in both languages, and that picture has no text in it', () => {
+        const pictureSrc = (locale) => {
+            const {unmount} = renderAbout(locale)
+            const src = within(cardTitled('FortVax')).getByRole('img').getAttribute('src')
+            unmount()
+            return src
+        }
+
+        const src = pictureSrc('en')
+        expect(pictureSrc('zh-TW')).toBe(src)
+        expect(src).toBe('/portfolio/fortvax.svg')
         const svg = fs.readFileSync(path.resolve(__dirname, '../../../../public', src.slice(1)), 'utf8')
         expect(svg).not.toMatch(/<text\b/)
     })
