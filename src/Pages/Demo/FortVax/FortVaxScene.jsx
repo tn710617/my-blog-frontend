@@ -156,7 +156,7 @@ export default function FortVaxScene({step, orientation}) {
         const failAt = 2.6
         return <g>
             {kChain({phoneSwapAt: failAt})}
-            {pickLine(kx, "#dc2626")}
+            {swap(failAt, pickLine(kx), pickLine(kx, "#dc2626"))}
             <Part id="impl">{swap(failAt, impl(false), impl(true))}</Part>
             <Part id="keys">
                 {swap(failAt, <KeyBadge x={kx} y={K.ky} number={1} usage={.75} gaugeFrom={.2} gaugeAt={.8}/>, <KeyBadge x={kx} y={K.ky} number={1} usage={1} full/>)}
