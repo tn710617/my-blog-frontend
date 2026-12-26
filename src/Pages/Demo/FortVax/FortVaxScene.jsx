@@ -124,11 +124,11 @@ export default function FortVaxScene({step, orientation}) {
             <FlowDots paths={[{from: tall ? [150, 88] : [156, 178], to: tall ? [242, 88] : [296, 178]}]} count={2} stagger={.5} color="#16a34a"/>
             <Part id="phone"><WalletPhone x={phone[0]} y={phone[1]}/></Part>
             <Part id="backend">{backend(...server)}</Part>
-            <Label x={tall ? 220 : 470} y={tall ? 224 : 292} name="rotate" color="#15803d" size={22}/>
+            <Label x={tall ? 120 : 230} y={tall ? 222 : 300} name="rotate" color="#15803d" size={22}/>
             <Part id="keys">
                 {xs.map((x, i) => <g key={i}>
-                    <RouteLine from={tall ? [server[0], server[1] + 54] : [server[0], server[1] + 58]} to={[x, ky - 44]} color="#15803d"/>
-                    <FlowDots paths={[{from: tall ? [server[0], server[1] + 54] : [server[0], server[1] + 58], to: [x, ky - 44]}]} delay={i * .55} duration={.85} loop color="#16a34a"/>
+                    <RouteLine from={[server[0], server[1] + 87]} to={[x, ky - 44]} color="#15803d"/>
+                    <FlowDots paths={[{from: [server[0], server[1] + 87], to: [x, ky - 44]}]} delay={i * .55} duration={.85} loop color="#16a34a"/>
                     <KeyBadge x={x} y={ky} number={i + 1} usage={.35} selected={i === 0}/>
                 </g>)}
             </Part>
@@ -206,13 +206,13 @@ export default function FortVaxScene({step, orientation}) {
         const provider = tall ? [220, 350] : [720, 250]
         return <g>
             <RouteLine from={tall ? [150, 98] : [190, 250]} to={tall ? [242, 98] : [355, 250]} color="#dc2626"/>
-            <RouteLine from={tall ? [294, 166] : [464, 250]} to={tall ? [provider[0], provider[1] - 42] : [provider[0] - 66, provider[1]]} color="#dc2626" dashed/>
+            <RouteLine from={tall ? [294, 198] : [464, 250]} to={tall ? [provider[0], provider[1] - 42] : [provider[0] - 66, provider[1]]} color="#dc2626" dashed/>
             <FlowDots paths={[{from: tall ? [150, 98] : [190, 250], to: tall ? [242, 98] : [355, 250]}]} count={2} stagger={.5} color="#dc2626"/>
             <Part id="phone"><WalletPhone x={phone[0]} y={phone[1]} broken/></Part>
             <Part id="backend">{backend(...server)}</Part>
             <Part id="provider-A">
                 <Provider x={provider[0]} y={provider[1]} letter="A" failed failAt={.4}/>
-                <Label x={provider[0]} y={provider[1] - 54} name="down" color="#dc2626" size={22}/>
+                <Label x={tall ? provider[0] - 70 : provider[0]} y={tall ? provider[1] - 50 : provider[1] - 54} name="down" color="#dc2626" size={22}/>
             </Part>
         </g>
     }
@@ -347,7 +347,7 @@ export default function FortVaxScene({step, orientation}) {
             <RouteLine from={tall ? [signPos[0], signPos[1] + 28] : [signPos[0] + 52, signPos[1]]}
                        to={tall ? [server[0], 300] : [server[0] - 54, server[1]]} color="#4f46e5"/>
             <Part id="backend">{backend(...server)}</Part>
-            <Part id="provider" state="dim"><Provider x={tall ? 220 : 820} y={tall ? 468 : 285} letter="A"/></Part>
+            <Part id="provider" state="dim"><Provider x={tall ? 90 : 820} y={tall ? 453 : 285} letter="A"/></Part>
         </g>
     }
 
@@ -406,7 +406,7 @@ export default function FortVaxScene({step, orientation}) {
                 ]} color="#4f46e5" count={3} stagger={.6} duration={1.6}/>
             </Part>
             <Part id="backend">{backend(...server)}</Part>
-            <Part id="provider" state="dim"><Provider x={tall ? 220 : 810} y={tall ? 470 : 285} letter="A"/></Part>
+            <Part id="provider" state="dim"><Provider x={tall ? 90 : 810} y={tall ? 453 : 285} letter="A"/></Part>
         </g>
     }
 
@@ -438,7 +438,7 @@ export default function FortVaxScene({step, orientation}) {
                 ]} color="#4f46e5" count={2} stagger={.9} duration={1.6}/>
             </Part>
             <Part id="backend">{backend(...server)}</Part>
-            <Part id="provider" state="dim"><Provider x={tall ? 220 : 800} y={tall ? 468 : 285} letter="A"/></Part>
+            <Part id="provider" state="dim"><Provider x={tall ? 90 : 800} y={tall ? 453 : 285} letter="A"/></Part>
         </g>
     }
 

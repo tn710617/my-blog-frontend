@@ -6,6 +6,7 @@ import FortVaxDemo from '../FortVax'
 import en from '../../../locales/en.json'
 import zh from '../../../locales/zh-TW.json'
 import {mockViewport, resetViewport} from '../../../testUtils/mockViewport'
+import {fortvaxScript} from '../scripts/fortvax'
 
 const messages = {en, 'zh-TW': zh}
 const open = (scenario = 'keys', step = 1, locale = 'zh-TW') => render(
@@ -207,6 +208,22 @@ it('A3~A6 各格聚焦單一重點', () => {
 
     open('architecture', 5)
     for (const label of ['資料庫', '快取', '共用', '用 B']) expect(within(stage()).getByText(label)).toBeInTheDocument()
+})
+
+const EVERY_STEP = fortvaxScript.scenarios.flatMap(s => s.steps.map((st, i) => [s.id, i + 1, st.id]))
+
+it.each(['zh-TW', 'en'])('手機寬 %s 每一格每個字的基線都不超出舞台下緣', locale => {
+    const {height} = fortvaxScript.stage.tall
+    const clipped = []
+    for (const [scenario, step, id] of EVERY_STEP) {
+        const {unmount} = open(scenario, step, locale)
+        for (const text of stage().querySelectorAll('text')) {
+            const y = Number(text.getAttribute('y'))
+            if (y > height) clipped.push(`${id}: ${text.textContent} (y=${y})`)
+        }
+        unmount()
+    }
+    expect(clipped).toEqual([])
 })
 
 it.each(['mobile', 'desktop'])('A3 英文 (%s) 的「Backend」寫在虛線框左下角外面,分流箭頭都從框上方進來', viewport => {
