@@ -226,7 +226,7 @@ it.each(['zh-TW', 'en'])('手機寬 %s 每一格每個字的基線都不超出�
     expect(clipped).toEqual([])
 })
 
-it.each(['mobile', 'desktop'])('A3 英文 (%s) 的「Backend」寫在虛線框左下角外面,分流箭頭都從框上方進來', viewport => {
+it.each(['mobile', 'desktop'])('A3 英文 (%s) 的「Backend」寫在虛線框左下角外面', viewport => {
     mockViewport(viewport)
     open('architecture', 2, 'en')
     const cluster = within(stage()).getByTestId('fortvax-backend-cluster')
@@ -309,6 +309,16 @@ it.each(ALL_STEPS)('英文與減少動態(%s/%s)保留結果及更新的輔助�
         expect(scene.textContent).toBeTruthy()
         expect(within(stage()).getByRole('img')).toHaveAttribute('aria-label', scene.textContent)
     } finally { window.matchMedia = original }
+})
+
+it.each(fortvaxScript.scenarios.map(s => [s.id, s.steps]))('情境 %s 每按一次「下一步」,給螢幕閱讀器的那一句換成那一步的', (scenario, steps) => {
+    open(scenario, 1)
+    for (let i = 0; i < steps.length; i++) {
+        const expected = zh[steps[i].sceneId]
+        expect(screen.getByTestId('demo-step-scene')).toHaveTextContent(expected)
+        expect(within(stage()).getByRole('img')).toHaveAttribute('aria-label', expected)
+        if (i < steps.length - 1) fireEvent.click(screen.getByRole('button', {name: /下一步/}))
+    }
 })
 
 it.each([['zh-TW', 487], ['en', 488]])('%s 的出口連到原本文章與作品集', (locale, id) => {
