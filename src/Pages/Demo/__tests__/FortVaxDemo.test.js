@@ -27,8 +27,8 @@ const SCENARIO_SCRIPTS = [
     ['keys', [
         [OPENING_TEXT, OPENING_HIGHLIGHT],
         ['如果只有一把 key:用量一滿,服務就不能正常運作。', null],
-        ['準備好幾把 key,請求輪流分給它們。', '一把不夠,就多備幾把輪流用。'],
-        ['快滿的那把被跳過,不會被用爆。', '所有機器共用同一本用量帳,好幾台同時搶也不會用超。'],
+        ['準備好幾把 key,每次要找服務商時輪流挑一把來用。', '一把不夠,就多備幾把輪流用。'],
+        ['快滿的 key 會被跳過,不會被用爆。', '所有機器共用同一本用量帳,好幾台同時搶也不會用超。'],
         ['時間一到,那把 key 的用量歸零,重新排進來。', null],
         ['要更多容量,就再加一把 key,不用停機。', '不同的服務商都能用同一套輪流方式。'],
     ]],
@@ -102,9 +102,9 @@ it.each([
 
 it('情境一 K2~K6 呈現單把用完、輪流、跳過、歸零、新增 key 5', () => {
     const {unmount: u2} = open('keys', 2)
-    expect(within(stage()).getByTestId('fortvax-phone')).toHaveAttribute('data-broken', 'true')
+    expect(stage().querySelector('[data-testid="fortvax-phone"][data-broken="true"]')).toBeInTheDocument()
     expect(within(stage()).getByText('用完')).toBeInTheDocument()
-    expect(stage().querySelector('[data-key="1"]')).toHaveAttribute('data-full', 'true')
+    expect(stage().querySelector('[data-key="1"][data-full="true"]')).toBeInTheDocument()
     u2()
 
     const {unmount: u3} = open('keys', 3)
@@ -113,13 +113,13 @@ it('情境一 K2~K6 呈現單把用完、輪流、跳過、歸零、新增 key 5
     u3()
 
     const {unmount: u4} = open('keys', 4)
-    expect(within(stage()).getByText('跳過')).toBeInTheDocument()
+    expect(within(stage()).getAllByText('跳過').length).toBeGreaterThan(0)
     expect(stage().querySelector('[data-key="2"]')).toHaveAttribute('data-skipped', 'true')
     u4()
 
     const {unmount: u5} = open('keys', 5)
-    expect(within(stage()).getByTestId('fortvax-clock')).toBeInTheDocument()
-    expect(within(stage()).getByText('歸零')).toBeInTheDocument()
+    expect(within(stage()).getAllByTestId('fortvax-clock')).toHaveLength(2)
+    expect(within(stage()).getAllByText('歸零').length).toBeGreaterThan(0)
     u5()
 
     open('keys', 6)
@@ -330,16 +330,16 @@ const OPENING_FINAL = focus => st => {
 }
 const REDUCED_FINAL_STATE = {
     K1: [OPENING_FINAL('provider'), texts('私鑰', '簽章')],
-    K2: [has('[data-full="true"]'), has('[data-broken="true"]'), texts('用完')],
-    K3: [has('[data-key]', 4), texts('輪流')],
-    K4: [has('[data-key="2"][data-skipped="true"]'), has('[data-key="3"][data-selected="true"]'), texts('跳過')],
-    K5: [has('[data-testid="fortvax-clock"]'), texts('歸零')],
-    K6: [has('[data-key="5"][data-added="true"]'), texts('新增')],
+    K2: [has('[data-full="true"]'), has('[data-broken="true"]'), has('[data-impl-state="broken"]'), texts('用完')],
+    K3: [has('[data-key]', 4), has('[data-pick-key]', 4), texts('輪流')],
+    K4: [has('[data-key="1"][data-skipped="true"]'), has('[data-key="2"][data-skipped="true"]'), has('[data-key="3"][data-selected="true"]'), has('[data-tone="warn"]', 2), has('[data-tone="pick"]'), texts('跳過', '用量帳')],
+    K5: [has('[data-testid="fortvax-clock"]', 2), has('[data-testid="fortvax-badge-reset"]', 2), has('[data-testid="fortvax-badge-full"]', 0), has('[data-key][data-full="true"]', 0), has('[data-ledger-key][data-tone="ok"]', 4), texts('歸零')],
+    K6: [has('[data-key="5"][data-added="true"]'), has('[data-pick-key]', 5), texts('新增')],
     F1: [OPENING_FINAL('provider')],
     F2: [has('[data-provider="A"][data-failed="true"]'), has('[data-broken="true"]'), texts('掛了')],
     F3: [texts('實作 A', '實作 B', '實作 C')],
     F4: [has('[data-return-to="phone"]'), texts('切換', '重試')],
-    F5: [texts('用 B', '共享')],
+    F5: [texts('用 B', '共享', '機器 1', '機器 2', '機器 3'), st => expect(within(st).queryByText('用 A')).not.toBeInTheDocument(), has('[data-tell]', 2), has('[data-testid="fortvax-f5-all-b"] line', 3), has('[data-provider="A"][data-failed="true"]')],
     V1: [OPENING_FINAL('provider')],
     V2: [has('[data-testid="fortvax-version-state"][data-version="v1"][data-broken-phone="new"]'), has('[data-testid="fortvax-version-state"]')],
     V3: [texts('v1', 'v2', '並存')],
@@ -404,12 +404,127 @@ it.each([['zh-TW', 487], ['en', 488]])('%s 的出口連到原本文章與作品�
     expect(within(screen.getByTestId('demo-step-panel')).getByRole('link')).toHaveAttribute('href', `/single-post?post_id=${id}`)
 })
 
-it.each([['zh-TW', '快取（用量帳）', '快滿'], ['en', 'Cache (usage ledger)', 'Nearly full']])('K4 %s 把用量帳和這次用的 key 畫清楚', (locale, ledger, nearlyFull) => {
+const delayOf = el => Number(/ ([\d.]+)s (?:1|infinite) both/.exec(el.getAttribute('style'))[1])
+const segmentsIn = root => [
+    ...[...root.querySelectorAll('line')].map(l => [['x1', 'y1'], ['x2', 'y2']].map(([a, b]) => [Number(l.getAttribute(a)), Number(l.getAttribute(b))])),
+    ...[...root.querySelectorAll('polyline')].flatMap(pl => {
+        const pts = pl.getAttribute('points').split(' ').map(p => p.split(',').map(Number))
+        return pts.slice(1).map((p, i) => [pts[i], p])
+    }),
+]
+// 線不得穿過快取或服務商方塊;箭頭剛好碰到邊不算,所以內縮 3 單位(決策 42ve4-1 第 5 點)。
+const crossesBox = ([[x1, y1], [x2, y2]], {x, y, w, h}) => {
+    const [l, r, t, b] = [x + 3, x + w - 3, y + 3, y + h - 3]
+    let lo = 0, hi = 1
+    for (const [p, q] of [[x1 - x2, x1 - l], [x2 - x1, r - x1], [y1 - y2, y1 - t], [y2 - y1, b - y1]]) {
+        if (p === 0) { if (q < 0) return false; continue }
+        const u = q / p
+        if (p < 0) lo = Math.max(lo, u); else hi = Math.min(hi, u)
+        if (lo > hi) return false
+    }
+    return true
+}
+const boxOf = rect => ({x: Number(rect.getAttribute('x')), y: Number(rect.getAttribute('y')), w: Number(rect.getAttribute('width')), h: Number(rect.getAttribute('height'))})
+
+it.each(['mobile', 'desktop'])('K2~K6 (%s) 是實作挑 key:每一條挑 key 的線都從實作出發,沒有從後端直接指向 key 的線', device => {
+    mockViewport(device)
+    for (const [step, keys] of [[2, 1], [3, 4], [4, 1], [5, 4], [6, 5]]) {
+        const {unmount} = open('keys', step)
+        const impl = boxOf(within(stage()).getAllByTestId('fortvax-impl')[0].querySelector('rect'))
+        const server = boxOf(stage().querySelector('[data-part="backend"] rect'))
+        const picks = [...stage().querySelectorAll('[data-pick-key] line')]
+        expect(new Set(picks.map(l => l.closest('[data-pick-key]').dataset.pickKey)).size).toBe(keys)
+        for (const l of picks) {
+            const x1 = Number(l.getAttribute('x1')), y1 = Number(l.getAttribute('y1'))
+            expect(x1 >= impl.x && x1 <= impl.x + impl.w && Math.abs(y1 - (impl.y + impl.h)) < 1).toBe(true)
+        }
+        const keyBoxes = [...stage().querySelectorAll('[data-key] > rect')].map(boxOf)
+        for (const [[ax, ay], [bx, by]] of segmentsIn(stage())) {
+            const inServer = (px, py) => px >= server.x - 4 && px <= server.x + server.w + 4 && py >= server.y - 4 && py <= server.y + server.h + 4
+            const nearKey = (px, py) => keyBoxes.some(k => px >= k.x - 6 && px <= k.x + k.w + 6 && py >= k.y - 10 && py <= k.y + k.h + 40)
+            expect((inServer(ax, ay) && nearKey(bx, by)) || (inServer(bx, by) && nearKey(ax, ay))).toBe(false)
+        }
+        unmount()
+    }
+})
+
+it('K2 用完那一刻實作與手機一起變紅,K6 的 key 5 進實作挑選那一排', () => {
+    const {unmount} = open('keys', 2)
+    const impls = within(stage()).getAllByTestId('fortvax-impl')
+    expect(impls.map(i => i.dataset.implState)).toEqual(['ok', 'broken'])
+    const phones = within(stage()).getAllByTestId('fortvax-phone')
+    expect(phones.map(p => p.dataset.broken)).toEqual(['false', 'true'])
+    const at = el => delayOf(el.parentElement)
+    expect(at(impls[1])).toBe(at(phones[1]))
+    expect(impls[1].parentElement.getAttribute('style')).toMatch(/fv-fade-in/)
+    unmount()
+
+    open('keys', 6)
+    const pick5 = stage().querySelector('[data-pick-key] line[stroke-dasharray]')
+    const key5 = stage().querySelector('[data-key="5"] > rect')
+    expect(Number(pick5.getAttribute('x2'))).toBeGreaterThan(Number(key5.getAttribute('x')))
+    expect(Number(pick5.getAttribute('x2'))).toBeLessThan(Number(key5.getAttribute('x')) + Number(key5.getAttribute('width')))
+})
+
+it.each([['zh-TW', '用量帳', '快取', '跳過'], ['en', 'Usage ledger', 'Cache', 'Skip']])('K4 %s 先打開快取裡的用量帳,兩列跳過,從 key 3 那列拉線到 key 3', (locale, ledger, cache, skip) => {
     open('keys', 4, locale)
-    expect(within(stage()).getByText(ledger)).toBeInTheDocument()
-    expect(within(stage()).getByText(nearlyFull)).toBeInTheDocument()
+    const book = within(stage()).getByTestId('fortvax-ledger-open')
+    expect(within(book).getByText(ledger)).toBeInTheDocument()
+    expect(within(book).getByText(cache)).toBeInTheDocument()
+    expect(book.getAttribute('style')).toMatch(/fv-unfold/)
+    const finalRows = [...book.querySelectorAll('[data-ledger-key]')].filter(r => !/fv-fade-out/.test(r.parentElement.getAttribute('style') ?? ''))
+    expect(finalRows.map(r => [r.dataset.ledgerKey, r.dataset.tone])).toEqual([['1', 'warn'], ['2', 'warn'], ['3', 'pick'], ['4', 'ok']])
+    expect(within(book).getAllByText(skip)).toHaveLength(2)
+    const line = within(stage()).getByTestId('fortvax-ledger-to-key').querySelector('line')
+    const row3 = boxOf(finalRows[2].querySelector('rect'))
+    const key3 = boxOf(stage().querySelector('[data-key="3"] > rect'))
+    expect(Number(line.getAttribute('y1'))).toBeGreaterThan(row3.y)
+    expect(Number(line.getAttribute('y1'))).toBeLessThan(row3.y + row3.h)
+    expect(Math.abs(Number(line.getAttribute('x2')) - key3.x)).toBeLessThan(key3.w)
+    expect(stage().querySelector('[data-key="1"]')).toHaveAttribute('data-skipped', 'true')
+    expect(stage().querySelector('[data-key="2"]')).toHaveAttribute('data-skipped', 'true')
     expect(stage().querySelector('[data-key="3"]')).toHaveAttribute('data-selected', 'true')
-    expect(stage().querySelector('[data-key="4"]')).toHaveAttribute('data-selected', 'false')
+    expect(delayOf(book)).toBeLessThan(delayOf(line.parentElement.parentElement))
+})
+
+it.each([['zh-TW', '滿', '歸零'], ['en', 'Full', 'Reset']])('K5 %s 四幕:滿 → 時鐘轉一圈 → 歸零(key 1 先、key 2 後)→ 請求回到這把', (locale, full, reset) => {
+    open('keys', 5, locale)
+    const keys = [...stage().querySelectorAll('[data-reset-at]')]
+    expect(keys.map(k => Number(k.dataset.resetAt))).toEqual([...keys.map(k => Number(k.dataset.resetAt))].sort((a, b) => a - b))
+    expect(Number(keys[0].dataset.resetAt)).toBeLessThan(Number(keys[1].dataset.resetAt))
+    for (const k of keys) {
+        const t = Number(k.dataset.resetAt)
+        const fullBadge = within(k).getByTestId('fortvax-badge-full')
+        const resetBadge = within(k).getByTestId('fortvax-badge-reset')
+        expect(within(fullBadge).getByText(full)).toBeInTheDocument()
+        expect(within(resetBadge).getByText(reset)).toBeInTheDocument()
+        expect(fullBadge.parentElement.getAttribute('style')).toMatch(new RegExp(`fv-fade-out .* ${t}s`))
+        expect(resetBadge.parentElement.getAttribute('style')).toMatch(new RegExp(`fv-fade-in .* ${t}s`))
+        const hand = within(k).getByTestId('fortvax-clock').querySelector('line')
+        const [, dur, delay] = /fv-spin ([\d.]+)s linear ([\d.]+)s/.exec(hand.getAttribute('style'))
+        expect(Number(dur) + Number(delay)).toBeCloseTo(t)
+        expect(k.querySelector('[data-key][data-full="true"]')).toBeInTheDocument()
+        expect(k.querySelector('[data-key][data-full="false"]')).toBeInTheDocument()
+    }
+    const rows = [...stage().querySelectorAll('[data-ledger-key="1"], [data-ledger-key="2"]')]
+    expect(rows.map(r => r.dataset.tone)).toEqual(['full', 'ok', 'full', 'ok'])
+})
+
+it.each(['mobile', 'desktop'])('F5 (%s) 照順序演 A 沒回應 → 寫快取 → 通知機器 2、3 → 三台都連 B,線不穿過快取與服務商', device => {
+    mockViewport(device)
+    open('failover', 5)
+    for (const n of [1, 2, 3]) expect(within(stage()).getByText(`機器 ${n}`)).toBeInTheDocument()
+    const failAt = delayOf(stage().querySelector('[data-provider="A"] text[style]'))
+    const order = ['fortvax-f5-write-cache', 'fortvax-f5-tell', 'fortvax-f5-all-b'].map(id => delayOf(within(stage()).getByTestId(id)))
+    expect([failAt, ...order]).toEqual([failAt, ...order].sort((a, b) => a - b))
+    expect(new Set([failAt, ...order]).size).toBe(4)
+    expect(within(within(stage()).getByTestId('fortvax-f5-tell')).getAllByText('改用 B')).toHaveLength(2)
+    const boxes = [
+        boxOf(within(stage()).getByTestId('fortvax-cache').querySelector('rect')),
+        ...[...stage().querySelectorAll('[data-provider] > rect')].map(boxOf),
+    ]
+    expect(boxes).toHaveLength(3)
+    for (const s of segmentsIn(stage())) for (const box of boxes) expect(crossesBox(s, box)).toBe(false)
 })
 
 it('V3 的流動小點起終點留在 v1/v2 膠囊外', () => {

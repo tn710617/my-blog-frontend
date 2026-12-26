@@ -78,7 +78,7 @@ export function Blockchain({x, y, small = false}) {
     </g>
 }
 
-export function KeyBadge({x, y, number, usage, skipped, selected = false, added = false, full = false}) {
+export function KeyBadge({x, y, number, usage, skipped, selected = false, added = false, full = false, gaugeFrom, gaugeAt = 0}) {
     const {reduced} = useDemoMotion()
     const fill = full ? '#fef2f2' : skipped ? '#fef3c7' : added ? '#dcfce7' : '#ecfdf5'
     const stroke = full ? '#dc2626' : skipped ? '#a16207' : '#15803d'
@@ -90,7 +90,7 @@ export function KeyBadge({x, y, number, usage, skipped, selected = false, added 
         <circle cx={x - 9} cy={y - 12} r={7} fill="none" stroke="#a16207" strokeWidth={3}/>
         <path d={`M ${x - 2} ${y - 12} h 18 v 6`} stroke="#a16207" strokeWidth={3} fill="none"/>
         <Label x={x} y={y + 21} text={`key ${number}`} size={17}/>
-        <UsageGauge x={x + 36} y={y - 34} w={12} h={64} fill={usage} measure="used"/>
+        <UsageGauge x={x + 36} y={y - 34} w={12} h={64} fill={usage} measure="used" from={gaugeFrom} at={gaugeAt} duration={.4}/>
         <Label x={x + 9} y={y + 60} name="usage" size={16}/>
     </g>
 }
@@ -185,5 +185,68 @@ export function FeatureAlternatives({x, y, w, h, children}) {
         <rect x={x} y={y} width={w} height={h} rx={12} fill="#f8fafc" stroke="#64748b" strokeWidth={2}/>
         <Label x={x + w / 2} y={y + 26} text={title} size={18}/>
         {children}
+    </g>
+}
+
+// 輪 key 情境裡挑 key 的是實作「查餘額」,不是後端(決策 42ve4-1 第 2 點)。
+export function ImplBox({x, y, w, h, broken = false, tall = false}) {
+    const intl = useIntl()
+    const text = intl.formatMessage({id: "demo.fortvax.prop.lookup"})
+    const twoLines = tall && text.length > 10
+    return <g data-testid="fortvax-impl" data-impl-state={broken ? "broken" : "ok"}>
+        <rect x={x - w / 2} y={y - h / 2} width={w} height={h} rx={10} fill={broken ? "#fef2f2" : "#eef2ff"} stroke={broken ? "#dc2626" : "#4f46e5"} strokeWidth={3}/>
+        <PartLabel x={x} y={twoLines ? y - 4 : y + 6} size={tall ? 15 : 18} maxChars={twoLines ? 10 : undefined} color={broken ? "#991b1b" : undefined} text={text}/>
+    </g>
+}
+
+// 快取裡的用量帳:一把 key 一列、各一根用量條(決策 42ve4-1 第 3、4 點)。
+export function LedgerFrame({x, y, w, h, small = false}) {
+    const intl = useIntl()
+    const cache = intl.formatMessage({id: "demo.fortvax.prop.cache"})
+    const pillW = cache.length * (small ? 9 : 10) + 18
+    return <g data-testid="fortvax-ledger">
+        <rect x={x} y={y} width={w} height={h} rx={10} fill="#fffbeb" stroke="#a16207" strokeWidth={2.5}/>
+        <rect x={x + 8} y={y + 6} width={pillW} height={small ? 18 : 22} rx={9} fill="#fef3c7" stroke="#a16207" strokeWidth={1.5}/>
+        <PartLabel x={x + 8 + pillW / 2} y={y + (small ? 19 : 22)} size={small ? 12 : 14} color="#78350f" text={cache}/>
+        <PartLabel x={x + pillW + 16} y={y + (small ? 20 : 23)} size={small ? 14 : 16} anchor="start" text={intl.formatMessage({id: "demo.fortvax.prop.usage_ledger"})}/>
+    </g>
+}
+
+const LEDGER_TONE = {
+    ok: {bg: "#f0fdf4", bar: "#22c55e", text: "#15803d"},
+    warn: {bg: "#fef3c7", bar: "#f59e0b", text: "#a16207"},
+    full: {bg: "#fee2e2", bar: "#dc2626", text: "#dc2626"},
+    pick: {bg: "#dcfce7", bar: "#22c55e", text: "#15803d"},
+}
+
+export function LedgerRow({x, y, w, h, number, usage, tone = "ok", tag, small = false}) {
+    const intl = useIntl()
+    const t = LEDGER_TONE[tone]
+    const barX = x + (small ? 50 : 60)
+    const barW = w - (small ? 104 : 120)
+    return <g data-testid="fortvax-ledger-row" data-ledger-key={number} data-tone={tone}>
+        <rect x={x + 4} y={y + 2} width={w - 8} height={h - 4} rx={5} fill={t.bg} stroke={tone === "pick" ? "#15803d" : "none"} strokeWidth={2}/>
+        <PartLabel x={x + 10} y={y + h / 2 + 5} size={small ? 13 : 15} anchor="start" text={`key ${number}`}/>
+        <rect x={barX} y={y + h / 2 - 5} width={barW} height={10} rx={5} fill="#ffffff" stroke="#9ca3af" strokeWidth={1}/>
+        <rect x={barX} y={y + h / 2 - 5} width={barW * usage} height={10} rx={5} fill={t.bar}/>
+        {tag && <PartLabel x={barX + barW + 6} y={y + h / 2 + 5} size={small ? 13 : 15} anchor="start" color={t.text} text={intl.formatMessage({id: `demo.fortvax.prop.${tag}`})}/>}
+    </g>
+}
+
+// 「滿」:紅色滿格 +「滿」字;「歸零」:繞圈箭頭 +「0」(決策 42ve4-1 第 4 點)。
+export function StatusBadge({x, y, kind, size = 15}) {
+    const intl = useIntl()
+    const full = kind === "full"
+    const color = full ? "#dc2626" : "#15803d"
+    return <g data-testid={`fortvax-badge-${kind}`}>
+        {full ? <g>
+            <rect x={x - 22} y={y - 11} width={14} height={22} rx={3} fill="#ffffff" stroke={color} strokeWidth={2}/>
+            <rect x={x - 19.5} y={y - 8.5} width={9} height={17} rx={1.5} fill={color}/>
+        </g> : <g>
+            <path d={`M ${x - 7} ${y - 3} A 9 9 0 1 1 ${x - 13} ${y - 8}`} fill="none" stroke={color} strokeWidth={2.5}/>
+            <path d={`M ${x - 18} ${y - 10} l 6 -2 l -1 6`} fill="none" stroke={color} strokeWidth={2.5} strokeLinejoin="round"/>
+            <text x={x - 15} y={y + 5} textAnchor="middle" fontSize={11} fontWeight="bold" fill={color}>0</text>
+        </g>}
+        <PartLabel x={x - 2} y={y + 5} size={size} anchor="start" color={color} text={intl.formatMessage({id: `demo.fortvax.prop.${full ? "full" : "reset"}`})}/>
     </g>
 }

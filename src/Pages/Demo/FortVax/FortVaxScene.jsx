@@ -4,14 +4,16 @@ import PersonWithPhone from "../FlowDemo/parts/PersonWithPhone";
 import Server from "../FlowDemo/parts/Server";
 import FlowDots from "../FlowDemo/FlowDots";
 import {animationStyle, useDemoMotion} from "../FlowDemo/motion";
-import {Blockchain, Cache, FeatureAlternatives, KeyBadge, Label, Provider, RouteLine, WalletCard, WalletPhone} from "./fortvaxProps";
+import {Blockchain, Cache, FeatureAlternatives, ImplBox, KeyBadge, Label, LedgerFrame, LedgerRow, Provider, RouteLine, StatusBadge, WalletCard, WalletPhone} from "./fortvaxProps";
 import ArchitectureScene from "./ArchitectureScene";
 import "./fortvaxMotion.css";
 
-function ClockIcon({cx, cy, r = 24}) {
+function ClockIcon({cx, cy, r = 24, spinAt, spinFor = 1}) {
+    const spin = spinAt === undefined ? undefined
+        : {animation: `fv-spin ${spinFor}s linear ${spinAt}s 1 both`, transformOrigin: `${cx}px ${cy}px`}
     return <g data-testid="fortvax-clock">
         <circle cx={cx} cy={cy} r={r} fill="#ecfdf5" stroke="#15803d" strokeWidth={3}/>
-        <line x1={cx} y1={cy} x2={cx} y2={cy - r * .55} stroke="#15803d" strokeWidth={3} strokeLinecap="round"/>
+        <line x1={cx} y1={cy} x2={cx} y2={cy - r * .55} stroke="#15803d" strokeWidth={3} strokeLinecap="round" style={spin}/>
         <line x1={cx} y1={cy} x2={cx + r * .42} y2={cy + r * .18} stroke="#15803d" strokeWidth={3} strokeLinecap="round"/>
         <circle cx={cx} cy={cy} r={3} fill="#15803d"/>
     </g>
@@ -94,109 +96,172 @@ export default function FortVaxScene({step, orientation}) {
         </g>
     }
 
+    // 輪 key 情境的整條線:後端 → 實作 → 實作挑一把 key → 帶著 key 去服務商 → 結果回手機(決策 42ve4-1 第 2 點)。
+    const K = tall
+        ? {phone: [14, 10], phoneW: 90, phoneH: 135, server: [215, 62], serverW: 72, serverH: 78, impl: [350, 62], implW: 120, implH: 52,
+            provider: [360, 445], providerW: 110, ky: 262, xs: {1: [350], 4: [48, 142, 236, 330], 5: [38, 122, 206, 290, 374]}}
+        : {phone: [30, 60], phoneW: 100, phoneH: 150, server: [260, 135], serverW: 94, serverH: 102, impl: [480, 135], implW: 150, implH: 70,
+            provider: [810, 135], providerW: 120, ky: 360, xs: {1: [480], 4: [360, 460, 560, 660], 5: [300, 400, 500, 600, 700]}}
+    const kPhoneToServer = tall ? [[104, 62], [179, 62]] : [[130, 135], [213, 135]]
+    const kServerToImpl = tall ? [[251, 62], [290, 62]] : [[307, 135], [405, 135]]
+    const kImplToProvider = tall ? [[410, 62], [432, 62], [432, 445], [415, 445]] : [[555, 135], [750, 135]]
+    const kPickFrom = tall ? [350, 88] : [480, 170]
+    const kPickTo = x => [x, K.ky - 44]
+    const fade = (at, children, out = false) => <g style={animationStyle(reduced, out ? "fv-fade-out" : "fv-fade-in", {duration: .4, delay: at})}>{children}</g>
+    // 減少動態時只畫換過之後的那一份(決策 33ve4-1 第 4 點)。
+    const swap = (at, before, after) => reduced ? after : <>{fade(at, before, true)}{fade(at, after)}</>
+    const seg = (from, to, delay, duration, color) => <FlowDots paths={[{from, to}]} delay={delay} duration={duration} loop={false} color={color} r={6}/>
+    const along = (points, delay, total, color, reverse = false) => {
+        const pts = reverse ? [...points].reverse() : points
+        const each = total / (pts.length - 1)
+        return pts.slice(1).map((p, i) => <g key={i}>{seg(pts[i], p, delay + i * each, each, color)}</g>)
+    }
+    // 一顆請求帶著實作挑的 key 去服務商、原路回手機;K2 用完之後的請求停在實作(決策 42ve4-1 第 2 點)。
+    const request = (t, keyX, {color = "#f59e0b", keyColor = "#ca8a04", back = "#16a34a", inbound = true} = {}) => <g key={`${t}-${keyX}`}>
+        {inbound && seg(...kPhoneToServer, t, .4, color)}
+        {inbound && seg(...kServerToImpl, t + .4, .4, color)}
+        {keyX !== null && <>
+            {seg(kPickFrom, kPickTo(keyX), t + .8, .3, color)}
+            {seg(kPickTo(keyX), kPickFrom, t + 1.1, .3, keyColor)}
+            {along(kImplToProvider, t + 1.4, .45, keyColor)}
+            {along(kImplToProvider, t + 1.9, .3, back, true)}
+            {seg(kServerToImpl[1], kServerToImpl[0], t + 2.2, .25, back)}
+            {seg(kPhoneToServer[1], kPhoneToServer[0], t + 2.45, .25, back)}
+        </>}
+    </g>
+    const kChain = ({broken = false, phoneSwapAt, providerLine = "#4f46e5"}) => <>
+        <RouteLine from={kPhoneToServer[0]} to={kPhoneToServer[1]} color={broken ? "#dc2626" : "#4f46e5"}/>
+        <RouteLine from={kServerToImpl[0]} to={kServerToImpl[1]} color={broken ? "#dc2626" : "#4f46e5"}/>
+        <g data-testid="fortvax-impl-to-provider">
+            {kImplToProvider.length > 2 && <polyline points={kImplToProvider.slice(0, -1).map(p => p.join(",")).join(" ")} fill="none" stroke={providerLine} strokeWidth={3}/>}
+            <RouteLine from={kImplToProvider.at(-2)} to={kImplToProvider.at(-1)} color={providerLine}/>
+        </g>
+        <Part id="phone">{phoneSwapAt === undefined
+            ? <WalletPhone x={K.phone[0]} y={K.phone[1]} w={K.phoneW} h={K.phoneH} broken={broken}/>
+            : swap(phoneSwapAt, <WalletPhone x={K.phone[0]} y={K.phone[1]} w={K.phoneW} h={K.phoneH}/>, <WalletPhone x={K.phone[0]} y={K.phone[1]} w={K.phoneW} h={K.phoneH} broken/>)}
+        </Part>
+        <Part id="backend">{backend(K.server[0], K.server[1], K.serverW, K.serverH)}</Part>
+        <Part id="provider-A"><Provider x={K.provider[0]} y={K.provider[1]} w={K.providerW} letter="A"/></Part>
+    </>
+    const impl = broken => <ImplBox x={K.impl[0]} y={K.impl[1]} w={K.implW} h={K.implH} tall={tall} broken={broken}/>
+    const pickLine = (x, color = "#15803d", dashed = false) => <RouteLine from={kPickFrom} to={kPickTo(x)} color={color} dashed={dashed} data-pick-key={x}/>
+    const ledgerBox = tall ? {x: 14, y: 392, w: 206, header: 28, rowH: 22} : {x: 20, y: 430, w: 240, header: 32, rowH: 30}
+    const ledgerRowY = i => ledgerBox.y + ledgerBox.header + i * ledgerBox.rowH
+    const ledgerFrame = <LedgerFrame x={ledgerBox.x} y={ledgerBox.y} w={ledgerBox.w} h={ledgerBox.header + 4 * ledgerBox.rowH + 6} small={tall}/>
+    const ledgerRow = (i, usage, tone, tag) => <LedgerRow x={ledgerBox.x} y={ledgerRowY(i)} w={ledgerBox.w} h={ledgerBox.rowH} number={i + 1} usage={usage} tone={tone} tag={tag} small={tall}/>
+
     if (step.id === "K2") {
-        const phone = tall ? [44, 24] : [80, 175]
-        const server = tall ? [294, 110] : [410, 250]
-        const keyPos = tall ? [220, 345] : [690, 250]
-        const reqFrom = tall ? [150, 98] : [190, 250]
-        const reqTo = tall ? [242, 98] : [355, 250]
+        const [kx] = K.xs[1]
+        // 用完那一刻實作與手機一起變紅(決策 42ve4-1 第 2 點)。
+        const failAt = 2.6
         return <g>
-            <RouteLine from={reqFrom} to={reqTo} color="#dc2626"/>
-            <RouteLine from={tall ? [294, 166] : [464, 250]} to={tall ? [keyPos[0], keyPos[1] - 45] : [keyPos[0] - 40, keyPos[1]]} color="#dc2626"/>
-            <FlowDots paths={[{from: reqFrom, to: reqTo}]} count={3} stagger={.35} duration={1.1} color="#dc2626"/>
-            <FlowDots paths={[{from: tall ? [294, 166] : [464, 250], to: tall ? [keyPos[0], keyPos[1] - 45] : [keyPos[0] - 40, keyPos[1]]}]} count={3} stagger={.35} duration={1.1} color="#dc2626"/>
-            <Part id="phone"><WalletPhone x={phone[0]} y={phone[1]} broken/></Part>
-            <Part id="backend">{backend(...server)}</Part>
+            {kChain({phoneSwapAt: failAt})}
+            {pickLine(kx, "#dc2626")}
+            <Part id="impl">{swap(failAt, impl(false), impl(true))}</Part>
             <Part id="keys">
-                <KeyBadge x={keyPos[0]} y={keyPos[1]} number={1} usage={1} full/>
-                <Label x={keyPos[0]} y={keyPos[1] - 60} name="used_up" color="#dc2626" size={22}/>
+                {swap(failAt, <KeyBadge x={kx} y={K.ky} number={1} usage={.75} gaugeFrom={.2} gaugeAt={.8}/>, <KeyBadge x={kx} y={K.ky} number={1} usage={1} full/>)}
+                {fade(failAt, <Label x={tall ? 250 : 610} y={K.ky + 8} name="used_up" color="#dc2626" size={22}/>)}
             </Part>
+            {request(0, kx)}
+            {request(1.1, kx)}
+            {request(failAt + .2, null, {color: "#dc2626"})}
+            {request(failAt + 1.2, null, {color: "#dc2626"})}
         </g>
     }
 
     if (step.id === "K3") {
-        const phone = tall ? [44, 16] : [48, 100]
-        const server = tall ? [294, 92] : [350, 178]
-        const xs = tall ? [52, 160, 268, 376] : [200, 380, 560, 740]
-        const ky = tall ? 310 : 400
+        const xs = K.xs[4]
+        const period = 1.7
         return <g>
-            <RouteLine from={tall ? [150, 88] : [156, 178]} to={tall ? [242, 88] : [296, 178]} color="#15803d"/>
-            <FlowDots paths={[{from: tall ? [150, 88] : [156, 178], to: tall ? [242, 88] : [296, 178]}]} count={2} stagger={.5} color="#16a34a"/>
-            <Part id="phone"><WalletPhone x={phone[0]} y={phone[1]}/></Part>
-            <Part id="backend">{backend(...server)}</Part>
-            <Label x={tall ? 120 : 230} y={tall ? 222 : 300} name="rotate" color="#15803d" size={22}/>
+            {kChain({})}
+            {xs.map(x => <g key={x}>{pickLine(x)}</g>)}
+            <Part id="impl">{impl(false)}</Part>
+            <Label x={tall ? 392 : 290} y={tall ? 196 : 280} name="rotate" color="#15803d" size={22}/>
             <Part id="keys">
-                {xs.map((x, i) => <g key={i}>
-                    <RouteLine from={[server[0], server[1] + 87]} to={[x, ky - 44]} color="#15803d"/>
-                    <FlowDots paths={[{from: [server[0], server[1] + 87], to: [x, ky - 44]}]} delay={i * .55} duration={.85} loop color="#16a34a"/>
-                    <KeyBadge x={x} y={ky} number={i + 1} usage={.35} selected={i === 0}/>
+                {xs.map((x, i) => <g key={i} data-turn={i + 1}>
+                    <KeyBadge x={x} y={K.ky} number={i + 1} usage={.45} gaugeFrom={.25} gaugeAt={i * period + .8}/>
+                    {!reduced && <rect x={x - 37} y={K.ky - 43} width={75} height={83} rx={10} fill="none" stroke="#16a34a" strokeWidth={4}
+                                       style={animationStyle(reduced, "fv-blink", {duration: 1, delay: i * period + .8})}/>}
                 </g>)}
             </Part>
+            {xs.map((x, i) => request(i * period, x))}
         </g>
     }
 
     if (step.id === "K4") {
-        const phone = tall ? [35, 16] : [44, 100]
-        const server = tall ? [287, 88] : [345, 178]
-        const xs = tall ? [50, 155, 260, 365] : [192, 348, 504, 660]
-        const ky = tall ? 260 : 414
-        const cache = tall ? [220, 403] : [825, 414]
-        const arc = tall ? `M 50 218 Q 155 150 260 218` : `M 192 368 Q 348 262 504 368`
+        const xs = K.xs[4]
+        const openAt = 1.0, markAt = 1.7, lineAt = 2.4
+        const row3 = [ledgerBox.x + ledgerBox.w, ledgerRowY(2) + ledgerBox.rowH / 2]
+        const key3Bottom = [xs[2] - 16, K.ky + 64]
         return <g>
-            <RouteLine from={tall ? [135, 88] : [150, 178]} to={tall ? [235, 88] : [293, 178]}/>
-            <RouteLine from={tall ? [287, 145] : [345, 240]} to={[xs[0], ky - 45]}/>
-            <Part id="phone"><WalletPhone x={phone[0]} y={phone[1]}/></Part>
-            <Part id="backend">{backend(...server)}</Part>
-            <Part id="keys">{xs.map((x, i) => <KeyBadge key={i} x={x} y={ky} number={i + 1} usage={i === 1 ? .77 : .3} skipped={i === 1} selected={i === 2}/>)}</Part>
-            <path d={arc} fill="none" stroke="#15803d" strokeWidth={5}/>
-            <path d={`M ${xs[2] - 8} ${ky - 55} l 8 10 l 4 -13`} fill="none" stroke="#15803d" strokeWidth={4}/>
-            <Label x={xs[1]} y={tall ? 190 : 320} name="skip" color="#15803d" size={22}/>
-            <Label x={xs[1]} y={ky + 90} name="nearly_full" color="#a16207" size={18}/>
-            <Part id="cache"><Cache x={cache[0]} y={cache[1]} ledger/></Part>
-            <g data-testid="fortvax-skip-request">
-                {!reduced && <circle r={7} fill="#16a34a" style={{offsetPath: `path('${arc}')`, animation: 'fv-follow 1.4s ease-in-out 1s 1 both'}}/>}
-                <circle cx={xs[2]} cy={ky - 45} r={7} fill="#16a34a" style={appear(2.4)}/>
-            </g>
-            <g style={animationStyle(reduced, 'fv-cache', {duration: 1, delay: 2.5})}><rect x={cache[0] - 55} y={cache[1] - 37} width={110} height={74} rx={10} stroke="#16a34a" strokeWidth={4} fill="none"/></g>
-            {dots(tall ? [135, 88] : [150, 178], server, 0)}
-            {dots(server, [xs[0], ky - 45], .8)}
+            {kChain({})}
+            {fade(lineAt + .3, pickLine(xs[2]))}
+            <Part id="impl">{impl(false)}</Part>
+            <Part id="keys">{xs.map((x, i) => <KeyBadge key={i} x={x} y={K.ky} number={i + 1} usage={i < 2 ? .7 : .3} skipped={i < 2} selected={i === 2}/>)}</Part>
+            <Part id="cache">
+                <g data-testid="fortvax-ledger-open" style={reduced ? undefined : {...animationStyle(reduced, "fv-unfold", {duration: .5, delay: openAt}), transformBox: "fill-box", transformOrigin: "top"}}>
+                    {ledgerFrame}
+                    {[0, 1].map(i => <g key={i}>{swap(markAt, ledgerRow(i, .7, "ok"), ledgerRow(i, .7, "warn", "skip"))}</g>)}
+                    {swap(lineAt, ledgerRow(2, .3, "ok"), ledgerRow(2, .3, "pick"))}
+                    {ledgerRow(3, .3, "ok")}
+                </g>
+            </Part>
+            {fade(lineAt, <RouteLine from={row3} to={key3Bottom} color="#15803d" data-testid="fortvax-ledger-to-key"/>)}
+            {!reduced && <rect x={xs[2] - 37} y={K.ky - 43} width={75} height={83} rx={10} fill="none" stroke="#16a34a" strokeWidth={4}
+                               style={animationStyle(reduced, "fv-blink", {duration: 1, delay: lineAt + .3})}/>}
+            {seg(...kPhoneToServer, 0, .4, "#f59e0b")}
+            {seg(...kServerToImpl, .4, .4, "#f59e0b")}
+            {seg(row3, key3Bottom, lineAt, .5, "#16a34a")}
+            {request(lineAt + .4 - .8, xs[2], {inbound: false})}
         </g>
     }
 
     if (step.id === "K5") {
-        const phone = tall ? [44, 16] : [48, 100]
-        const server = tall ? [294, 92] : [350, 178]
-        const xs = tall ? [52, 160, 268, 376] : [200, 380, 560, 740]
-        const ky = tall ? 330 : 410
+        const xs = K.xs[4]
+        // 每把 key 各自計時:key 1 先歸零、key 2 晚一點(決策 42ve4-1 第 4 點,文章 R5)。
+        const clockAt = 2.2, resetAt = [3.4, 4.6]
+        const clockY = K.ky + (tall ? 83 : 88), badgeY = K.ky + (tall ? 112 : 122)
         return <g>
-            <RouteLine from={tall ? [150, 88] : [156, 178]} to={tall ? [242, 88] : [296, 178]} color="#15803d"/>
-            <RouteLine from={tall ? [server[0], server[1] + 54] : [server[0], server[1] + 58]} to={[xs[1], ky - 98]} color="#15803d"/>
-            <Part id="phone"><WalletPhone x={phone[0]} y={phone[1]}/></Part>
-            <Part id="backend">{backend(...server)}</Part>
+            {kChain({})}
+            {[2, 3].map(i => <g key={i}>{pickLine(xs[i])}</g>)}
+            {[0, 1].map(i => <g key={i}>{swap(resetAt[i], pickLine(xs[i], "#cbd5e1", true), pickLine(xs[i]))}</g>)}
+            <Part id="impl">{impl(false)}</Part>
             <Part id="keys">
-                <ClockIcon cx={xs[1]} cy={ky - 74} r={22}/>
-                <Label x={xs[1]} y={ky - 108} name="reset" color="#15803d" size={22}/>
-                {xs.map((x, i) => <KeyBadge key={i} x={x} y={ky} number={i + 1} usage={i === 1 ? 0 : .3} selected={i === 1}/>)}
+                {xs.map((x, i) => i < 2
+                    ? <g key={i} data-reset-at={resetAt[i]}>
+                        {swap(resetAt[i], <KeyBadge x={x} y={K.ky} number={i + 1} usage={1} full/>, <KeyBadge x={x} y={K.ky} number={i + 1} usage={.02} selected/>)}
+                        {fade(clockAt, <ClockIcon cx={x + 8} cy={clockY} r={tall ? 14 : 17} spinAt={reduced ? undefined : clockAt + .1} spinFor={resetAt[i] - clockAt - .1}/>)}
+                        {swap(resetAt[i], <StatusBadge x={x + 4} y={badgeY} kind="full" size={tall ? 14 : 15}/>, <StatusBadge x={x + 4} y={badgeY} kind="reset" size={tall ? 14 : 15}/>)}
+                    </g>
+                    : <KeyBadge key={i} x={x} y={K.ky} number={i + 1} usage={.45}/>)}
             </Part>
-            {dots(tall ? [server[0], server[1] + 54] : [server[0], server[1] + 58], [xs[1], ky - 98], .6, '#16a34a')}
+            <Part id="cache">
+                {ledgerFrame}
+                {[0, 1].map(i => <g key={i}>{swap(resetAt[i], ledgerRow(i, 1, "full", "full"), ledgerRow(i, .02, "ok", "reset"))}</g>)}
+                {ledgerRow(2, .45, "ok")}
+                {ledgerRow(3, .45, "ok")}
+            </Part>
+            {request(0, xs[2])}
+            {request(1.1, xs[3])}
+            {request(resetAt[0] + .3, xs[0])}
+            {request(resetAt[1] + .3, xs[1])}
         </g>
     }
 
     if (step.id === "K6") {
-        const phone = tall ? [44, 16] : [48, 100]
-        const server = tall ? [294, 92] : [350, 178]
-        const xs = tall ? [36, 126, 216, 306, 396] : [140, 300, 460, 620, 780]
-        const ky = tall ? 320 : 408
+        const xs = K.xs[5]
         return <g>
-            <RouteLine from={tall ? [150, 88] : [156, 178]} to={tall ? [242, 88] : [296, 178]} color="#15803d"/>
-            <Part id="phone"><WalletPhone x={phone[0]} y={phone[1]}/></Part>
-            <Part id="backend">{backend(...server)}</Part>
+            {kChain({})}
+            {xs.slice(0, 4).map(x => <g key={x}>{pickLine(x)}</g>)}
+            {fade(1.2, pickLine(xs[4], "#15803d", true))}
+            <Part id="impl">{impl(false)}</Part>
             <Part id="keys">
-                {xs.map((x, i) => <KeyBadge key={i} x={x} y={ky} number={i + 1} usage={i === 4 ? .05 : .3} added={i === 4}/>)}
-                <Label x={xs[4] + 6} y={ky - 80} name="add_key" color="#15803d" size={21}/>
-                <RouteLine from={[server[0], server[1] + 87]} to={[xs[4], ky - 44]} color="#15803d" dashed/>
+                {xs.map((x, i) => <KeyBadge key={i} x={x} y={K.ky} number={i + 1} usage={i === 4 ? .05 : .45} added={i === 4}/>)}
+                <Label x={tall ? 374 : xs[4] + 92} y={tall ? K.ky + 88 : K.ky + 8} name="add_key" color="#15803d" size={21}/>
             </Part>
-            {dots([server[0], server[1] + 87], [xs[4], ky - 44], 1.1, '#16a34a')}
+            {request(0, xs[3])}
+            {request(2.0, xs[4])}
+            {request(3.8, xs[0])}
         </g>
     }
 
@@ -303,24 +368,55 @@ export default function FortVaxScene({step, orientation}) {
     }
 
     if (step.id === "F5") {
-        const backends = tall ? [[90, 96], [220, 96], [350, 96]] : [[190, 120], [190, 290], [190, 460]]
-        const cache = tall ? [220, 250] : [480, 290]
-        const providerA = tall ? [90, 420] : [780, 140]
-        const providerB = tall ? [320, 420] : [780, 350]
+        // 照順序演:機器 1 遇 A 沒回應 → 改寫快取 → 快取通知機器 2、3 → 三台都連 B;線不穿過快取與服務商(決策 42ve4-1 第 5 點)。
+        const F = tall
+            ? {mx: 220, ys: [70, 220, 370], mw: 72, mh: 78, cache: [70, 220], cw: 104, ch: 60, A: [370, 110], B: [370, 360], pw: 110}
+            : {mx: 370, ys: [110, 290, 470], mw: 86, mh: 94, cache: [110, 290], cw: 120, ch: 70, A: [790, 150], B: [790, 430], pw: 120}
+        const right = F.mx + F.mw / 2, left = F.mx - F.mw / 2
+        const [cx, cy] = F.cache
+        const cRight = cx + F.cw / 2
+        const failAt = .9, writeAt = 1.4, swapAt = 2.2, tellAt = 3.0, allAt = 4.2
+        const toA = [[right, F.ys[0]], [F.A[0] - F.pw / 2, F.A[1]]]
+        const toCache = [[left, F.ys[0] - (tall ? 20 : 15)], [cx, F.ys[0] - (tall ? 20 : 15)], [cx, cy - F.ch / 2 - 3]]
+        const tell2 = [[cRight, F.ys[1]], [left, F.ys[1]]]
+        const elbow = cRight + (tall ? 22 : 30)
+        const tell3 = [[cRight, cy + F.ch / 2 - 10], [elbow, cy + F.ch / 2 - 10], [elbow, F.ys[2]], [left, F.ys[2]]]
+        const toB = i => [[right, F.ys[i] + (i === 0 ? 10 : 0)], [F.B[0] - F.pw / 2, F.B[1] + (i - 1) * 10]]
+        const elbowLine = (pts, color, dashed) => <>
+            <polyline points={pts.slice(0, -1).map(p => p.join(",")).join(" ")} fill="none" stroke={color} strokeWidth={3} strokeDasharray={dashed ? "6 5" : undefined}/>
+            <RouteLine from={pts.at(-2)} to={pts.at(-1)} color={color} dashed={dashed}/>
+        </>
+        const switchLabel = (x, y) => <Label x={x} y={y} name="switch_to_b" color="#4f46e5" size={tall ? 14 : 16} maxChars={tall ? 6 : undefined}/>
         return <g>
-            <Label x={tall ? 220 : 480} y={tall ? 330 : 196} name="synced" color="#4f46e5" size={22}/>
-            {backends.map(([x, y], i) => <g key={i}>
-                <Part id={`backend-${i}`}>
-                    <Server cx={x} cy={y} w={tall ? 76 : 86} h={tall ? 82 : 94}/>
-                    <Label x={x} y={y + (tall ? 58 : 66)} name="backend" size={16}/>
-                </Part>
-                <RouteLine from={tall ? [x, y + 66] : [x + 48, y]} to={tall ? [cache[0], cache[1] - 38] : [cache[0] - 58, cache[1]]} color="#4f46e5" dashed/>
-                <RouteLine from={tall ? [x + 20, y + 68] : [x + 48, y + 14]} to={tall ? [providerB[0], providerB[1] - 42] : [providerB[0] - 66, providerB[1]]} color="#15803d"/>
-                <FlowDots paths={[{from: tall ? [x + 20, y + 68] : [x + 48, y + 14], to: tall ? [providerB[0], providerB[1] - 42] : [providerB[0] - 66, providerB[1]]}]} delay={.6 + i * .4} duration={1.1} loop color="#16a34a"/>
-            </g>)}
-            <Part id="cache"><Cache x={cache[0]} y={cache[1]} usedB flash w={112} h={66} labelSize={19}/></Part>
-            <Part id="provider-A" state="dim"><Provider x={providerA[0]} y={providerA[1]} letter="A" failed/></Part>
-            <Part id="provider-B"><Provider x={providerB[0]} y={providerB[1]} letter="B" active/></Part>
+            <g data-testid="fortvax-f5-try-a">
+                <RouteLine from={toA[0]} to={toA[1]} color="#dc2626" dashed/>
+                {seg(toA[0], toA[1], .2, .6, "#f59e0b")}
+            </g>
+            <g data-testid="fortvax-f5-write-cache" style={animationStyle(reduced, "fv-fade-in", {duration: .4, delay: writeAt})}>
+                {elbowLine(toCache, "#a16207")}
+            </g>
+            {along(toCache, writeAt + .1, .7, "#a16207")}
+            <g data-testid="fortvax-f5-tell" style={animationStyle(reduced, "fv-fade-in", {duration: .4, delay: tellAt})}>
+                <g data-tell="2">{elbowLine(tell2, "#4f46e5", true)}{switchLabel((cRight + left) / 2, F.ys[1] - (tall ? 22 : 12))}</g>
+                <g data-tell="3">{elbowLine(tell3, "#4f46e5", true)}{tall ? switchLabel(elbow - 30, F.ys[2] - 40) : switchLabel((elbow + left) / 2, F.ys[2] - 12)}</g>
+            </g>
+            {seg(...tell2, tellAt + .1, .6, "#4f46e5")}
+            {along(tell3, tellAt + .1, .8, "#4f46e5")}
+            <g data-testid="fortvax-f5-all-b" style={animationStyle(reduced, "fv-fade-in", {duration: .4, delay: allAt})}>
+                {[0, 1, 2].map(i => <RouteLine key={i} from={toB(i)[0]} to={toB(i)[1]} color="#15803d"/>)}
+            </g>
+            {[0, 1, 2].map(i => <FlowDots key={i} paths={[{from: toB(i)[0], to: toB(i)[1]}]} delay={allAt + .2 + i * .3} duration={1.1} loop color="#16a34a"/>)}
+            {F.ys.map((y, i) => <Part key={i} id={`backend-${i}`}>
+                <Server cx={F.mx} cy={y} w={F.mw} h={F.mh}/>
+                <Label x={F.mx} y={y + F.mh / 2 + (tall ? 17 : 20)} text={intl.formatMessage({id: "demo.fortvax.prop.machine_n"}, {n: i + 1})} size={tall ? 15 : 17}/>
+            </Part>)}
+            <Part id="cache">
+                <Cache x={cx} y={cy} w={F.cw} h={F.ch} flash labelSize={tall ? 16 : 19}/>
+                {swap(swapAt, <Label x={cx} y={cy - 6} name="use_a" size={16} color="#78350f"/>, <Label x={cx} y={cy - 6} name="use_b" size={16} color="#78350f"/>)}
+                <Label x={cx} y={cy + F.ch / 2 + (tall ? 46 : 52)} name="synced" color="#4f46e5" size={tall ? 17 : 20}/>
+            </Part>
+            <Part id="provider-A"><Provider x={F.A[0]} y={F.A[1]} w={F.pw} letter="A" failed failAt={failAt}/></Part>
+            <Part id="provider-B"><Provider x={F.B[0]} y={F.B[1]} w={F.pw} letter="B" active/></Part>
         </g>
     }
 
