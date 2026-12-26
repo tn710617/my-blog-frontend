@@ -329,21 +329,27 @@ export default function FortVaxScene({step, orientation}) {
         const server = tall ? [220, 355] : [620, 285]
         const signPos = tall ? [220, 240] : [355, 285]
         const inReview = `${intl.formatMessage({id: "demo.fortvax.prop.new"})} (${intl.formatMessage({id: "demo.fortvax.prop.in_review"})})`
-        return <g>
-            <Part id="phone-old">
-                <WalletPhone x={phones[0][0]} y={phones[0][1]} version="old" broken w={100} h={150}/>
-            </Part>
-            <Part id="phone-new">
-                <WalletPhone x={phones[1][0]} y={phones[1][1]} versionLabel={inReview} broken={false} w={100} h={150}/>
-            </Part>
-            <RouteLine from={tall ? [phones[0][0] + 50, phones[0][1] + 188] : [phones[0][0] + 114, phones[0][1] + 75]}
-                       to={tall ? [signPos[0] - 28, signPos[1] - 24] : [signPos[0] - 54, signPos[1] - 10]} color="#dc2626" dashed/>
-            <RouteLine from={tall ? [phones[1][0] + 50, phones[1][1] + 188] : [phones[1][0] + 114, phones[1][1] + 75]}
-                       to={tall ? [signPos[0] + 28, signPos[1] - 24] : [signPos[0] - 54, signPos[1] + 10]} color="#4f46e5"/>
-            <g data-testid="fortvax-single-version">
+        const toSign = [
+            tall ? [signPos[0] - 28, signPos[1] - 24] : [signPos[0] - 54, signPos[1] - 10],
+            tall ? [signPos[0] + 28, signPos[1] - 24] : [signPos[0] - 54, signPos[1] + 10],
+        ]
+        const fromPhone = phones.map(([x, y]) => tall ? [x + 50, y + 188] : [x + 114, y + 75])
+        // 路標翻成 v2 舊版壞、翻回 v1 新版壞,反覆一次,停在 v1(決策 38ve4,劇本 V2)。
+        const versionState = version => {
+            const brokenIndex = version === "v2" ? 0 : 1
+            return <g key={version} data-testid="fortvax-version-state" data-version={version}
+                      data-broken-phone={brokenIndex ? "new" : "old"}
+                      style={animationStyle(reduced, `fv-version-${version}`, {duration: 6.4, easing: "linear"})}>
+                <WalletPhone x={phones[0][0]} y={phones[0][1]} version="old" broken={brokenIndex === 0} w={100} h={150}/>
+                <WalletPhone x={phones[1][0]} y={phones[1][1]} versionLabel={inReview} broken={brokenIndex === 1} w={100} h={150}/>
+                {[0, 1].map(i => <RouteLine key={i} from={fromPhone[i]} to={toSign[i]}
+                                            color={i === brokenIndex ? "#dc2626" : "#4f46e5"} dashed={i === brokenIndex}/>)}
                 <rect x={signPos[0] - 48} y={signPos[1] - 24} width={96} height={48} rx={24} fill="#fef2f2" stroke="#dc2626" strokeWidth={3}/>
-                <Label x={signPos[0]} y={signPos[1] + 7} text="v2" size={22} color="#991b1b"/>
+                <Label x={signPos[0]} y={signPos[1] + 7} text={version} size={22} color="#991b1b"/>
             </g>
+        }
+        return <g>
+            {reduced ? versionState("v1") : <>{versionState("v2")}{versionState("v1")}</>}
             <RouteLine from={tall ? [signPos[0], signPos[1] + 28] : [signPos[0] + 52, signPos[1]]}
                        to={tall ? [server[0], 300] : [server[0] - 54, server[1]]} color="#4f46e5"/>
             <Part id="backend">{backend(...server)}</Part>
@@ -372,41 +378,48 @@ export default function FortVaxScene({step, orientation}) {
     }
 
     if (step.id === "V4") {
-        const phones = tall ? [[40, 26], [300, 26]] : [[44, 72], [44, 355]]
-        const server = tall ? [220, 360] : [610, 285]
-        const lanes = tall ? [[90, 250], [350, 250]] : [[340, 145], [340, 430]]
-        const badge = tall ? [220, 168] : [340, 56]
+        const users = tall ? [[60, 105], [165, 105], [270, 105], [375, 105]] : [[75, 90], [75, 225], [75, 360], [75, 495]]
+        // 第一位留在舊版:升級是慢慢發生的,舊版還不能拔(決策 38ve4,劇本 V4);由離 v2 最近的那位先升,線不交叉。
+        const upgradeAt = [null, 3.6, 2.4, 1.2]
+        const lanes = tall ? {v1: [120, 270], v2: [320, 270]} : {v1: [400, 200], v2: [400, 400]}
+        const server = tall ? [220, 385] : [640, 300]
+        const badge = tall ? [220, 28] : [400, 40]
+        const from = ([x, y]) => tall ? [x, y + 77] : [x + 40, y]
+        const laneIn = lane => tall ? [lanes[lane][0], lanes[lane][1] - 23] : [lanes[lane][0] - 49, lanes[lane][1]]
+        const laneOut = lane => tall ? [lanes[lane][0], lanes[lane][1] + 23] : [lanes[lane][0] + 49, lanes[lane][1]]
+        const toServer = lane => tall ? [server[0] + (lane === "v2" ? 30 : -30), server[1] - 51] : [server[0] - 47, server[1] + (lane === "v2" ? 20 : -20)]
+        const laneColor = {v1: "#0f766e", v2: "#4f46e5"}
+        const userOn = (pos, lane, version) => <>
+            <Label x={pos[0]} y={pos[1] + 68} name={version} color={laneColor[lane]} size={18}/>
+            <RouteLine from={from(pos)} to={laneIn(lane)} color={laneColor[lane]} data-lane={lane}/>
+            <FlowDots paths={[{from: from(pos), to: laneIn(lane)}]} color={laneColor[lane]} duration={1.4}/>
+        </>
         return <g>
             <g data-testid="fortvax-approved-badge" style={appear(.2)}>
                 <rect x={badge[0] - 66} y={badge[1] - 20} width={132} height={40} rx={20} fill="#dcfce7" stroke="#15803d" strokeWidth={2.5}/>
                 <Label x={badge[0]} y={badge[1] + 7} name="approved" color="#15803d" size={18}/>
             </g>
-            <Part id="version-1" state="dim">
-                <WalletPhone x={phones[0][0]} y={phones[0][1]} version="old" w={100} h={150}/>
-                <RouteLine from={tall ? [phones[0][0] + 50, phones[0][1] + 187] : [phones[0][0] + 113, phones[0][1] + 75]}
-                           to={tall ? [lanes[0][0], lanes[0][1] - 29] : [lanes[0][0] - 49, lanes[0][1]]} color="#94a3b8"/>
-                <rect x={lanes[0][0] - 43} y={lanes[0][1] - 23} width={86} height={46} rx={23} fill="#f1f5f9" stroke="#94a3b8" strokeWidth={2}/>
-                <Label x={lanes[0][0]} y={lanes[0][1] + 7} text="v1" size={22}/>
-                <RouteLine from={tall ? [lanes[0][0], lanes[0][1] + 29] : [lanes[0][0] + 49, lanes[0][1]]}
-                           to={tall ? [server[0] - 35, 310] : [558, server[1] - 30]} color="#94a3b8"/>
-            </Part>
-            <RouteLine from={tall ? [148, 100] : [94, 260]} to={tall ? [290, 100] : [94, 340]} color="#15803d" dashed/>
-            <Label x={tall ? 220 : 144} y={tall ? 88 : 306} name="upgrade" color="#15803d" size={18}/>
-            <Part id="version-2">
-                <WalletPhone x={phones[1][0]} y={phones[1][1]} version="new" w={100} h={150}/>
-                <RouteLine from={tall ? [phones[1][0] + 50, phones[1][1] + 187] : [phones[1][0] + 113, phones[1][1] + 75]}
-                           to={tall ? [lanes[1][0], lanes[1][1] - 29] : [lanes[1][0] - 49, lanes[1][1]]} color="#4f46e5"/>
-                <rect x={lanes[1][0] - 43} y={lanes[1][1] - 23} width={86} height={46} rx={23} fill="#e0e7ff" stroke="#4f46e5" strokeWidth={2.5}/>
-                <Label x={lanes[1][0]} y={lanes[1][1] + 7} text="v2" size={22}/>
-                <RouteLine from={tall ? [lanes[1][0], lanes[1][1] + 29] : [lanes[1][0] + 49, lanes[1][1]]}
-                           to={tall ? [server[0] + 35, 310] : [558, server[1] + 30]} color="#4f46e5"/>
-                <FlowDots paths={[
-                    {from: tall ? [phones[1][0] + 50, phones[1][1] + 187] : [phones[1][0] + 113, phones[1][1] + 75], to: tall ? [lanes[1][0], lanes[1][1] - 29] : [lanes[1][0] - 49, lanes[1][1]]},
-                    {from: tall ? [lanes[1][0], lanes[1][1] + 29] : [lanes[1][0] + 49, lanes[1][1]], to: tall ? [server[0] + 35, 310] : [558, server[1] + 30]},
-                ]} color="#4f46e5" count={3} stagger={.6} duration={1.6}/>
-            </Part>
+            <Label x={400} y={tall ? 276 : 458} name="upgrade" color="#15803d" size={18}/>
+            {users.map((pos, i) => {
+                const at = upgradeAt[i]
+                return <g key={i} data-testid="fortvax-v4-user" data-final-version={at ? "v2" : "v1"} data-upgrade-at={at ?? ""}>
+                    <PersonWithPhone cx={pos[0]} cy={pos[1]} s={80}/>
+                    {!(reduced && at) && <g style={at ? animationStyle(reduced, "fv-fade-out", {duration: .5, delay: at}) : undefined}>
+                        {userOn(pos, "v1", "old")}
+                    </g>}
+                    {at && <g style={animationStyle(reduced, "fv-fade-in", {duration: .5, delay: at})}>
+                        {userOn(pos, "v2", "new")}
+                    </g>}
+                </g>
+            })}
+            {["v1", "v2"].map(lane => <g key={lane}>
+                <rect x={lanes[lane][0] - 43} y={lanes[lane][1] - 23} width={86} height={46} rx={23}
+                      fill={lane === "v2" ? "#e0e7ff" : "#ccfbf1"} stroke={laneColor[lane]} strokeWidth={2.5}/>
+                <Label x={lanes[lane][0]} y={lanes[lane][1] + 7} text={lane} size={22}/>
+                <RouteLine from={laneOut(lane)} to={toServer(lane)} color={laneColor[lane]}/>
+            </g>)}
             <Part id="backend">{backend(...server)}</Part>
-            <Part id="provider" state="dim"><Provider x={tall ? 90 : 810} y={tall ? 453 : 285} letter="A"/></Part>
+            <Part id="provider" state="dim"><Provider x={tall ? 90 : 840} y={tall ? 453 : 300} letter="A"/></Part>
         </g>
     }
 

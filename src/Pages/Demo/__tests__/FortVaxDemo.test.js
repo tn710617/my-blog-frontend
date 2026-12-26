@@ -166,25 +166,52 @@ it.each([
     expect(stage().querySelector('[data-return-to="phone"]')).toBeInTheDocument()
 })
 
-it('情境三 V2~V5 呈現單版兩難、雙版並存、審核通過升級、舊版收掉', () => {
-    const {unmount: u2} = open('versions', 2)
-    expect(within(stage()).getByTestId('fortvax-single-version')).toBeInTheDocument()
-    expect(within(stage()).getAllByTestId('fortvax-phone')).toHaveLength(2)
-    u2()
+it('情境三 V3、V5 呈現雙版並存、舊版收掉', () => {
 
     const {unmount: u3} = open('versions', 3)
     for (const label of ['v1', 'v2', '舊版', '新版', '並存']) expect(within(stage()).getByText(label)).toBeInTheDocument()
     expect(within(stage()).getAllByTestId('fortvax-phone')).toHaveLength(2)
     u3()
 
-    const {unmount: u4} = open('versions', 4)
-    expect(within(stage()).getByTestId('fortvax-approved-badge')).toBeInTheDocument()
-    expect(within(stage()).getByText('升級')).toBeInTheDocument()
-    u4()
 
     open('versions', 5)
     expect(within(stage()).getByTestId('fortvax-calendar')).toBeInTheDocument()
     expect(within(stage()).getByText('收掉')).toBeInTheDocument()
+})
+
+it('V2 路標在 v2 與 v1 之間來回翻,翻到哪一版,另一邊的手機就壞', () => {
+    open('versions', 2)
+    const states = within(stage()).getAllByTestId('fortvax-version-state')
+    expect(states.map(g => [g.dataset.version, g.dataset.brokenPhone])).toEqual([['v2', 'old'], ['v1', 'new']])
+    for (const g of states) {
+        expect(g.getAttribute('style')).toMatch(new RegExp(`fv-version-${g.dataset.version} 6.4s`))
+        expect(within(g).getByText(g.dataset.version)).toBeInTheDocument()
+        const phones = within(g).getAllByTestId('fortvax-phone')
+        expect(phones.map(ph => ph.dataset.broken)).toEqual(g.dataset.brokenPhone === 'old' ? ['true', 'false'] : ['false', 'true'])
+    }
+})
+
+it('V4 四位使用者有三位依序從舊版換到新版、請求改走 v2,第一位留在 v1', () => {
+    open('versions', 4)
+    expect(within(stage()).getByTestId('fortvax-approved-badge')).toBeInTheDocument()
+    expect(within(stage()).getByText('升級')).toBeInTheDocument()
+    const users = within(stage()).getAllByTestId('fortvax-v4-user')
+    expect(users.map(u => u.dataset.finalVersion)).toEqual(['v1', 'v2', 'v2', 'v2'])
+    const times = users.slice(1).map(u => Number(u.dataset.upgradeAt))
+    expect([...times].sort((a, b) => a - b)).toEqual([...new Set(times)].sort((a, b) => a - b))
+    for (const [i, u] of users.entries()) {
+        const [, oldSide, newSide] = u.children
+        expect(within(oldSide).getByText('舊版')).toBeInTheDocument()
+        expect(oldSide.querySelector('[data-lane="v1"]')).toBeInTheDocument()
+        if (i === 0) {
+            expect(newSide).toBeUndefined()
+            continue
+        }
+        expect(oldSide.getAttribute('style')).toMatch(new RegExp(`fv-fade-out .*${u.dataset.upgradeAt}s`))
+        expect(newSide.getAttribute('style')).toMatch(new RegExp(`fv-fade-in .*${u.dataset.upgradeAt}s`))
+        expect(within(newSide).getByText('新版')).toBeInTheDocument()
+        expect(newSide.querySelector('[data-lane="v2"]')).toBeInTheDocument()
+    }
 })
 
 it('A3~A6 各格聚焦單一重點', () => {
@@ -294,6 +321,56 @@ const ALL_STEPS = [
     ['architecture', 1], ['architecture', 2], ['architecture', 3], ['architecture', 4],
     ['architecture', 5], ['architecture', 6], ['architecture', 7], ['architecture', 8],
 ]
+
+const has = (sel, n = 1) => st => expect(st.querySelectorAll(sel)).toHaveLength(n)
+const texts = (...labels) => st => { for (const label of labels) expect(within(st).getAllByText(label).length).toBeGreaterThan(0) }
+const OPENING_FINAL = focus => st => {
+    expect(st.querySelector('[data-part="backend"]')).toHaveAttribute('data-state', 'on')
+    expect(st.querySelector('[data-part="provider-0"]')).toHaveAttribute('data-state', focus === 'backend' ? 'dim' : 'on')
+}
+const REDUCED_FINAL_STATE = {
+    K1: [OPENING_FINAL('provider'), texts('私鑰', '簽章')],
+    K2: [has('[data-full="true"]'), has('[data-broken="true"]'), texts('用完')],
+    K3: [has('[data-key]', 4), texts('輪流')],
+    K4: [has('[data-key="2"][data-skipped="true"]'), has('[data-key="3"][data-selected="true"]'), texts('跳過')],
+    K5: [has('[data-testid="fortvax-clock"]'), texts('歸零')],
+    K6: [has('[data-key="5"][data-added="true"]'), texts('新增')],
+    F1: [OPENING_FINAL('provider')],
+    F2: [has('[data-provider="A"][data-failed="true"]'), has('[data-broken="true"]'), texts('掛了')],
+    F3: [texts('實作 A', '實作 B', '實作 C')],
+    F4: [has('[data-return-to="phone"]'), texts('切換', '重試')],
+    F5: [texts('用 B', '共享')],
+    V1: [OPENING_FINAL('provider')],
+    V2: [has('[data-testid="fortvax-version-state"][data-version="v1"][data-broken-phone="new"]'), has('[data-testid="fortvax-version-state"]')],
+    V3: [texts('v1', 'v2', '並存')],
+    V4: [has('[data-lane="v1"]', 1), has('[data-lane="v2"]', 3), has('[data-testid="fortvax-approved-badge"]')],
+    V5: [has('[data-testid="fortvax-calendar"]'), texts('收掉')],
+    A1: [OPENING_FINAL('backend')],
+    A3: [has('[data-testid="fortvax-backend-cluster"]'), has('[data-testid="fortvax-machine"]', 3)],
+    A4: [has('[data-testid="fortvax-machine"]', 4), texts('擴展')],
+    A5: [has('[data-failed-container="true"]'), has('[data-testid="fortvax-container-reroute"]')],
+    A6: [texts('共用', '用 B')],
+    A7: [has('[data-health-layer]', 4), has('[data-testid="fortvax-phone-alert-banner"]')],
+    A8: [has('[data-testid="fortvax-stranger-blocked"]'), has('[data-testid="fortvax-engineer-enters"]')],
+    A9: [has('[data-testid="fortvax-health-legend"]'), has('[data-testid="fortvax-machine"]', 3)],
+}
+
+it.each(EVERY_STEP)('減少動態(%s/%s %s):不播動畫,這一步最後的狀態照樣在畫面上', (scenario, step, id) => {
+    const original = window.matchMedia
+    window.matchMedia = query => query.includes('prefers-reduced-motion')
+        ? {matches: true, addEventListener: () => {}, removeEventListener: () => {}}
+        : original(query)
+    try {
+        open(scenario, step)
+        const st = stage()
+        expect(st.querySelectorAll('[data-flow-dot]')).toHaveLength(0)
+        for (const el of st.querySelectorAll('[style]')) {
+            expect(el.getAttribute('style')).not.toMatch(/animation/)
+            expect(el.getAttribute('style')).not.toMatch(/opacity:\s*0(;|$)/)
+        }
+        for (const check of REDUCED_FINAL_STATE[id]) check(st)
+    } finally { window.matchMedia = original }
+})
 
 it.each(ALL_STEPS)('英文與減少動態(%s/%s)保留結果及更新的輔助說明', (scenario, step) => {
     const original = window.matchMedia
